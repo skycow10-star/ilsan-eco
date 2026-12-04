@@ -35,7 +35,8 @@ if snd_dir.is_dir():
     (out_path.parent / "sounds").mkdir(parents=True, exist_ok=True)
     for f in sorted(snd_dir.glob("*.mp3")):
         if f.stem.isdigit():
-            shutil.copy(f, out_path.parent / "sounds" / f.name)
+            if f.resolve() != (out_path.parent / "sounds" / f.name).resolve():
+                shutil.copy(f, out_path.parent / "sounds" / f.name)
             sounds[int(f.stem)] = "sounds/" + f.name
 html = html.replace("/*__SOUNDS__*/{}", json.dumps(sounds))
 
@@ -49,8 +50,12 @@ if ph_dir.is_dir():
     (out_path.parent / "photos").mkdir(parents=True, exist_ok=True)
     for f in sorted(ph_dir.iterdir()):
         if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.stem.isdigit():
-            shutil.copy(f, out_path.parent / "photos" / f.name)
-            photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": credits.get(f.stem, "선생님 촬영")}
+            if f.resolve() != (out_path.parent / "photos" / f.name).resolve():
+                shutil.copy(f, out_path.parent / "photos" / f.name)
+            c = credits.get(f.stem, "선생님 촬영")
+            if isinstance(c, str):
+                c = {"credit": c}
+            photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": c.get("credit", "선생님 촬영"), "page": c.get("page")}
 html = html.replace("/*__PHOTOS__*/{}", json.dumps(photos, ensure_ascii=False))
 print("photos:", len(photos))
 print("sounds:", sounds)

@@ -44,3 +44,9 @@ python3 tools/build.py data/real_wetland.json index.html
 ## 출처
 - 지도: © OpenStreetMap 기여자, ODbL 라이선스 (https://www.openstreetmap.org/copyright)
 - 생물 정보: 교사 검토 자료(습지 생물 목록)
+
+## 실제 사진 저장(자동)
+`.github/workflows/photos.yml`이 GitHub 서버에서 `tools/fetch_photos.py`를 실행해
+위키백과 대표 사진(위키미디어 공용)을 `photos/`에 저장하고 게임을 다시 만듭니다.
+저장된 사진은 같은 주소에서 바로 불러오므로 빠르게 뜹니다.
+생물 데이터가 바뀌면 자동으로 다시 실행되고, Actions 탭에서 "실제 사진 받아 저장하기"를 눌러 직접 실행할 수도 있습니다.

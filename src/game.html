@@ -1038,7 +1038,10 @@ function photoBlock(sp, holder) {
     const icon = sceneCanvas(sp); icon.className = "icon";
     fr.append(img, icon); body.appendChild(fr);
     const cr = document.createElement("div"); cr.className = "credit";
-    if (isLocal) cr.textContent = "사진: " + (m.credit || "선생님 촬영");
+    if (isLocal) {
+      cr.append("사진: " + (m.credit || "선생님 촬영"));
+      if (m.page && /^https:\/\//.test(m.page)) { cr.append(" · "); const a = document.createElement("a"); a.href = m.page; a.target = "_blank"; a.rel = "noopener"; a.textContent = "원본"; cr.appendChild(a); }
+    }
     else {
       cr.append("사진: " + m.artist + " · " + m.license + " · ");
       const a = document.createElement("a"); a.href = m.page; a.target = "_blank"; a.rel = "noopener"; a.textContent = "위키미디어 공용";
@@ -1193,6 +1196,9 @@ function openIntro() {
     <div class="btnrow"><button class="btn primary" data-close>탐험 시작!</button></div>`);
   save.seenIntro = true; persist();
 }
+
+// 저장된 사진은 시작하고 조금 뒤 미리 받아 둔다(도감을 열 때 바로 뜨도록)
+setTimeout(() => { for (const p of Object.values(LOCAL_PHOTOS)) { const i = new Image(); i.decoding = "async"; i.src = p.src; } }, 2500);
 
 // ───────────────────────── 튜토리얼 ─────────────────────────
 let tut = null;
