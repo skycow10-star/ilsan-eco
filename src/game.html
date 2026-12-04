@@ -893,10 +893,23 @@ function render() {
   // 튜토리얼 화살표(대상 위에서 통통)
   const tt = tut && tut.target && tut.target.state === "idle" ? tut.target : null;
   if (tt) {
-    const img = SPR[tt.sp.id], h = img.height * tt.sp.scale;
-    const ax = tt.x, ay = tt.y - (tt.airborne ? 10 : tt.perch ? 15 : 0) - h - 6 - Math.abs(Math.sin(now * 4)) * 4;
-    ctx.fillStyle = "#ffd34d"; ctx.strokeStyle = "#2a2210"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(ax - 5, ay - 7); ctx.lineTo(ax + 5, ay - 7); ctx.lineTo(ax, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const img = SPR[tt.sp.id], h = img.height * tt.sp.scale, cy = tt.y - (tt.airborne ? 10 : tt.perch ? 15 : 0) - h / 2;
+    for (let k = 0; k < 2; k++) { // 퍼져 나가는 노란 원
+      const ph = (now * 0.9 + k * 0.5) % 1;
+      ctx.strokeStyle = `rgba(255,211,77,${1 - ph})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tt.x, cy, 8 + ph * 18, 0, Math.PI * 2); ctx.stroke();
+    }
+    const ax = tt.x, ay = cy - h / 2 - 8 - Math.abs(Math.sin(now * 4)) * 5;
+    ctx.fillStyle = "#ffd34d"; ctx.strokeStyle = "#2a2210"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ax - 8, ay - 11); ctx.lineTo(ax + 8, ay - 11); ctx.lineTo(ax, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const dd = Math.hypot(tt.x - player.x, tt.y - player.y);
+    if (dd > 3 * T) { // 캐릭터 둘레 나침반 화살표
+      const a = Math.atan2(cy - (player.y - 8), tt.x - player.x), R = 20 + Math.sin(now * 5) * 2;
+      ctx.save(); ctx.translate(player.x + Math.cos(a) * R, player.y - 8 + Math.sin(a) * R); ctx.rotate(a);
+      ctx.fillStyle = "#ffd34d"; ctx.strokeStyle = "#2a2210"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // 이름표(화면 좌표로 선명하게)
@@ -907,8 +920,8 @@ function render() {
       const cx = cv.width / 2, cy = cv.height / 2, a = Math.atan2(sy - cy, sx - cx);
       const k = Math.min((cv.width / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (cv.height / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
       ctx.save(); ctx.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); ctx.rotate(a);
-      const r = 16 * dpr + Math.sin(now * 5) * 3 * dpr;
-      ctx.fillStyle = "#ffd34d"; ctx.strokeStyle = "#2a2210"; ctx.lineWidth = 2 * dpr;
+      const r = 26 * dpr + Math.sin(now * 5) * 4 * dpr;
+      ctx.fillStyle = "#ffd34d"; ctx.strokeStyle = "#2a2210"; ctx.lineWidth = 3 * dpr;
       ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r * 0.7, -r * 0.7); ctx.lineTo(-r * 0.3, 0); ctx.lineTo(-r * 0.7, r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
@@ -953,7 +966,12 @@ function updateChips() {
   const out = [];
   const left = sessionTick();
   if (left !== null && left !== undefined) { const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60; out.push(`<span class="chip timer ${left < 60000 ? "low" : ""}">⏱ 남은 시간 ${m}:${String(sec).padStart(2, "0")}</span>`); }
-  else if (CLASS && profile && !session() && tut) out.push(`<span class="chip">⏱ 튜토리얼이 끝나면 ${CLASS.min}분 탐험이 시작돼요</span>`);
+  if (tut && tut.target && tut.target.state === "idle") {
+    const dx = tut.target.x - player.x, dy = tut.target.y - player.y, dm = Math.round(Math.hypot(dx, dy) / T * (MAP.cell_m || 5) / 5) * 5;
+    const dw = DIRS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+    if (dm > 10) out.push(`<span class="chip timer">👉 ${dw}${josa(dw, "으로", "로")} 약 ${dm}m</span>`);
+  }
+  if (CLASS && profile && !session() && tut) out.push(`<span class="chip">⏱ 튜토리얼이 끝나면 ${CLASS.min}분 탐험이 시작돼요</span>`);
   if (target) {
     const known = save.dex[target.sp.id];
     out.push(`<span class="chip hl">${known ? target.sp.name + " · 다시 찍을 수 있어요" : "새로운 생물 발견 · 촬영할 수 있어요"}</span>`);
@@ -1374,6 +1392,14 @@ function drawMini() {
   const vw = cv.width / Z / T, vh = cv.height / Z / T;
   mctx.strokeStyle = "rgba(255,255,255,.85)"; mctx.lineWidth = 2;
   mctx.strokeRect(W / 2 + (camX / T - px) * k, W / 2 + (camY / T - py) * k, vw * k, vh * k);
+  if (tut && tut.target && tut.target.state === "idle") { // 튜토리얼 목표
+    let tx = W / 2 + (tut.target.x / T - px) * k, ty = W / 2 + (tut.target.y / T - py) * k;
+    const dx = tx - W / 2, dy = ty - W / 2, dl = Math.hypot(dx, dy), lim = W / 2 - 12;
+    if (dl > lim) { tx = W / 2 + dx / dl * lim; ty = W / 2 + dy / dl * lim; }
+    const r = 7 + Math.sin(now * 6) * 2;
+    mctx.fillStyle = "#ffd34d"; mctx.strokeStyle = "#2a2210"; mctx.lineWidth = 2;
+    mctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; mctx.lineTo(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr); } mctx.closePath(); mctx.fill(); mctx.stroke();
+  }
   // 방향 화살표가 달린 내 위치
   mctx.save(); mctx.translate(W / 2, W / 2); mctx.rotate(Math.atan2(player.fy, player.fx));
   mctx.fillStyle = "#ffd34d"; mctx.strokeStyle = "#2a2210"; mctx.lineWidth = 2;
