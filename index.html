@@ -850,6 +850,7 @@ function render() {
     sparkle(c.x + img.width * c.sp.scale / 2, y, now * 2.2 + c.ph * 3);
   }
   target = findTarget();
+  if (target) prefetchPhoto(target.sp.id);
   if (TINT[save.tod]) { // 시간대 색감
     ctx.fillStyle = TINT[save.tod]; ctx.fillRect(camX, camY, vw, vh);
     if (save.tod === "저녁") { ctx.fillStyle = "rgba(255,140,60,0.10)"; ctx.fillRect(camX, camY, vw, vh * 0.35); }
@@ -1197,8 +1198,9 @@ function openIntro() {
   save.seenIntro = true; persist();
 }
 
-// 저장된 사진은 시작하고 조금 뒤 미리 받아 둔다(도감을 열 때 바로 뜨도록)
-setTimeout(() => { for (const p of Object.values(LOCAL_PHOTOS)) { const i = new Image(); i.decoding = "async"; i.src = p.src; } }, 2500);
+// 저장된 사진은 찍을 수 있는 생물이 생기면 그 사진만 미리 받아 둔다(데이터 절약)
+const prefetched = new Set();
+function prefetchPhoto(id) { const p = LOCAL_PHOTOS[id]; if (!p || prefetched.has(id)) return; prefetched.add(id); const i = new Image(); i.decoding = "async"; i.src = p.src; }
 
 // ───────────────────────── 튜토리얼 ─────────────────────────
 let tut = null;
