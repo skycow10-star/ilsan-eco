@@ -38,6 +38,21 @@ if snd_dir.is_dir():
             shutil.copy(f, out_path.parent / "sounds" / f.name)
             sounds[int(f.stem)] = "sounds/" + f.name
 html = html.replace("/*__SOUNDS__*/{}", json.dumps(sounds))
+
+# 선생님 사진: photos/<생물 번호>.jpg(.png/.webp) 와 photos/credits.json {"번호": "찍은 사람·날짜"}
+photos = {}
+ph_dir = root / "photos"
+if ph_dir.is_dir():
+    credits = {}
+    if (ph_dir / "credits.json").exists():
+        credits = json.loads((ph_dir / "credits.json").read_text(encoding="utf-8"))
+    (out_path.parent / "photos").mkdir(parents=True, exist_ok=True)
+    for f in sorted(ph_dir.iterdir()):
+        if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.stem.isdigit():
+            shutil.copy(f, out_path.parent / "photos" / f.name)
+            photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": credits.get(f.stem, "선생님 촬영")}
+html = html.replace("/*__PHOTOS__*/{}", json.dumps(photos, ensure_ascii=False))
+print("photos:", len(photos))
 print("sounds:", sounds)
 out_path.parent.mkdir(parents=True, exist_ok=True)
 out_path.write_text(html, encoding="utf-8")

@@ -57,6 +57,19 @@
   #mini.on + #miniHint { display: block; }
   .fullmap { position: relative; width: 100%; }
   .fullmap canvas { width: auto; height: auto; max-width: 100%; max-height: 66vh; display: block; margin: 0 auto; border-radius: 12px; image-rendering: pixelated; cursor: crosshair; }
+  .realphoto { position: relative; border-radius: 10px; overflow: hidden; background: #0e1f15; border: 6px solid #f6efd9; }
+  .realphoto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #0e1f15; }
+  .realphoto canvas.icon { position: absolute; right: 6px; bottom: 6px; width: 56px !important; height: auto; border: 2px solid #f6efd9; border-radius: 8px; background: #bfe3f6; }
+  .credit { font-size: 11px; color: var(--ink-dim); margin-top: 4px; line-height: 1.4; word-break: break-word; }
+  .credit a { color: var(--ink-dim); }
+  .viewtoggle { display: flex; gap: 4px; margin-top: 6px; }
+  .viewtoggle button { flex: 1; border: 0; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.08); }
+  .viewtoggle button.on { background: var(--cream); color: var(--cream-ink); }
+  .profiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .profiles button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800; background: rgba(255,255,255,.1); }
+  .nameinput { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--ink); margin-top: 6px; }
+  .nameinput:focus { outline: none; border-color: var(--cream); }
+  .tods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12px; color: var(--ink-dim); }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   #mini.on { display: block; }
@@ -115,10 +128,11 @@
 <div id="menu" class="panel">
   <button data-act="dex">📖 생물 도감</button>
   <button data-act="record">🏅 탐험 기록</button>
-  <button data-act="month">🗓️ 계절(월) 바꾸기</button>
+  <button data-act="month">🗓️ 계절·시간 바꾸기</button>
   <button data-act="help">❓ 생태탐험 약속·조작법</button>
   <button data-act="mini">🗺️ 작은 지도 켜기/끄기</button>
   <button data-act="sound">🔊 소리 켜기/끄기</button>
+  <button data-act="who">🙋 탐험가 바꾸기</button>
   <button data-act="reset">↺ 처음부터 하기</button>
 </div>
 <div id="joy"><div class="knob"></div></div>
@@ -136,7 +150,8 @@
 "use strict";
 const MAP = /*__MAP__*/null;
 const SPECIES = /*__SPECIES__*/[];
-const SOUND_FILES = /*__SOUNDS__*/{};          // 생물 번호 → 소리 파일(실제 녹음, 있을 때만)
+const SOUND_FILES = /*__SOUNDS__*/{};
+const LOCAL_PHOTOS = /*__PHOTOS__*/{};         // 생물 번호 → {src, credit} (선생님이 직접 찍은 사진, 있을 때만)          // 생물 번호 → 소리 파일(실제 녹음, 있을 때만)
 
 // ───────────────────────── 기본값 ─────────────────────────
 const T = 16;                                   // 타일 한 칸(논리 픽셀)
@@ -456,11 +471,25 @@ for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
 for (const l of MAP.labels || []) props.push({ kind: "sign", x: l.x * T + 8, y: l.y * T + 14, text: l.text });
 
 // ───────────────────────── 상태 ─────────────────────────
-const FRESH = () => ({ dex: {}, month: save ? save.month : 5, scared: 0, flowerSteps: 0, score: 100, seenIntro: true, mini: save ? save.mini : true, audio: save ? save.audio : true });
+const FRESH = () => ({ tod: save ? save.tod || "낮" : "낮", dex: {}, month: save ? save.month : 5, scared: 0, flowerSteps: 0, score: 100, seenIntro: true, mini: save ? save.mini : true, audio: save ? save.audio : true });
 let save = null;
 save = Object.assign(FRESH(), { seenIntro: false });
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (s && s.dex) save = Object.assign(save, s); } catch (e) { /* 저장소를 쓸 수 없으면 이번 판만 기억 */ }
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 무시 */ } }
+// 공용 기기: 탐험가(반·번호 또는 모둠)마다 기록을 따로 저장
+const PROFILE_KEY = SAVE_KEY + ":profiles";
+let profile = null;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장소를 쓸 수 없으면 이번 판만 기억 */ } }
+function profileList() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").list || []; } catch (e) { return []; } }
+function lastProfile() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").last || null; } catch (e) { return null; } }
+function useProfile(name) {
+  profile = name;
+  const list = profileList().filter((n) => n !== name); list.unshift(name);
+  lsSet(PROFILE_KEY, JSON.stringify({ list: list.slice(0, 40), last: name }));
+  const prevPrefs = { mini: save.mini, audio: save.audio };
+  save = Object.assign(FRESH(), { seenIntro: true }, prevPrefs);
+  try { const s = JSON.parse(lsGet(SAVE_KEY + ":p:" + name) || "null"); if (s && s.dex) save = Object.assign(save, s); } catch (e) { /* 무시 */ }
+}
+function persist() { if (profile) lsSet(SAVE_KEY + ":p:" + profile, JSON.stringify(save)); }
 
 const player = { x: (MAP.start.x + 0.5) * T, y: (MAP.start.y + 0.5) * T, dir: "down", flip: false, fx: 0, fy: 1, moving: false, lastMove: 0, step: 0 };
 let running = false, sneaking = false;
@@ -494,10 +523,21 @@ function placeCreature(c, avoid) {
   c.x = c.hx; c.y = c.hy; c.state = "idle"; c.alpha = 1; c.ph = rand() * 10; c.flip = rand() < 0.5;
   return true;
 }
+// 시간대: 도감의 '활동 시간'에 맞춰 나타나는 때를 정한다
+const TODS = ["아침", "낮", "저녁"];
+function todsOf(sp) {
+  const t = sp.time;
+  if (sp.cat === "식물" || t.includes("하루")) return TODS;
+  if (t.includes("저녁")) return ["저녁"];
+  if (t.includes("아침")) return ["아침", "낮"];
+  if (sp.cat === "곤충" || sp.cat === "양서·파충류") return ["아침", "낮"];
+  return TODS;
+}
+function activeNow(sp, m = save.month, tod = save.tod) { return activeIn(sp, m) && todsOf(sp).includes(tod); }
 function spawnAll() {
   creatures = [];
   for (const sp of SPECIES) {
-    if (!activeIn(sp, save.month)) continue;
+    if (!activeNow(sp)) continue;
     const n = (sp.cat === "식물" ? (sp.diff === 1 ? 3 : 2) : (sp.diff === 1 ? 2 : 1)) * DENSITY;
     for (let i = 0; i < n; i++) { const c = { sp }; if (placeCreature(c)) creatures.push(c); }
   }
@@ -507,7 +547,7 @@ function spawnAll() {
 const keys = new Set();
 const joy = { x: 0, y: 0, active: false };
 addEventListener("keydown", (e) => {
-  if (modalOpen()) { if (e.key === "Escape") closeModal(); return; }
+  if (modalOpen()) { if (e.key === "Escape" && profile) closeModal(); return; }
   const k = e.key.toLowerCase();
   keys.add(k);
   if (k === "shift") running = true;
@@ -552,6 +592,7 @@ menu.addEventListener("click", (e) => {
   menu.classList.remove("open");
   if (act === "dex") openDex(); if (act === "month") openMonth(); if (act === "help") openHelp(); if (act === "reset") openReset();
   if (act === "record") openRecord();
+  if (act === "who") openWho(false);
   if (act === "mini") { save.mini = !save.mini; persist(); miniEl.classList.toggle("on", save.mini); }
   if (act === "sound") { save.audio = !save.audio; persist(); toast(save.audio ? (Object.keys(SOUND_FILES).length ? "소리를 켰어요" : "소리를 켰어요 · 아직 넣은 녹음 파일이 없어요") : "소리를 껐어요"); }
 });
@@ -746,6 +787,7 @@ function render() {
   ctx.fillStyle = "#2c5a34"; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(Z, 0, 0, Z, -camX * Z, -camY * Z);
   ctx.drawImage(ground, 0, 0);
+  const TINT = { "아침": "rgba(255,226,190,0.10)", "낮": null, "저녁": "rgba(60,30,100,0.30)" };
 
   // 물결 반짝임
   const x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(MW - 1, Math.ceil((camX + vw) / T));
@@ -787,6 +829,10 @@ function render() {
     sparkle(c.x + img.width * c.sp.scale / 2, y, now * 2.2 + c.ph * 3);
   }
   target = findTarget();
+  if (TINT[save.tod]) { // 시간대 색감
+    ctx.fillStyle = TINT[save.tod]; ctx.fillRect(camX, camY, vw, vh);
+    if (save.tod === "저녁") { ctx.fillStyle = "rgba(255,140,60,0.10)"; ctx.fillRect(camX, camY, vw, vh * 0.35); }
+  }
   if (target) brackets(target, now);
 
   // 이름표(화면 좌표로 선명하게)
@@ -819,10 +865,11 @@ const hud = document.getElementById("hud"), chips = document.getElementById("chi
 function dexCount() { return Object.keys(save.dex).length; }
 function updateHud() {
   const m = save.month, se = seasonOf(m);
-  const active = SPECIES.filter((s) => activeIn(s, m));
+  const active = SPECIES.filter((s) => activeNow(s));
   const got = active.filter((s) => save.dex[s.id]).length;
-  hud.innerHTML = `<b>${MAP.name}</b> &nbsp;<span class="season" style="color:${SEASON_COLOR[se]}">${m}월 · ${se}</span><br>` +
-    `<span class="row2">도감 <b>${dexCount()}</b>/${SPECIES.length} · 이 달 생물 <b>${got}</b>/${active.length} · 지킴이 점수 <b>${save.score}</b></span>`;
+  const todIcon = { "아침": "🌅", "낮": "☀️", "저녁": "🌙" }[save.tod];
+  hud.innerHTML = `<b>${MAP.name}</b> &nbsp;<span class="season" style="color:${SEASON_COLOR[se]}">${m}월 · ${se} · ${todIcon} ${save.tod}</span><br>` +
+    `<span class="row2">${profile ? "🙋 " + esc(profile) + " · " : ""}도감 <b>${dexCount()}</b>/${SPECIES.length} · 지금 볼 수 있는 생물 <b>${got}</b>/${active.length} · 지킴이 점수 <b>${save.score}</b></span>`;
 }
 const DIRS = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "왼쪽", "왼쪽 위", "위쪽", "오른쪽 위"];
 function updateChips() {
@@ -860,7 +907,7 @@ const modal = document.getElementById("modal"), box = document.getElementById("m
 function modalOpen() { return modal.classList.contains("open"); }
 function openModal(html) { box.innerHTML = html; modal.classList.add("open"); keys.clear(); running = false; box.scrollTop = 0; }
 function closeModal() { modal.classList.remove("open"); }
-modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); const a = e.target.closest("[data-close]"); if (a) closeModal(); });
+modal.addEventListener("click", (e) => { if (e.target === modal && profile) closeModal(); const a = e.target.closest("[data-close]"); if (a) closeModal(); });
 
 function pill(se) { return `<span class="pill" style="background:${SEASON_HEX[se]}">${se}</span>`; }
 function sceneCanvas(sp, big) {
@@ -878,6 +925,93 @@ function sceneCanvas(sp, big) {
   g.drawImage(img, (W - w) / 2, (H - h) / 2 + 6, w, h);
   return cvs;
 }
+// ───────────── 실제 사진: 선생님 사진 > 위키백과 대표 사진(위키미디어 공용, 자유 라이선스) ─────────────
+function esc(v) { return String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const PHOTO_CACHE_KEY = "ilsan-eco-photos-v1";
+let photoInfo = null, photoLoading = null;
+try { const c = JSON.parse(lsGet(PHOTO_CACHE_KEY) || "null"); if (c && c.t && Date.now() - c.t < 7 * 864e5) photoInfo = c.info; } catch (e) { /* 무시 */ }
+function stripHtml(h) { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+async function wikiImages(host, titles) {
+  const url = `https://${host}/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=name&pilimit=50&titles=${encodeURIComponent(titles.join("|"))}`;
+  const j = await (await fetch(url)).json();
+  const back = {}; // 최종 문서 제목 → 요청 제목
+  for (const t of titles) back[t] = t;
+  for (const n of (j.query.normalized || [])) back[n.to] = back[n.from] || n.from;
+  for (const r of (j.query.redirects || [])) back[r.to] = back[r.from] || r.from;
+  const out = {};
+  for (const pg of Object.values(j.query.pages || {})) if (pg.pageimage) out[back[pg.title] || pg.title] = pg.pageimage;
+  return out;
+}
+async function loadPhotoInfo() {
+  if (photoInfo) return photoInfo;
+  if (photoLoading) return photoLoading;
+  photoLoading = (async () => {
+    const files = {};
+    const en = await wikiImages("en.wikipedia.org", SPECIES.map((s) => s.sci));
+    for (const s of SPECIES) if (en[s.sci]) files[s.id] = en[s.sci];
+    const miss = SPECIES.filter((s) => !files[s.id]);
+    if (miss.length) { try { const ko = await wikiImages("ko.wikipedia.org", miss.map((s) => s.name)); for (const s of miss) if (ko[s.name]) files[s.id] = ko[s.name]; } catch (e) { /* 무시 */ } }
+    // 위키미디어 공용에 있는(=자유 라이선스) 파일만 쓴다
+    const names = [...new Set(Object.values(files))];
+    const meta = {};
+    for (let i = 0; i < names.length; i += 45) {
+      const part = names.slice(i, i + 45).map((n) => "File:" + n);
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl&titles=${encodeURIComponent(part.join("|"))}`;
+      const j = await (await fetch(url)).json();
+      const back = {}; for (const n of (j.query.normalized || [])) back[n.to] = n.from;
+      for (const pg of Object.values(j.query.pages || {})) {
+        const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii || pg.missing !== undefined) continue;
+        const em = ii.extmetadata || {};
+        meta[(back[pg.title] || pg.title).replace(/^File:/, "")] = {
+          src: ii.thumburl || ii.url, page: ii.descriptionurl,
+          artist: stripHtml(em.Artist && em.Artist.value) || "작자 미상",
+          license: stripHtml(em.LicenseShortName && em.LicenseShortName.value) || "자유 라이선스",
+        };
+      }
+    }
+    const info = {};
+    for (const s of SPECIES) { const m = files[s.id] && meta[files[s.id]]; if (m) info[s.id] = m; }
+    photoInfo = info; lsSet(PHOTO_CACHE_KEY, JSON.stringify({ t: Date.now(), info }));
+    return info;
+  })().catch(() => { photoLoading = null; return null; });
+  return photoLoading;
+}
+let viewMode = "photo"; // 도감: 실제 사진 / 게임 그림
+function photoBlock(sp, holder) {
+  holder.innerHTML = "";
+  const wrap = document.createElement("div");
+  const tog = document.createElement("div"); tog.className = "viewtoggle";
+  tog.innerHTML = `<button data-v="photo" class="${viewMode === "photo" ? "on" : ""}">📷 실제 사진</button><button data-v="art" class="${viewMode === "art" ? "on" : ""}">🎨 게임 그림</button>`;
+  const body = document.createElement("div");
+  wrap.append(body, tog); holder.appendChild(wrap);
+  tog.querySelectorAll("button").forEach((b) => b.onclick = () => { viewMode = b.dataset.v; photoBlock(sp, holder); });
+  if (viewMode === "art") { body.appendChild(sceneCanvas(sp)); return; }
+  const fallback = (msg) => { body.innerHTML = ""; body.appendChild(sceneCanvas(sp)); const c = document.createElement("div"); c.className = "credit"; c.textContent = msg; body.appendChild(c); };
+  const show = (m, isLocal) => {
+    body.innerHTML = "";
+    const fr = document.createElement("div"); fr.className = "realphoto";
+    const img = document.createElement("img"); img.alt = sp.name + " 실제 사진"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+    img.onerror = () => fallback("실제 사진을 불러오지 못했어요 · 인터넷 연결을 확인해 주세요");
+    img.src = m.src;
+    const icon = sceneCanvas(sp); icon.className = "icon";
+    fr.append(img, icon); body.appendChild(fr);
+    const cr = document.createElement("div"); cr.className = "credit";
+    if (isLocal) cr.textContent = "사진: " + (m.credit || "선생님 촬영");
+    else {
+      cr.append("사진: " + m.artist + " · " + m.license + " · ");
+      const a = document.createElement("a"); a.href = m.page; a.target = "_blank"; a.rel = "noopener"; a.textContent = "위키미디어 공용";
+      cr.appendChild(a);
+    }
+    body.appendChild(cr);
+  };
+  if (LOCAL_PHOTOS[sp.id]) { show(LOCAL_PHOTOS[sp.id], true); return; }
+  body.innerHTML = '<div class="realphoto" style="display:grid;place-items:center;aspect-ratio:4/3;color:#c9c2a8;font-size:13px">실제 사진 불러오는 중…</div>';
+  loadPhotoInfo().then((info) => {
+    if (!holder.isConnected) return;
+    if (info && info[sp.id]) show(info[sp.id]);
+    else fallback(info ? "이 생물의 실제 사진은 아직 준비 중이에요" : "실제 사진을 불러오지 못했어요 · 인터넷 연결을 확인해 주세요");
+  });
+}
 function openPhoto(sp, stars, isNew, d) {
   const se = sp.season;
   openModal(`
@@ -892,7 +1026,7 @@ function openPhoto(sp, stars, isNew, d) {
       </div>
     </div>
     <div class="btnrow"><button class="btn" id="toDex">도감 보기</button><button class="btn primary" data-close>계속 탐험하기</button></div>`);
-  const sc = sceneCanvas(sp); box.querySelector("#ph").appendChild(sc);
+  photoBlock(sp, box.querySelector("#ph"));
   box.querySelector("#toDex").onclick = () => openDex(sp.id);
   updateHud();
 }
@@ -923,7 +1057,7 @@ function showDexDetail(id) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
     el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span></div></div></div>`;
-    el.querySelector("#dph").appendChild(sceneCanvas(s));
+    photoBlock(s, el.querySelector("#dph"));
   }
   el.scrollIntoView({ block: "nearest" });
 }
@@ -932,11 +1066,15 @@ function openMonth() {
   const se = (m) => seasonOf(m);
   const order = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
   openModal(`
-    <h2>계절(월) 바꾸기</h2>
-    <p class="dim">달을 바꾸면 그 달에 실제로 볼 수 있는 생물이 나타나요.</p>
-    <div class="months">${order.map((m) => { const n = SPECIES.filter((s) => activeIn(s, m)).length; return `<button class="mbtn ${m === save.month ? "on" : ""}" data-m="${m}" style="border-bottom:4px solid ${SEASON_HEX[se(m)]}">${m}월<small>${se(m)} · ${n}종</small></button>`; }).join("")}</div>
+    <h2>계절과 시간 바꾸기</h2>
+    <p class="dim">달과 시간대를 바꾸면 그때 실제로 볼 수 있는 생물이 나타나요. 저녁에만 활동하는 생물도 있어요.</p>
+    <h3>시간대</h3>
+    <div class="tods">${TODS.map((t) => { const n = SPECIES.filter((s) => activeNow(s, save.month, t)).length; return `<button class="mbtn ${t === save.tod ? "on" : ""}" data-t="${t}">${{ "아침": "🌅", "낮": "☀️", "저녁": "🌙" }[t]} ${t}<small>${n}종</small></button>`; }).join("")}</div>
+    <h3>달</h3>
+    <div class="months">${order.map((m) => { const n = SPECIES.filter((s) => activeNow(s, m)).length; return `<button class="mbtn ${m === save.month ? "on" : ""}" data-m="${m}" style="border-bottom:4px solid ${SEASON_HEX[se(m)]}">${m}월<small>${se(m)} · ${n}종</small></button>`; }).join("")}</div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
-  box.querySelectorAll(".mbtn").forEach((b) => b.onclick = () => { save.month = +b.dataset.m; persist(); spawnAll(); updateHud(); closeModal(); toast(`${save.month}월 ${seasonOf(save.month)}이 되었어요 · 생물들이 바뀌었어요`); });
+  box.querySelectorAll(".mbtn[data-m]").forEach((b) => b.onclick = () => { save.month = +b.dataset.m; persist(); spawnAll(); updateHud(); closeModal(); toast(`${save.month}월 ${seasonOf(save.month)} ${save.tod}이 되었어요 · 생물들이 바뀌었어요`); });
+  box.querySelectorAll(".mbtn[data-t]").forEach((b) => b.onclick = () => { save.tod = b.dataset.t; persist(); spawnAll(); updateHud(); closeModal(); toast(`${save.tod}이 되었어요 · ${save.tod === "저녁" ? "저녁에 활동하는 생물이 나와요" : "생물들이 바뀌었어요"}`); });
 }
 const PROMISES = [
   ["길로만 다녀요", "산책로와 데크로 다니고, 꽃밭과 풀숲에는 들어가지 않아요.", "꽃밭 −2점"],
@@ -956,7 +1094,7 @@ function helpHtml() {
 }
 function openHelp() { openModal(`<h2>생태탐험 약속 · 조작법</h2>${helpHtml()}<div class="btnrow"><button class="btn primary" data-close>알겠어요</button></div>`); }
 function openReset() {
-  openModal(`<h2>처음부터 하기</h2><p>도감, 계절 도장, 생태 지킴이 점수가 모두 지워져요. 정말 처음부터 할까요?</p><div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="doReset">처음부터 하기</button></div>`);
+  openModal(`<h2>처음부터 하기</h2><p>${profile ? "<b>" + esc(profile) + "</b>의 " : ""}도감, 계절 도장, 생태 지킴이 점수가 모두 지워져요. 정말 처음부터 할까요?</p><div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="doReset">처음부터 하기</button></div>`);
   box.querySelector("#doReset").onclick = () => { save = FRESH(); persist(); spawnAll(); updateHud(); closeModal(); toast("새 탐험을 시작해요"); };
 }
 function seasonStamps() {
@@ -983,6 +1121,26 @@ function openRecord() {
     <h3>약속 지키기 · 생태 지킴이 점수 <b>${save.score}</b>점</h3>
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${save.flowerSteps}번</span><span>②③ 놀라게 한 생물</span><span>${save.scared}마리</span></div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
+}
+function openWho(first) {
+  const list = profileList();
+  openModal(`
+    <h2>🙋 누가 탐험하나요?</h2>
+    <p>공용 기기에서도 기록이 섞이지 않도록 <b>탐험가 이름</b>을 적어 주세요.</p>
+    <p class="dim">이름 대신 <b>반·번호</b>나 <b>모둠 이름</b>만 적어도 돼요. (예: 3-2 15번, 2모둠 물총새팀)</p>
+    <input id="whoName" class="nameinput" maxlength="20" placeholder="예: 3-2 15번" autocomplete="off">
+    ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+    <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
+  const inp = box.querySelector("#whoName");
+  const go = (name) => {
+    name = (name || "").trim().slice(0, 20);
+    if (!name) { inp.focus(); inp.style.borderColor = "#e8a04a"; return; }
+    useProfile(name); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false);
+    if (!save.seenIntro2) { save.seenIntro2 = true; persist(); openIntro(); } else { closeModal(); toast(`${name}, 다시 만나서 반가워요!`); }
+  };
+  box.querySelector("#whoGo").onclick = () => go(inp.value);
+  inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go(inp.value); });
+  box.querySelectorAll(".profiles button").forEach((b) => b.onclick = () => go(b.dataset.n));
 }
 function openIntro() {
   openModal(`
@@ -1081,8 +1239,11 @@ function updateSounds() {
 }
 
 // ───────────────────────── 시작 ─────────────────────────
-spawnAll(); updateHud();
-if (!save.seenIntro) openIntro();
+{
+  const lp = lastProfile();
+  if (lp) { useProfile(lp); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${lp}의 탐험을 이어서 해요 · 다른 사람이면 메뉴 → 탐험가 바꾸기`), 400); }
+  else { spawnAll(); updateHud(); openWho(true); }
+}
 let last = performance.now(), chipT = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
@@ -1092,7 +1253,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { player, creatures: () => creatures, save, spawnAll, shoot };
+window.__game = { player, creatures: () => creatures, get save() { return save; }, spawnAll, shoot, openPhoto, openDex, canStand };
 </script>
 </body>
 </html>

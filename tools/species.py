@@ -10,9 +10,12 @@ import sys
 S = []
 
 
+SCI = {'갯버들': 'Salix gracilistyla', '흰뺨검둥오리': 'Anas zonorhyncha', '청개구리': 'Dryophytes japonicus', '노랑꽃창포': 'Iris pseudacorus', '아시아실잠자리': 'Ischnura asiatica', '소금쟁이': 'Aquarius paludum', '수련': 'Nymphaea tetragona', '연꽃': 'Nelumbo nucifera', '밀잠자리': 'Orthetrum albistylum', '쇠백로': 'Egretta garzetta', '왜가리': 'Ardea cinerea', '물총새': 'Alcedo atthis', '부들': 'Typha orientalis', '갈대': 'Phragmites australis', '고추잠자리': 'Crocothemis servilia', '된장잠자리': 'Pantala flavescens', '잉어': 'Cyprinus carpio', '청둥오리': 'Anas platyrhynchos', '물닭': 'Fulica atra', '민물가마우지': 'Phalacrocorax carbo', '붉은귀거북': 'Trachemys scripta elegans', '황소개구리': 'Lithobates catesbeianus', '왕잠자리': 'Anax parthenope', '중대백로': 'Ardea alba', '해오라기': 'Nycticorax nycticorax', '쇠물닭': 'Gallinula chloropus', '개개비': 'Acrocephalus orientalis', '개구리밥': 'Spirodela polyrhiza', '마름': 'Trapa japonica', '물억새': 'Miscanthus sacchariflorus', '쇠오리': 'Anas crecca', '논병아리': 'Tachybaptus ruficollis', '붉은머리오목눈이': 'Sinosuthora webbiana'}
+
+
 def add(name, season, cat, where, period, desc, tip, diff, time, m1, m2,
         hab, shape, pal, scale=1.0, sound=None):
-    S.append(dict(id=len(S) + 1, name=name, season=season, cat=cat, where=where,
+    S.append(dict(id=len(S) + 1, name=name, sci=SCI[name], season=season, cat=cat, where=where,
                   period=period, desc=desc, tip=tip, diff=diff, time=time,
                   m1=m1, m2=m2, hab=hab, shape=shape, pal=pal, scale=scale,
                   sound=sound))
