@@ -121,6 +121,23 @@
   .chip.timer { background: var(--cream); color: var(--cream-ink); }
   .chip.timer.low { background: #e8a04a; }
   @media (max-width: 560px) { .bigstat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+  .cmp .col { text-align: center; }
+  .cmp .col img, .cmp .col canvas { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 4px solid #f6efd9; background: #0e1f15; image-rendering: auto; }
+  .cmp .col canvas { image-rendering: pixelated; }
+  .cmp .col b { display: block; margin-top: 4px; font-size: 16px; }
+  table.cmpt { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  table.cmpt th, table.cmpt td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.cmpt th { color: var(--ink-dim); font-size: 12px; width: 22%; }
+  .cmpbtn { margin-top: 10px; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; background: rgba(143,196,240,.18); }
+  #missionBtn { white-space: nowrap; position: fixed; right: max(12px, env(safe-area-inset-right)); top: 240px; width: 150px; border: 0; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; background: var(--panel); text-align: center; }
+  #missionBtn.alldone { background: #3f8a46; }
+  @media (max-height: 460px), (max-width: 600px) { #missionBtn { width: 96px; top: 182px; font-size: 12px; padding: 6px; } }
+  .mis { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .mis .ic { font-size: 20px; }
+  .mis .bar { grid-column: 2 / 4; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .mis .bar i { display: block; height: 100%; background: #ffd34d; }
+  .mis.done .bar i { background: #6ac86a; }
   #tut.on + #toast { bottom: auto; top: 30%; }
   .pulse { animation: pulse 1.1s ease-out infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,211,77,.9); } 100% { box-shadow: 0 0 0 18px rgba(255,211,77,0); } }
@@ -170,6 +187,7 @@
 <button id="menuBtn" class="panel">☰ 메뉴</button>
 <div id="menu" class="panel">
   <button data-act="dex">📖 생물 도감</button>
+  <button data-act="mission">🎯 오늘의 미션</button>
   <button data-act="record">🏅 탐험 기록</button>
   <button data-act="month">🗓️ 계절·시간 바꾸기</button>
   <button data-act="help">❓ 생태탐험 약속·조작법</button>
@@ -188,6 +206,7 @@
   <button id="shootBtn" class="rbtn"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M8 3l2-3h6l2 3h5a3 3 0 013 3v13a3 3 0 01-3 3H3a3 3 0 01-3-3V6a3 3 0 013-3h5z" fill="currentColor"/><circle cx="13" cy="12" r="5.5" fill="#f3e3b3"/><circle cx="13" cy="12" r="3.5" fill="currentColor"/></svg>촬영<span class="keyhint">Space</span></button>
 </div>
 <canvas id="mini" title="눌러서 전체 지도 보기"></canvas><div id="miniHint">눌러서 전체 지도</div>
+<button id="missionBtn">🎯 오늘의 미션</button>
 <div id="tut" class="panel"><canvas id="tutFace" width="12" height="12"></canvas><div><span class="tname">물총새 박사 반짝이</span><span class="tstep" id="tutStep"></span><p id="tutText"></p><div class="tbtns"><span class="todo" id="tutTodo"></span><button id="tutSkip">튜토리얼 건너뛰기</button><button id="tutNext" class="go">다음 ▶</button></div></div></div>
 <div id="toast" class="panel"></div>
 <div id="flash"></div>
@@ -300,7 +319,32 @@ for (const d of ["down", "up", "side"]) {
 }
 
 // 나무 스프라이트(절차 생성)
-function makeTree(seed, willow) {
+const TREE_TONES = {
+  봄: [["#2f6b34", "#4f9a44", "#6ab85a", "#8ccc6a", "#a8dc84"], ["#a84a6a", "#d07a98", "#e89ab4", "#f4b8cc", "#fde0ea"]],
+  여름: [["#1f4a26", "#2f6b34", "#43874a", "#5fa85a", "#7cc06a"]],
+  가을: [["#7a3a14", "#b0561e", "#d8782a", "#ec9a3a", "#f6c05a"], ["#6a1e18", "#9a2e22", "#c84a2a", "#e06a3a", "#f0945a"], ["#7a6a18", "#b0981e", "#d8b82a", "#ecd04a", "#f6e27a"]],
+};
+const WILLOW_TONES = { 봄: ["#4f8a3a", "#7ab84a", "#9ad06a", "#bce48a", "#d8f0a8"], 여름: ["#2f5e2c", "#4f8a3a", "#6fa84a", "#98c86a", "#b8dc84"], 가을: ["#7a7020", "#a89a2a", "#c8b83a", "#dcd05a", "#ece48a"] };
+function makeBareTree(seed, willow) { // 겨울: 잎 진 가지와 눈
+  const w = 30, h = 34, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d"), R = (i) => hash2(seed, i, 78);
+  g.fillStyle = "#5a4030"; g.fillRect(13, 14, 4, 19); g.fillStyle = "#3e2a1e"; g.fillRect(16, 14, 1, 19); g.fillRect(12, 31, 6, 2);
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { g.fillStyle = c; g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); } };
+  const tips = [];
+  for (let i = 0; i < 6; i++) {
+    const sx = 14 + (i % 2) * 2, sy = 22 - i * 3, ex = Math.round(15 + (i % 2 ? 1 : -1) * (5 + R(i) * 8)), ey = Math.round(sy - 5 - R(i + 9) * 6);
+    line(sx, sy, ex, ey, "#5a4030"); tips.push([ex, ey]);
+    line(ex, ey, ex + (i % 2 ? 2 : -2), ey - 3, "#6a5040");
+    if (willow) line(ex, ey, ex, ey + 6, "#8a7a5a");
+  }
+  line(15, 14, 15, 3, "#5a4030");
+  g.fillStyle = "#ffffff";
+  for (const [x, y] of tips) { g.fillRect(x - 1, y - 1, 3, 1); }
+  g.fillRect(14, 3, 3, 1); g.fillRect(12, 13, 6, 1);
+  return cv;
+}
+function makeTree(seed, willow, season = "여름") {
+  if (season === "겨울") return makeBareTree(seed, willow);
   const w = 30, h = 34, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const g = cv.getContext("2d");
   const R = (i) => hash2(seed, i, 77);
@@ -312,7 +356,8 @@ function makeTree(seed, willow) {
     ? [[15, 12, 11], [8, 15, 6], [22, 15, 6], [15, 6, 7]]
     : [[15, 13, 10], [8, 15, 6 + R(1) * 2], [22, 15, 6 + R(2) * 2], [12, 7, 6 + R(3) * 2], [19, 7, 6 + R(4) * 2]];
   const inside = (x, y) => blobs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r);
-  const tones = willow ? ["#2f5e2c", "#4f8a3a", "#6fa84a", "#98c86a", "#b8dc84"] : ["#1f4a26", "#2f6b34", "#43874a", "#5fa85a", "#7cc06a"];
+  const set = TREE_TONES[season] || TREE_TONES.여름;
+  const tones = willow ? WILLOW_TONES[season] : set[(season === "봄" ? (seed % 3 === 0 ? 1 : 0) : seed) % set.length];
   for (let y = 0; y < 27; y++) for (let x = 0; x < w; x++) {
     if (!inside(x, y)) continue;
     const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
@@ -325,46 +370,81 @@ function makeTree(seed, willow) {
     g.fillStyle = tones[1];
     for (let i = 0; i < 9; i++) { const x = 4 + Math.floor(R(10 + i) * 22); const len = 3 + Math.floor(R(30 + i) * 5); g.fillRect(x, 18, 1, len); }
   }
-  return cv;
-}
-const TREES = [0, 1, 2, 3].map((i) => makeTree(i + 3, false));
-const WILLOWS = [0, 1].map((i) => makeTree(i + 11, true));
-
-// 갈대 덤불(2프레임)
-function makeReed(seed, frame) {
-  const w = 16, h = 22, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const g = cv.getContext("2d");
-  for (let i = 0; i < 7; i++) {
-    const x = 1 + Math.floor(hash2(seed, i, 5) * 14), top = 2 + Math.floor(hash2(seed, i, 6) * 8);
-    const lean = frame && x > 7 ? 1 : 0;
-    g.fillStyle = i % 2 ? "#6f9a44" : "#5a8a3a";
-    for (let y = top; y < h; y++) g.fillRect(x + (y < top + 4 ? lean : 0), y, 1, 1);
-    g.fillStyle = i % 3 ? "#b89a6a" : "#d0b88a";
-    g.fillRect(x - 1 + lean, top - 2, 3, 3); g.fillRect(x + lean, top - 3, 1, 1);
+  if (season === "봄" && !willow && seed % 3 !== 0) { // 연두 잎 사이 작은 꽃
+    for (let i = 0; i < 6; i++) { const x = 6 + Math.floor(R(50 + i) * 18), y = 4 + Math.floor(R(60 + i) * 16); g.fillStyle = i % 2 ? "#ffffff" : "#f8c8d8"; g.fillRect(x, y, 1, 1); }
   }
   return cv;
 }
-const REEDS = [0, 1, 2].map((s) => [makeReed(s + 1, 0), makeReed(s + 1, 1)]);
+function makePine(seed, season) { // 소나무: 사계절 푸름, 겨울엔 눈
+  const w = 26, h = 36, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#6a4a2a"; g.fillRect(11, 26, 4, 9); g.fillStyle = "#4f361e"; g.fillRect(14, 26, 1, 9);
+  const tones = season === "봄" ? ["#1f4a2a", "#2f6a3a", "#4a8a4a", "#6aa85a"] : ["#173e24", "#245434", "#36703f", "#4f8a4a"];
+  const layers = [[13, 2, 4], [13, 7, 7], [13, 13, 10], [13, 19, 12]];
+  for (const [cx, top, half] of layers) for (let y = 0; y < 8; y++) {
+    const hw = Math.round(half * (y + 1) / 8);
+    for (let x = cx - hw; x <= cx + hw; x++) {
+      const edge = x === cx - hw || x === cx + hw || y === 7;
+      const l = (1 - (x - (cx - hw)) / (2 * hw + 1)) * 0.6 + hash2(x, top + y, seed) * 0.4;
+      g.fillStyle = edge ? tones[0] : l > 0.6 ? tones[3] : l > 0.4 ? tones[2] : tones[1];
+      g.fillRect(x, top + y, 1, 1);
+      if (season === "겨울" && y < 2 && hash2(x, top, seed + 5) < 0.8) { g.fillStyle = "#ffffff"; g.fillRect(x, top + y, 1, 1); }
+    }
+  }
+  return cv;
+}
+let TREES = [], WILLOWS = [], PINES = [];
+
+// 갈대 덤불(2프레임)
+const REED_LOOK = {
+  봄: { stem: ["#7ab84a", "#6aa83a"], plume: null, short: 6 },
+  여름: { stem: ["#5f9a3a", "#4f8a34"], plume: ["#9aa86a", "#b0b880"], short: 0 },
+  가을: { stem: ["#6f9a44", "#5a8a3a"], plume: ["#b89a6a", "#d0b88a"], short: 0 },
+  겨울: { stem: ["#c8b890", "#b0a078"], plume: ["#e8e0cc", "#ffffff"], short: 0 },
+};
+function makeReed(seed, frame, season = "가을") {
+  const w = 16, h = 22, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d"), L = REED_LOOK[season] || REED_LOOK.가을;
+  for (let i = 0; i < 7; i++) {
+    const x = 1 + Math.floor(hash2(seed, i, 5) * 14), top = 2 + Math.floor(hash2(seed, i, 6) * 8) + L.short;
+    const lean = frame && x > 7 ? 1 : 0;
+    g.fillStyle = L.stem[i % 2];
+    for (let y = top; y < h; y++) g.fillRect(x + (y < top + 4 ? lean : 0), y, 1, 1);
+    if (L.plume) { g.fillStyle = L.plume[i % 3 ? 0 : 1]; g.fillRect(x - 1 + lean, top - 2, 3, 3); g.fillRect(x + lean, top - 3, 1, 1); }
+    else { g.fillStyle = "#9ad06a"; g.fillRect(x - 1 + lean, top, 1, 2); }
+    if (season === "겨울") { g.fillStyle = "#ffffff"; g.fillRect(x - 1 + lean, top - 3, 3, 1); }
+  }
+  return cv;
+}
+let REEDS = [];
 
 // ───────────────────────── 땅 미리 그리기 ─────────────────────────
 const ground = document.createElement("canvas"); ground.width = MW * T; ground.height = MH * T;
-(function drawGround() {
+const SEASON_GROUND = {
+  봄: { g: ["#7ab84f", "#6aac47", "#8ac85a", "#9cd06a"], flowers: 0.22, fcol: ["#ffffff", "#f8b8cc", "#f6e05a", "#f8b8cc"] },
+  여름: { g: ["#6aa84f", "#5f9c47", "#78b65a", "#87c066"], flowers: 0.06, fcol: ["#ffffff", "#f6e05a"] },
+  가을: { g: ["#a8a456", "#98944c", "#b8b466", "#8a9a4a"], flowers: 0.0, leaves: 0.35, fcol: [] },
+  겨울: { g: ["#e6ecee", "#d6e0e4", "#f4f8f9", "#a8b49a"], flowers: 0, snow: true, fcol: [] },
+};
+function drawGround(season = "여름") {
   const g = ground.getContext("2d");
   const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const SG = SEASON_GROUND[season] || SEASON_GROUND.여름;
   const COL = {
-    g: ["#6aa84f", "#5f9c47", "#78b65a", "#87c066"],
-    t: ["#6aa84f", "#5f9c47", "#78b65a", "#87c066"],
+    g: SG.g,
+    t: SG.g,
     l: ["#7f5a3c", "#704e34", "#8c6646", "#8c6646"],
     p: ["#dcc99a", "#d2bd8c", "#e6d6ab", "#c8b27e"],
     k: ["#cfc9bc", "#c3bdb0", "#dad5ca", "#b8b2a6"],
     b: ["#a7744a", "#94653e", "#b8875a", "#7e5432"],
     B: ["#9a5a3a", "#8a4e32", "#a8684a", "#6a3a26"],
     D: ["#3a78b8", "#3672b0", "#4282c0", "#2f6aa6"],
-    X: ["#24502c", "#1d4424", "#2f6234", "#3c7440"],
+    X: season === "겨울" ? ["#3a5040", "#2e4434", "#4a6050", "#e8eef0"] : season === "가을" ? ["#4a4a24", "#3a3c1e", "#7a5a24", "#a8742a"] : ["#24502c", "#1d4424", "#2f6234", "#3c7440"],
     W: ["#4a90c4", "#468abd", "#529acc", "#3f82b6"],
-    s: ["#6aaed4", "#64a8ce", "#76b8da", "#5aa0c6"],
-    r: ["#5a9a8a", "#548f80", "#64a492", "#4a8676"],
+    s: season === "겨울" ? ["#d6eaf2", "#c8e0ec", "#e6f4fa", "#b4d4e4"] : ["#6aaed4", "#64a8ce", "#76b8da", "#5aa0c6"],
+    r: season === "겨울" ? ["#c8d8d4", "#b8ccc8", "#d8e4e0", "#a8bcb8"] : ["#5a9a8a", "#548f80", "#64a492", "#4a8676"],
   };
+  if (season === "겨울") { COL.p = ["#ece6d8", "#e2dacb", "#f6f2ea", "#d6ccb8"]; COL.D = ["#4a7aa4", "#46749c", "#5284ac", "#3e6c94"]; COL.W = ["#5a8cb4", "#5686ae", "#6496bc", "#4e80a8"]; }
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const c = ROWS[ty][tx], pal = COL[c] || COL.g, ox = tx * T, oy = ty * T;
     g.fillStyle = pal[0]; g.fillRect(ox, oy, T, T);
@@ -372,12 +452,20 @@ const ground = document.createElement("canvas"); ground.width = MW * T; ground.h
       const h = hash2(ox + x, oy + y, 1);
       if (h < 0.12) px(ox + x, oy + y, pal[1]); else if (h > 0.9) px(ox + x, oy + y, pal[2]);
     }
-    if (c === "g" || c === "t") { // 풀 포기와 작은 꽃
+    if (c === "g" || c === "t") { // 풀 포기와 작은 꽃(계절마다 다르게)
       for (let i = 0; i < 3; i++) {
         const x = ox + 2 + Math.floor(hash2(tx, ty, 10 + i) * 12), y = oy + 3 + Math.floor(hash2(tx, ty, 20 + i) * 11);
-        if (hash2(tx, ty, 30 + i) < 0.55) { px(x, y, pal[3]); px(x - 1, y - 1, pal[3]); px(x + 1, y - 1, pal[3]); px(x, y + 1, pal[1]); }
+        if (hash2(tx, ty, 30 + i) < (SG.snow ? 0.25 : 0.55)) { px(x, y, pal[3]); px(x - 1, y - 1, pal[3]); px(x + 1, y - 1, pal[3]); if (!SG.snow) px(x, y + 1, pal[1]); }
       }
-      if (hash2(tx, ty, 40) < 0.06) { const x = ox + 4 + Math.floor(hash2(tx, ty, 41) * 8), y = oy + 4 + Math.floor(hash2(tx, ty, 42) * 8); px(x, y, hash2(tx, ty, 43) < 0.5 ? "#ffffff" : "#f6e05a"); px(x + 1, y, "#f6e05a"); }
+      if (SG.flowers && hash2(tx, ty, 40) < SG.flowers) {
+        for (let k = 0; k < (season === "봄" ? 2 : 1); k++) {
+          const x = ox + 3 + Math.floor(hash2(tx, ty, 41 + k * 7) * 10), y = oy + 3 + Math.floor(hash2(tx, ty, 42 + k * 7) * 10), fc = SG.fcol[Math.floor(hash2(tx, ty, 43 + k * 7) * SG.fcol.length)];
+          px(x, y, fc); px(x + 1, y, fc); px(x, y - 1, fc); px(x + 1, y + 1, "#f6e05a");
+        }
+      }
+      if (SG.leaves && hash2(tx, ty, 44) < SG.leaves) { // 떨어진 낙엽
+        for (let k = 0; k < 3; k++) { const x = ox + Math.floor(hash2(tx, ty, 45 + k) * 14), y = oy + Math.floor(hash2(tx, ty, 48 + k) * 14); px(x, y, ["#d8782a", "#c84a2a", "#e8c04a"][k]); px(x + 1, y, ["#b0561e", "#9a2e22", "#c8a030"][k]); }
+      }
     }
     if (c === "l") { // 꽃밭
       g.fillStyle = "#5a8a3a";
@@ -387,7 +475,8 @@ const ground = document.createElement("canvas"); ground.width = MW * T; ground.h
       if (tileAt(tx + 1, ty) !== "l") g.fillRect(ox + T - 2, oy, 2, T);
       for (let i = 0; i < 14; i++) {
         const x = ox + 1 + Math.floor(hash2(tx, ty, 50 + i) * 13), y = oy + 1 + Math.floor(hash2(tx, ty, 60 + i) * 13);
-        const fc = ["#f25a7a", "#f6e05a", "#ffffff", "#c86ad8"][Math.floor(hash2(tx, ty, 70 + i) * 4)];
+        const fset = season === "봄" ? ["#e8303a", "#f8b8cc", "#f6e05a", "#ffffff"] : season === "가을" ? ["#f6c03a", "#e8782a", "#f6e05a", "#c84a2a"] : ["#f25a7a", "#f6e05a", "#ffffff", "#c86ad8"];
+        const fc = season === "겨울" ? (i % 3 ? "#ffffff" : "#8a7a5a") : fset[Math.floor(hash2(tx, ty, 70 + i) * 4)];
         px(x, y + 1, "#4f8a3a"); px(x, y, fc); px(x + 1, y, fc); px(x, y - 1, fc);
       }
     }
@@ -445,11 +534,15 @@ const ground = document.createElement("canvas"); ground.width = MW * T; ground.h
     if (c === "r") { // 갈대밭 바닥: 물과 흙이 섞인 습지
       for (let i = 0; i < 6; i++) { g.fillStyle = hash2(tx, ty, 120 + i) < 0.5 ? "#7a8a5a" : "#4f8f9a"; g.fillRect(ox + Math.floor(hash2(tx, ty, 130 + i) * 13), oy + Math.floor(hash2(tx, ty, 140 + i) * 14), 3, 1); }
     }
-    if (c === "W" && hash2(tx, ty, 90) < 0.16) { // 연잎 장식
-      const cx = ox + 4 + Math.floor(hash2(tx, ty, 91) * 8), cy = oy + 4 + Math.floor(hash2(tx, ty, 92) * 8);
-      g.fillStyle = "#3f8a3a"; g.beginPath(); g.arc(cx, cy, 3, 0.4, Math.PI * 2 - 0.1); g.lineTo(cx, cy); g.fill();
-      g.fillStyle = "#5aa848"; g.fillRect(cx - 1, cy - 2, 2, 1);
+    if (c === "W" && season !== "겨울" && hash2(tx, ty, 90) < (season === "봄" ? 0.08 : 0.16)) { // 연잎 장식
+      const cx = ox + 4 + Math.floor(hash2(tx, ty, 91) * 8), cy = oy + 4 + Math.floor(hash2(tx, ty, 92) * 8), rr = season === "봄" ? 2 : 3;
+      g.fillStyle = season === "가을" ? "#8a8a3a" : "#3f8a3a"; g.beginPath(); g.arc(cx, cy, rr, 0.4, Math.PI * 2 - 0.1); g.lineTo(cx, cy); g.fill();
+      g.fillStyle = season === "가을" ? "#a8a04a" : "#5aa848"; g.fillRect(cx - 1, cy - 2, 2, 1);
+      if (season === "여름" && hash2(tx, ty, 93) < 0.35) { g.fillStyle = "#f29ab8"; g.fillRect(cx - 1, cy - 1, 2, 2); g.fillStyle = "#fbd7e3"; g.fillRect(cx, cy - 2, 1, 1); }
     }
+    if (season === "가을" && WATER.has(c) && hash2(tx, ty, 94) < 0.1) { px(ox + Math.floor(hash2(tx, ty, 95) * 14), oy + Math.floor(hash2(tx, ty, 96) * 14), "#d8782a"); }
+    if (season === "겨울" && c === "s") { g.fillStyle = "#a8c8d8"; const x = ox + Math.floor(hash2(tx, ty, 97) * 10); g.fillRect(x, oy + 5, 5, 1); g.fillRect(x + 4, oy + 6, 1, 3); } // 살얼음 금
+    if (season === "겨울" && (c === "B" || c === "k" || c === "b") && hash2(tx, ty, 98) < 0.5) { px(ox + Math.floor(hash2(tx, ty, 99) * 15), oy + Math.floor(hash2(tx, ty, 100) * 15), "#ffffff"); }
   }
 
   // 모서리 둥글리기: 물가와 산책로의 계단 모양을 부드럽게
@@ -500,8 +593,22 @@ const ground = document.createElement("canvas"); ground.width = MW * T; ground.h
       g.fillRect(X, Y + i, Wd, 1);
     }
     g.fillStyle = "#6e2e1e"; g.fillRect(X, Y + Ht * 0.5 - 1, Wd, 2);
+    if (season === "겨울") { g.fillStyle = "#ffffff"; g.fillRect(X, Y, Wd, 4); }
   }
-})();
+}
+// 계절 바꾸기: 땅·나무·갈대를 그 계절 모습으로
+let curSeason = null;
+function applySeason() {
+  const se = seasonOf(save ? save.month : 5);
+  if (se === curSeason) return;
+  curSeason = se;
+  TREES = [0, 1, 2, 3, 4, 5].map((i) => makeTree(i + 3, false, se));
+  WILLOWS = [0, 1].map((i) => makeTree(i + 11, true, se));
+  PINES = [0, 1].map((i) => makePine(i + 21, se));
+  REEDS = [0, 1, 2].map((k) => [makeReed(k + 1, 0, se), makeReed(k + 1, 1, se)]);
+  drawGround(se);
+  if (typeof refreshMini === "function") refreshMini();
+}
 
 // 물체 목록(나무·갈대·표지판)
 const props = [];
@@ -509,10 +616,10 @@ for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
   const c = ROWS[y][x];
   if (c === "t") {
     const willow = nearChars(x, y, "sr", 1) && hash2(x, y, 3) < 0.7;
-    const img = willow ? WILLOWS[Math.floor(hash2(x, y, 4) * 2)] : TREES[Math.floor(hash2(x, y, 4) * 4)];
-    props.push({ kind: "tree", x: x * T + 8 + Math.round((hash2(x, y, 5) - 0.5) * 4), y: y * T + 14, img });
+    const pine = !willow && hash2(x, y, 8) < 0.28;
+    props.push({ kind: "tree", x: x * T + 8 + Math.round((hash2(x, y, 5) - 0.5) * 4), y: y * T + 14, willow, pine, vi: Math.floor(hash2(x, y, 4) * (willow || pine ? 2 : 6)) });
   } else if (c === "r") {
-    props.push({ kind: "reed", x: x * T + 8, y: y * T + 15, imgs: REEDS[Math.floor(hash2(x, y, 6) * 3)], ph: hash2(x, y, 7) * 6 });
+    props.push({ kind: "reed", x: x * T + 8, y: y * T + 15, vi: Math.floor(hash2(x, y, 6) * 3), ph: hash2(x, y, 7) * 6 });
   }
 }
 for (const l of MAP.labels || []) props.push({ kind: "sign", x: l.x * T + 8, y: l.y * T + 14, text: l.text });
@@ -542,6 +649,38 @@ const player = { x: (MAP.start.x + 0.5) * T, y: (MAP.start.y + 0.5) * T, dir: "d
 let running = false, sneaking = false;
 let creatures = [];
 let now = 0;
+// ───────────── 생물 행동 ─────────────
+const BEH = {
+  swim: ["헤엄치기", "헤엄치는 중"], dabble: ["물구나무 서서 먹이 찾기", "물구나무 서서 먹이 찾는 중"], preen: ["깃털 다듬기", "깃털 다듬는 중"],
+  dive: ["잠수하기", "잠수하는 중"], dry: ["날개 펴서 말리기", "날개 말리는 중"], stand: ["가만히 서서 쉬기", "쉬는 중"],
+  hunt: ["물고기 사냥하기", "사냥하는 중"], stir: ["발로 물 휘젓기", "발로 물 휘젓는 중"], perch: ["가지에 앉아 쉬기", "앉아 쉬는 중"],
+  plunge: ["물속으로 뛰어들기", "물속으로 뛰어드는 중"], sing: ["노래하기", "노래하는 중"], call: ["울기", "우는 중"],
+  bask: ["볕 쬐기", "볕 쬐는 중"], skate: ["물 위 미끄러지기", "물 위를 미끄러지는 중"], mouth: ["물 위로 입 내밀기", "입을 내미는 중"],
+  patrol: ["날아다니며 순찰하기", "날아다니는 중"], rest: ["앉아서 쉬기", "앉아 쉬는 중"], hop: ["덤불 사이 옮겨 다니기", "옮겨 다니는 중"],
+  flick: ["꼬리 까딱이기", "꼬리를 까딱이는 중"],
+};
+const BEH_PLAIN = new Set(["swim", "stand", "perch", "rest"]); // 평범한 행동(질문 없음)
+const SP_BEH = {
+  "흰뺨검둥오리": ["swim", "dabble", "preen"], "청둥오리": ["swim", "dabble", "preen"], "쇠오리": ["swim", "dabble"],
+  "물닭": ["swim", "dive"], "논병아리": ["swim", "dive"], "쇠물닭": ["swim", "flick"], "민물가마우지": ["swim", "dive", "dry"],
+  "왜가리": ["stand", "hunt"], "중대백로": ["stand", "hunt"], "쇠백로": ["stand", "stir", "hunt"], "해오라기": ["stand", "hunt"],
+  "물총새": ["perch", "plunge"], "개개비": ["perch", "sing"], "붉은머리오목눈이": ["perch", "hop"],
+  "청개구리": ["rest", "call"], "황소개구리": ["rest", "call"], "붉은귀거북": ["swim", "bask"], "잉어": ["swim", "mouth"],
+  "소금쟁이": ["skate"], "밀잠자리": ["patrol", "rest"], "고추잠자리": ["patrol", "rest"], "된장잠자리": ["patrol"], "왕잠자리": ["patrol"], "아시아실잠자리": ["rest", "patrol"],
+};
+function behTick(c) {
+  const list = SP_BEH[c.sp.name]; if (!list) return;
+  if (c.beh && now < c.beh.until) return;
+  const prev = c.beh ? c.beh.k : null;
+  let k = list[Math.floor(rand() * list.length)];
+  if (list.length > 1 && k === prev) k = list[(list.indexOf(k) + 1) % list.length];
+  const dur = k === "dive" ? 3 + rand() * 2 : k === "plunge" ? 1.6 : 5 + rand() * 6;
+  if (prev === "dive") { // 떠오를 때는 조금 떨어진 곳에서
+    for (let i = 0; i < 8; i++) { const nx = c.hx + (rand() - 0.5) * 3 * T, ny = c.hy + (rand() - 0.5) * 2 * T; if (["D", "W", "s"].includes(tileAt(Math.floor(nx / T), Math.floor(ny / T)))) { c.hx = nx; c.hy = ny; c.x = nx; c.y = ny; break; } }
+  }
+  c.beh = { k, t0: now, until: now + dur };
+}
+function behHidden(c) { return c.beh && c.beh.k === "dive" && now - c.beh.t0 > 0.4; }
 let WALK_COUNT = 0; for (const r of ROWS) for (const ch of r) if (WALK.has(ch)) WALK_COUNT++;
 const DENSITY = Math.max(1, Math.min(4, Math.round(Math.sqrt(WALK_COUNT / 1500))));
 const SHAPE_AMP = { duck: 9, fish: 10, dragonfly: 14, damselfly: 4, strider: 7, heron: 2, smallbird: 0, frog: 0, turtle: 0 };
@@ -582,11 +721,13 @@ function todsOf(sp) {
 }
 function activeNow(sp, m = save.month, tod = save.tod) { return activeIn(sp, m) && todsOf(sp).includes(tod); }
 function spawnAll() {
+  applySeason();
+  if (typeof missionEnsure === "function" && profile) setTimeout(() => { missionEnsure(); missionUi(); }, 0);
   creatures = [];
   for (const sp of SPECIES) {
     if (!activeNow(sp)) continue;
     const n = (sp.cat === "식물" ? (sp.diff === 1 ? 3 : 2) : (sp.diff === 1 ? 2 : 1)) * DENSITY;
-    for (let i = 0; i < n; i++) { const c = { sp }; if (placeCreature(c)) creatures.push(c); }
+    for (let i = 0; i < n; i++) { const c = { sp }; if (placeCreature(c, i === 0 ? { x: player.x, y: player.y } : null)) creatures.push(c); }
   }
 }
 
@@ -639,12 +780,13 @@ menu.addEventListener("click", (e) => {
   menu.classList.remove("open");
   if (act === "dex") openDex(); if (act === "month") openMonth(); if (act === "help") openHelp(); if (act === "reset") openReset();
   if (act === "record") openRecord();
+  if (act === "mission") openMissions();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
   if (act === "classres") openClassResult();
   if (act === "mini") { save.mini = !save.mini; persist(); miniEl.classList.toggle("on", save.mini); }
-  if (act === "sound") { save.audio = !save.audio; persist(); toast(save.audio ? (Object.keys(SOUND_FILES).length ? "소리를 켰어요" : "소리를 켰어요 · 아직 넣은 녹음 파일이 없어요") : "소리를 껐어요"); }
+  if (act === "sound") { save.audio = !save.audio; persist(); sfxInit(); toast(save.audio ? "소리를 켰어요 🔊" : "소리를 껐어요 🔇"); }
 });
 
 // ───────────────────────── 업데이트 ─────────────────────────
@@ -689,7 +831,13 @@ function update(dt) {
       if (c.alpha <= 0) { c.state = "gone"; c.respawnAt = now + 18 + rand() * 10; }
       continue;
     }
-    const amp = SHAPE_AMP[sp.shape] || 0;
+    behTick(c);
+    const bk = c.beh ? c.beh.k : null;
+    let amp = SHAPE_AMP[sp.shape] || 0;
+    if (bk === "patrol") amp *= 2.2; else if (bk === "rest" && (sp.shape === "dragonfly" || sp.shape === "damselfly")) amp = 0;
+    else if (["dabble", "preen", "dry", "bask", "call", "mouth", "dive", "hunt", "stir"].includes(bk)) amp *= 0.15;
+    else if (bk === "skate") amp = 16;
+    c.airborne = (sp.shape === "dragonfly" || sp.shape === "damselfly") ? bk !== "rest" : c.airborne;
     if (amp) {
       const ox = Math.sin(now * (0.35 + (c.ph % 1) * 0.3) + c.ph) * amp, oy = Math.cos(now * (0.27 + (c.ph % 0.7) * 0.3) + c.ph * 1.7) * amp * 0.6;
       const nx = c.hx + ox, ny = c.hy + oy;
@@ -714,6 +862,7 @@ function scare(c) {
   const ang = Math.atan2(c.y - player.y, c.x - player.x);
   c.fly = ["duck", "heron", "smallbird", "dragonfly", "damselfly"].includes(c.sp.shape);
   c.vx = Math.cos(ang) * 70; c.vy = Math.sin(ang) * 40 - 45; c.flip = c.vx > 0;
+  if (c.fly) SFX.flap(); else SFX.splash();
   if (tut) { tutScared(c); return; }
   save.scared++; save.score = Math.max(0, save.score - 3); persist(); updateHud();
   const known = !!save.dex[c.sp.id];
@@ -727,7 +876,7 @@ function visR(c) { return (c.sp.cat === "식물" ? 9 : 8.5 - c.sp.diff * 0.6) * 
 function findTarget() {
   let best = null, bestScore = 1e9;
   for (const c of creatures) {
-    if (c.state !== "idle") continue;
+    if (c.state !== "idle" || behHidden(c)) continue;
     const dx = c.x - player.x, dy = c.y - player.y, d = Math.hypot(dx, dy);
     if (d > PHOTO_R || d > visR(c)) continue;
     const dot = d < 1 ? 1 : (dx * player.fx + dy * player.fy) / d;
@@ -741,22 +890,25 @@ let target = null;
 
 function shoot() {
   if (modalOpen()) return;
-  flash();
+  flash(); SFX.shutter();
   const c = findTarget();
   if (!c) { toast("찍을 생물이 없어요 · 생물 쪽을 바라보고 가까이 가요", true); return; }
   const d = Math.hypot(c.x - player.x, c.y - player.y);
-  if (!tut && c.sp.diff >= 3 && now - player.lastMove < 0.25 && c.sp.cat !== "식물") { toast("사진이 흔들렸어요 · 멈춘 다음에 찍어요", true); return; }
+  if (!tut && c.sp.diff >= 3 && now - player.lastMove < 0.25 && c.sp.cat !== "식물") { toast("사진이 흔들렸어요 · 멈춘 다음에 찍어요", true); SFX.blur(); return; }
   const stars = d <= 2.6 * T ? 3 : d <= 4.2 * T ? 2 : 1;
   const prev = save.dex[c.sp.id];
   const isNew = !prev;
   const se = seasonOf(save.month);
   const seasons = Array.from(new Set([...(prev && prev.seasons ? prev.seasons : []), se]));
   const newSeason = !!prev && !(prev.seasons || []).includes(se);
-  save.dex[c.sp.id] = { stars: Math.max(stars, prev ? prev.stars : 0), n: (prev ? prev.n : 0) + 1, month: prev ? prev.month : save.month, seasons };
+  save.dex[c.sp.id] = Object.assign({}, prev || {}, { stars: Math.max(stars, prev ? prev.stars : 0), n: (prev ? prev.n : 0) + 1, month: prev ? prev.month : save.month, seasons });
+  const beh = c.beh && !behHidden(c) ? c.beh.k : null;
+  c.lastStars = stars; logPhoto(c, beh);
   persist();
   if (newSeason) setTimeout(() => toast(`약속 ⑤ 계절마다 다시 · ${c.sp.name}의 ${se} 모습도 기록했어요!`), 300);
   if (!c.tut && c.sp.diff >= 4 && d < 3.5 * T) scare(c);
-  openPhoto(c.sp, stars, isNew, d);
+  if (isNew) SFX.register();
+  openPhoto(c.sp, stars, isNew, d, beh);
 }
 
 // ───────────────────────── 그리기 ─────────────────────────
@@ -775,6 +927,27 @@ function drawImg(img, x, y, scale, flip, alpha) {
   if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, y - h, w, h); ctx.restore(); }
   else ctx.drawImage(img, x - w / 2, y - h, w, h);
   ctx.globalAlpha = 1;
+}
+// 계절 날림: 봄 꽃잎, 가을 낙엽, 겨울 눈, 여름 저녁 반딧불
+const parts = [];
+let partSeason = null;
+function drawParticles(vw, vh) {
+  const se = curSeason, firefly = se === "여름" && save.tod === "저녁";
+  if (partSeason !== se + firefly) { parts.length = 0; partSeason = se + firefly; }
+  const want = se === "겨울" ? 70 : se === "가을" ? 26 : se === "봄" ? 30 : firefly ? 18 : 0;
+  while (parts.length < want) parts.push({ x: rand() * vw, y: rand() * vh, vx: (rand() - 0.3) * 8, vy: 6 + rand() * 10, ph: rand() * 6, c: rand() });
+  if (parts.length > want) parts.length = want;
+  const dt = 1 / 60;
+  for (const q of parts) {
+    if (firefly) { q.x += Math.sin(now + q.ph) * 0.3; q.y += Math.cos(now * 0.7 + q.ph) * 0.3; }
+    else { q.x += (q.vx + Math.sin(now * 1.3 + q.ph) * (se === "겨울" ? 4 : 10)) * dt; q.y += q.vy * dt * (se === "겨울" ? 1 : 0.8); }
+    if (q.y > vh + 4) { q.y = -4; q.x = rand() * vw; } if (q.x > vw + 4) q.x = -4; if (q.x < -4) q.x = vw + 4;
+    const X = camX + q.x, Y = camY + q.y;
+    if (se === "겨울") { ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(X, Y, q.c < 0.3 ? 2 : 1, q.c < 0.3 ? 2 : 1); }
+    else if (se === "봄") { ctx.fillStyle = q.c < 0.5 ? "#fbd3e0" : "#ffffff"; ctx.fillRect(X, Y, 2, 1); ctx.fillRect(X + (Math.sin(now * 3 + q.ph) > 0 ? 1 : 0), Y + 1, 1, 1); }
+    else if (se === "가을") { ctx.fillStyle = ["#d8782a", "#c84a2a", "#e8c04a"][Math.floor(q.c * 3)]; const fl = Math.sin(now * 4 + q.ph) > 0; ctx.fillRect(X, Y, fl ? 3 : 1, fl ? 1 : 2); }
+    else if (firefly) { const a = 0.5 + 0.5 * Math.sin(now * 3 + q.ph * 3); ctx.fillStyle = `rgba(220,255,120,${a})`; ctx.fillRect(X, Y, 2, 2); }
+  }
 }
 function shadow(x, y, rx, ry, a = 0.22) { ctx.fillStyle = `rgba(20,40,20,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 
@@ -795,7 +968,38 @@ function creatureDraw(c) {
     ctx.beginPath(); ctx.ellipse(x, y + 0.5, 6 * s + Math.sin(now * 2 + c.ph), 1.6, 0, 0, Math.PI * 2); ctx.stroke();
   }
   const alpha = (sp.shape === "fish" ? 0.65 : 1) * (c.alpha ?? 1);
-  drawImg(img, Math.round(x), Math.round(y + bob), s, c.flip, alpha);
+  const bk = c.state === "idle" && c.beh ? c.beh.k : null, bt = c.beh ? now - c.beh.t0 : 0;
+  const ring = (r, a) => { ctx.strokeStyle = `rgba(230,246,255,${a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, c.y + 0.5, r, r * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); };
+  if (bk === "dive" && bt > 0.4) { for (let k = 0; k < 2; k++) { const ph = ((bt + k * 0.6) % 1.2) / 1.2; ring(3 + ph * 10, 0.8 * (1 - ph)); } return; }
+  if (bk === "plunge") { // 물총새: 가지에서 물로 뛰어들었다가 돌아오기
+    const ph = Math.min(1, bt / 1.6), dy = Math.sin(ph * Math.PI) * 16;
+    if (ph > 0.4 && ph < 0.6) ring(6, 0.8);
+    drawImg(img, Math.round(x), Math.round(y + dy), s, c.flip, alpha); return;
+  }
+  if (bk === "dabble") { // 머리는 물속, 몸과 꼬리만 물 위로 비스듬히
+    const tilt = 0.75 + Math.sin(now * 4 + c.ph) * 0.08, w = img.width;
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(c.flip ? -1 : 1, 1); ctx.rotate(tilt);
+    ctx.drawImage(img, 1, 4, w - 1, 4, -((w - 1) * s) * 0.15, -4 * s, (w - 1) * s, 4 * s);
+    ctx.restore();
+    ring(7 + Math.sin(now * 3) * 1.5, 0.75); return;
+  }
+  let ox = 0, oy = bob, rot = 0;
+  if (bk === "preen" || bk === "flick") rot = Math.sin(now * 6 + c.ph) * 0.12;
+  if (bk === "hunt") { const cyc = (bt % 3.2); if (cyc > 2.6) { const k = Math.sin((cyc - 2.6) / 0.6 * Math.PI); ox = (c.flip ? 4 : -4) * k; oy += 3 * k; if (cyc > 2.85 && cyc < 3.0) ring(5, 0.8); } }
+  if (bk === "hop") { const ph = (bt * 1.4) % 1; oy -= Math.abs(Math.sin(ph * Math.PI)) * 5; ox = Math.sin(Math.floor(bt * 1.4) * 2.3) * 6; }
+  if (bk === "mouth" && Math.sin(now * 2 + c.ph) > 0.3) ring(4 + Math.sin(now * 4) * 1, 0.8);
+  if (bk === "dry") { // 날개를 활짝
+    ctx.fillStyle = sp.pal.c || "#222"; const wy = y - img.height * s * 0.7;
+    ctx.fillRect(x - 11, wy, 7, 3); ctx.fillRect(x + 4, wy, 7, 3); ctx.fillRect(x - 9, wy + 3, 4, 2); ctx.fillRect(x + 5, wy + 3, 4, 2);
+  }
+  if (rot) { ctx.save(); ctx.translate(Math.round(x), Math.round(y + oy)); ctx.rotate(rot); drawImg(img, 0, 0, s, c.flip, alpha); ctx.restore(); }
+  else drawImg(img, Math.round(x + ox), Math.round(y + oy), s, c.flip, alpha);
+  const top = y - img.height * s - 3;
+  if (bk === "sing") { ctx.fillStyle = "#fff6c8"; ctx.font = "7px sans-serif"; ctx.fillText("♪", x + 4 + Math.sin(now * 3) * 2, top - (bt * 6 % 8)); }
+  if (bk === "call") { const ph = (now * 1.5 + c.ph) % 1; ctx.strokeStyle = `rgba(255,255,255,${1 - ph})`; ctx.beginPath(); ctx.arc(x + (c.flip ? 4 : -4), y - 3, 2 + ph * 4, 0, Math.PI * 2); ctx.stroke(); }
+  if (bk === "bask") sparkle(x + 4, top, now * 3 + c.ph);
+  if (bk === "stir" && Math.sin(now * 8 + c.ph) > 0.2) { ctx.fillStyle = "rgba(230,246,255,.9)"; ctx.fillRect(x - 3 + rand() * 6, y - 1 - rand() * 3, 1, 1); ring(4, 0.6); }
+  if (bk === "skate") { ctx.strokeStyle = "rgba(230,246,255,.5)"; ctx.beginPath(); ctx.moveTo(x - 6, y + 1); ctx.lineTo(x + 6, y + 1); ctx.stroke(); }
 }
 
 function brackets(c, t) {
@@ -861,8 +1065,8 @@ function render() {
   for (const it of list) {
     if (it.p) {
       const p = it.p;
-      if (p.kind === "tree") { shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg(p.img, p.x, p.y + 2, 1, false); }
-      else if (p.kind === "reed") drawImg(p.imgs[(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 1, false);
+      if (p.kind === "tree") { shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg((p.willow ? WILLOWS : p.pine ? PINES : TREES)[p.vi], p.x, p.y + 2, 1, false); }
+      else if (p.kind === "reed") drawImg(REEDS[p.vi][(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 1, false);
       else if (p.kind === "sign") signDraw(p);
     } else if (it.c) {
       const c = it.c, d = Math.hypot(c.x - player.x, c.y - player.y);
@@ -884,6 +1088,7 @@ function render() {
   }
   target = findTarget();
   if (target) prefetchPhoto(target.sp.id);
+  drawParticles(vw, vh);
   if (TINT[save.tod]) { // 시간대 색감
     ctx.fillStyle = TINT[save.tod]; ctx.fillRect(camX, camY, vw, vh);
     if (save.tod === "저녁") { ctx.fillStyle = "rgba(255,140,60,0.10)"; ctx.fillRect(camX, camY, vw, vh * 0.35); }
@@ -974,7 +1179,8 @@ function updateChips() {
   if (CLASS && profile && !session() && tut) out.push(`<span class="chip">⏱ 튜토리얼이 끝나면 ${CLASS.min}분 탐험이 시작돼요</span>`);
   if (target) {
     const known = save.dex[target.sp.id];
-    out.push(`<span class="chip hl">${known ? target.sp.name + " · 다시 찍을 수 있어요" : "새로운 생물 발견 · 촬영할 수 있어요"}</span>`);
+    const bk = target.beh ? target.beh.k : null, act = bk && !BEH_PLAIN.has(bk) ? BEH[bk][1] + "! " : "";
+    out.push(`<span class="chip hl">${known ? target.sp.name + " · " + (act || "다시 ") + "찍을 수 있어요" : "새로운 생물 발견 · " + act + "촬영할 수 있어요"}</span>`);
   }
   out.push(`<span class="chip">${sneaking ? "은밀 이동 · 덜 놀라요" : running ? "달리는 중 · 쉽게 놀라요" : player.moving ? "걷는 중" : "멈춰서 관찰 중"}</span>`);
   // 소리 힌트
@@ -1112,7 +1318,7 @@ function photoBlock(sp, holder) {
     else fallback(info ? "이 생물의 실제 사진은 아직 준비 중이에요" : "실제 사진을 불러오지 못했어요 · 인터넷 연결을 확인해 주세요");
   });
 }
-function openPhoto(sp, stars, isNew, d) {
+function openPhoto(sp, stars, isNew, d, beh) {
   const se = sp.season;
   openModal(`
     <div class="photo">
@@ -1123,11 +1329,14 @@ function openPhoto(sp, stars, isNew, d) {
         <div class="stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)} <span class="dim" style="font-size:13px">${stars === 3 ? "아주 잘 찍었어요" : stars === 2 ? "잘 찍었어요 · 조금 더 가까이" : "멀리서 찍었어요 · 조심조심 다가가 봐요"}</span></div>
         <p>${sp.desc}</p>
         <div class="kv"><span>관찰 팁</span><span>${sp.tip}</span><span>사는 곳</span><span>${sp.where}</span><span>볼 수 있는 때</span><span>${sp.period}</span><span>활동 시간</span><span>${sp.time}</span></div>
+        <div id="bquiz"></div>
         <div id="quiz"></div>
       </div>
     </div>
-    <div class="btnrow"><button class="btn" id="toDex">도감 보기</button><button class="btn primary" data-close>계속 탐험하기</button></div>`);
+    <div class="btnrow">${pairOf(sp.name) ? `<button class="btn" id="toCmp">🔍 ${esc(pairOf(sp.name)[0])}${josa(pairOf(sp.name)[0], "과", "와")} 비교</button>` : ""}<button class="btn" id="toDex">도감 보기</button><button class="btn primary" data-close>계속 탐험하기</button></div>`);
+  if (pairOf(sp.name)) box.querySelector("#toCmp").onclick = () => openCompare(sp.name, pairOf(sp.name)[0]);
   photoBlock(sp, box.querySelector("#ph"));
+  behQuizBlock(sp, beh, box.querySelector("#bquiz"));
   quizBlock(sp, box.querySelector("#quiz"));
   box.querySelector("#toDex").onclick = () => openDex(sp.id);
   updateHud();
@@ -1144,16 +1353,71 @@ function quizBlock(sp, holder) {
   const msg = holder.querySelector(".msg");
   holder.querySelectorAll("button.opt").forEach((b, i) => b.onclick = () => {
     if (opts[i] === ans) {
-      b.classList.add("ok"); save.dex[sp.id].obs = true; persist(); updateHud();
+      SFX.correct();
+      b.classList.add("ok"); save.dex[sp.id].obs = true; persist(); updateHud(); missionCheck();
       msg.innerHTML = "<b>정답! 관찰 완료 🔍</b> 도감에 관찰 표시가 붙었어요.";
       holder.querySelectorAll("button.opt").forEach((x) => x.disabled = true);
       setTimeout(() => quizBlock(sp, holder), 1600);
     } else {
-      b.classList.add("no"); b.disabled = true;
+      b.classList.add("no"); b.disabled = true; SFX.wrong();
       msg.innerHTML = `아쉬워요! 사진을 다시 자세히 살펴봐요. <b>힌트:</b> ${esc(sp.tip)}`;
     }
   });
 }
+// 행동 관찰 질문: 찍는 순간 무엇을 하고 있었는지
+function behQuizBlock(sp, beh, holder) {
+  if (!holder || !beh || !BEH[beh]) return;
+  const d = save.dex[sp.id], who = sp.name + josa(sp.name, "은", "는");
+  if (BEH_PLAIN.has(beh)) { holder.innerHTML = `<p class="dim" style="margin:8px 0 0">📸 찍을 때 ${esc(who)} ${BEH[beh][1].replace(" 중", "")} 중이었어요.</p>`; return; }
+  holder.className = "quiz";
+  if ((d.beh || []).includes(beh)) { holder.className = "quiz done"; holder.innerHTML = `<b class="q">📸 행동 관찰: ${esc(BEH[beh][0])} ✓</b><span class="dim">이미 기록한 행동이에요.</span>`; return; }
+  const others = [...new Set([...(SP_BEH[sp.name] || []), ...Object.keys(BEH)])].filter((k) => k !== beh && !BEH_PLAIN.has(k));
+  const pick = []; for (const k of others) { if (pick.length >= 2) break; if ((SP_BEH[sp.name] || []).includes(k) || rand() < 0.25) pick.push(k); }
+  while (pick.length < 2) { const k = others[Math.floor(rand() * others.length)]; if (!pick.includes(k)) pick.push(k); }
+  const opts = [beh, ...pick].map((k) => [k, rand()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  holder.innerHTML = `<b class="q">📸 행동 관찰 · 사진 속 ${esc(who)} 무엇을 하고 있었나요?</b>${opts.map((k) => `<button class="opt">${esc(BEH[k][0])}</button>`).join("")}<div class="msg"></div>`;
+  const msg = holder.querySelector(".msg");
+  holder.querySelectorAll("button.opt").forEach((b, i) => b.onclick = () => {
+    if (opts[i] === beh) {
+      SFX.correct(); b.classList.add("ok");
+      d.beh = [...new Set([...(d.beh || []), beh])]; persist(); missionCheck();
+      msg.innerHTML = `<b>정답! 행동을 기록했어요 📸</b> ${esc(sp.name)}의 행동 ${d.beh.length}가지를 관찰했어요.`;
+      holder.querySelectorAll("button.opt").forEach((x) => x.disabled = true);
+    } else { SFX.wrong(); b.classList.add("no"); b.disabled = true; msg.textContent = "아쉬워요! 찍을 때 모습을 떠올려 봐요."; }
+  });
+}
+// 닮은꼴 생물 비교
+const PAIRS = [
+  ["쇠백로", "중대백로", [["크기", "작다 (60cm쯤)", "크다 (90cm쯤)"], ["발가락", "노란색", "검은색"], ["부리", "검은색", "대체로 노란색 (번식기에는 검은색)"]]],
+  ["청둥오리", "흰뺨검둥오리", [["언제 볼 수 있나", "겨울 철새 (10~3월)", "일 년 내내 사는 텃새"], ["얼굴", "수컷 머리가 반짝이는 초록색", "암수 모두 흰 뺨에 갈색 몸"], ["부리", "수컷은 노란색", "검은 부리에 끝만 노란색"]]],
+  ["갈대", "물억새", [["이삭 색", "갈색·보랏빛", "은빛 흰색"], ["이삭 느낌", "빗자루처럼 풍성", "부드럽고 가볍게 흩날림"], ["사는 곳", "물속과 물가", "물가 둔치 (물이 덜 찬 곳)"]]],
+  ["연꽃", "수련", [["잎 위치", "물 위로 높이 솟아오름", "물 위에 납작하게 떠 있음"], ["잎 모양", "둥글고 갈라짐이 없음", "한쪽이 V자로 갈라짐"], ["꽃 피는 때", "7~8월", "6~8월"]]],
+  ["청개구리", "황소개구리", [["크기", "엄지손톱만 함", "어른 손바닥보다 큼"], ["원래 사는 곳", "우리나라 토종", "북아메리카에서 들어온 생태계교란 생물"], ["울음소리", "맑고 높은 소리", "소처럼 낮은 '우웅'"]]],
+  ["물닭", "쇠물닭", [["이마·부리 색", "하얀색", "빨간색 (부리 끝은 노란색)"], ["많이 보이는 때", "겨울", "여름"], ["먹이 찾기", "물속으로 잠수", "수초 사이를 걸으며"]]],
+  ["고추잠자리", "된장잠자리", [["몸 색", "수컷은 온몸이 새빨강", "누런 된장색"], ["나는 모습", "앉았다 날았다 해요", "잘 앉지 않고 무리 지어 오래 날아요"], ["어디서 왔나", "우리나라에서 자람", "해마다 남쪽 나라에서 날아옴"]]],
+];
+function pairOf(name) { const p = PAIRS.find((x) => x[0] === name || x[1] === name); return p ? (p[0] === name ? [p[1], p] : [p[0], p]) : null; }
+function spByName(n) { return SPECIES.find((s) => s.name === n); }
+function openCompare(a, b) {
+  const p = PAIRS.find((x) => (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); if (!p) return;
+  const A = spByName(p[0]), B = spByName(p[1]);
+  const col = (s) => `<div class="col"><div class="cimg" data-id="${s.id}"></div><b>${esc(s.name)}</b><span class="dim">${save.dex[s.id] ? "도감에 있어요 ✓" : "아직 못 찍었어요"}</span></div>`;
+  openModal(`
+    <h2>🔍 닮은꼴 비교</h2>
+    <p class="dim">비슷해 보이지만 자세히 보면 달라요. 현장에서도 이 점을 살펴보세요.</p>
+    <div class="cmp">${col(A)}${col(B)}</div>
+    <table class="cmpt"><tr><th></th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr>${p[2].map(([k, x, y]) => `<tr><th>${esc(k)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</table>
+    <div class="btnrow"><button class="btn" id="cmpBack">도감으로</button><button class="btn primary" data-close>닫기</button></div>`);
+  box.querySelectorAll(".cimg").forEach((el) => {
+    const s = SPECIES.find((x) => x.id === +el.dataset.id), lp = LOCAL_PHOTOS[s.id];
+    if (lp) { const im = document.createElement("img"); im.src = lp.src; im.alt = s.name; im.onerror = () => { im.replaceWith(sceneCanvas(s)); }; el.appendChild(im); }
+    else el.appendChild(sceneCanvas(s));
+  });
+  box.querySelector("#cmpBack").onclick = () => openDex(a ? spByName(a).id : A.id);
+  if (!save.compared) save.compared = []; const key = p[0] + "|" + p[1];
+  if (!save.compared.includes(key)) { save.compared.push(key); persist(); missionCheck(); }
+}
+function behCount() { let n = 0; for (const d of Object.values(save.dex)) n += (d.beh || []).length; return n; }
 function obsCount() { return Object.values(save.dex).filter((d) => d.obs).length; }
 let dexFilter = "all";
 function openDex(focusId) {
@@ -1180,9 +1444,11 @@ function showDexDetail(id) {
   if (!got) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
-    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span></div><div id="dquiz"></div></div></div>`;
+    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).length ? `<span>관찰한 행동</span><span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).map((k) => (got.beh || []).includes(k) ? "✓ " + BEH[k][0] : "??? (아직)").join(" · ")}</span>` : ""}</div><div id="dquiz"></div></div></div>`;
     photoBlock(s, el.querySelector("#dph"));
     quizBlock(s, el.querySelector("#dquiz"));
+    const pr = pairOf(s.name);
+    if (pr) { const b = document.createElement("button"); b.className = "cmpbtn"; b.textContent = `🔍 닮은꼴 비교: ${s.name} vs ${pr[0]}`; b.onclick = () => openCompare(s.name, pr[0]); el.querySelector("#dquiz").after(b); }
   }
   el.scrollIntoView({ block: "nearest" });
 }
@@ -1243,7 +1509,7 @@ function openRecord() {
     <h3>계절 도장 <span class="dim">(그 계절에 3종 이상 기록하면 찍혀요)</span></h3>
     <div class="stamps">${["봄", "여름", "가을", "겨울"].map((se) => `<div class="stamp ${st[se] >= 3 ? "got" : ""}" style="${st[se] >= 3 ? "background:" + SEASON_HEX[se] : ""}">${se}<small>${st[se]}종 기록</small></div>`).join("")}</div>
     <h3>도감 <span class="dim">${dexCount()}/${SPECIES.length}종</span></h3>
-    <div class="kv">${cats.map(([c, t, g]) => `<span>${c}</span><span><b>${g}</b> / ${t}</span>`).join("")}<span>🔍 관찰 완료</span><span><b>${obsCount()}</b> / ${dexCount()}</span></div>
+    <div class="kv">${cats.map(([c, t, g]) => `<span>${c}</span><span><b>${g}</b> / ${t}</span>`).join("")}<span>🔍 관찰 완료</span><span><b>${obsCount()}</b> / ${dexCount()}</span><span>📸 관찰한 행동</span><span><b>${behCount()}</b>가지</span><span>🏅 미션 모두 완료</span><span><b>${save.missionsDone || 0}</b>번</span></div>
     <h3>약속 지키기 · 생태 지킴이 점수 <b>${save.score}</b>점</h3>
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${save.flowerSteps}번</span><span>②③ 놀라게 한 생물</span><span>${save.scared}마리</span></div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
@@ -1337,6 +1603,7 @@ const TUT_STEPS = [
   { talk: true, last: true, enter: () => { mark("#menuBtn"); say(`대단해, 이제 진짜 탐험가야! 🏅 남은 생물은 직접 찾아봐. <b>메뉴</b>에서 도감, 계절·시간 바꾸기, 탐험 기록을 볼 수 있어. 약속을 잘 지키면 <b>생태 지킴이</b>가 될 수 있어. 그럼 출발!`); } },
 ];
 function tutGo(i) {
+  if (i > 0) SFX.pop();
   tut.i = i; const st = TUT_STEPS[i];
   tutStepEl.textContent = `${i + 1} / ${TUT_STEPS.length}`;
   tutNext.style.display = st.talk ? "" : "none";
@@ -1375,11 +1642,13 @@ addEventListener("keydown", (e) => { if (tut && !modalOpen() && e.key === "Enter
 const miniEl = document.getElementById("mini"), mctx = miniEl.getContext("2d");
 const MINI_COL = { g: "#6aa84f", t: "#3f7f44", p: "#e2cf9e", k: "#cfc9bc", b: "#a7744a", l: "#d06a9a", D: "#3a78b8", W: "#4a90c4", s: "#76b8da", r: "#8aa860", B: "#9a5a3a", X: "#1f4428" };
 const miniBase = document.createElement("canvas");
-(function () {
+function refreshMini() {
   const sc = 2; miniBase.width = MW * sc; miniBase.height = MH * sc; miniEl.width = 180; miniEl.height = 180;
-  const g = miniBase.getContext("2d");
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { g.fillStyle = MINI_COL[ROWS[y][x]] || "#f0f"; g.fillRect(x * sc, y * sc, sc, sc); }
-})();
+  const g = miniBase.getContext("2d"), se = curSeason;
+  const col = Object.assign({}, MINI_COL, se === "겨울" ? { g: "#e2e8ea", t: "#7a8a80", s: "#d6eaf2", r: "#c8d8d4", p: "#f0ebe0" } : se === "가을" ? { g: "#a8a456", t: "#c8782a" } : se === "봄" ? { g: "#7ab84f", t: "#5aa040" } : {});
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { g.fillStyle = col[ROWS[y][x]] || "#f0f"; g.fillRect(x * sc, y * sc, sc, sc); }
+}
+refreshMini();
 miniEl.classList.toggle("on", save.mini !== false);
 const MINI_TILES = 36;                         // 작은 지도에 보이는 범위(칸)
 function drawMini() {
@@ -1453,7 +1722,67 @@ function playAt(buf, d, dx) {
   if (actx.createStereoPanner) { const pan = actx.createStereoPanner(); pan.pan.value = Math.max(-1, Math.min(1, dx / (8 * T))); node.connect(pan); node = pan; }
   node.connect(gain); gain.connect(actx.destination); src.start();
 }
+// 효과음: 파일 없이 직접 합성(저작권 걱정 없음)
+let sctx = null, noiseBuf = null, ambGain = null;
+function sfxInit() {
+  if (sctx) { if (sctx.state === "suspended") sctx.resume().catch(() => {}); return; }
+  try { sctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  noiseBuf = sctx.createBuffer(1, sctx.sampleRate * 2, sctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // 잔잔한 물가 소리(걸러 낸 잡음, 물 가까이에서만 커짐)
+  const src = sctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = sctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 500;
+  ambGain = sctx.createGain(); ambGain.gain.value = 0;
+  src.connect(f); f.connect(ambGain); ambGain.connect(sctx.destination); src.start();
+}
+addEventListener("pointerdown", sfxInit); addEventListener("keydown", sfxInit);
+function sOk() { return sctx && save && save.audio !== false; }
+function tone(freq, dur, type = "sine", vol = 0.2, when = 0, to = null, pan = 0) {
+  if (!sOk()) return;
+  const t0 = sctx.currentTime + when, o = sctx.createOscillator(), gn = sctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0); if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let node = gn; if (pan && sctx.createStereoPanner) { const pn = sctx.createStereoPanner(); pn.pan.value = pan; gn.connect(pn); node = pn; }
+  o.connect(gn); node.connect(sctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol = 0.3, freq = 1000, type = "bandpass", when = 0) {
+  if (!sOk()) return;
+  const t0 = sctx.currentTime + when, src = sctx.createBufferSource(), f = sctx.createBiquadFilter(), gn = sctx.createGain();
+  src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+  gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(gn); gn.connect(sctx.destination); src.start(t0, rand()); src.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  shutter() { noise(0.04, 0.5, 4000, "highpass"); noise(0.05, 0.35, 1500, "bandpass", 0.06); },
+  register() { [523, 659, 784, 1047].forEach((fq, i) => tone(fq, 0.22, "triangle", 0.18, 0.12 + i * 0.09)); },
+  correct() { tone(660, 0.12, "sine", 0.25); tone(990, 0.25, "sine", 0.25, 0.1); },
+  wrong() { tone(260, 0.25, "square", 0.06, 0, 180); },
+  blur() { tone(420, 0.15, "sawtooth", 0.05, 0, 260); },
+  flap() { for (let i = 0; i < 4; i++) noise(0.06, 0.25, 700 + i * 80, "bandpass", i * 0.08); },
+  splash() { noise(0.4, 0.3, 900, "lowpass"); noise(0.15, 0.15, 2500, "bandpass", 0.05); },
+  mission() { [784, 988, 1175, 1568].forEach((fq, i) => tone(fq, 0.3, "triangle", 0.16, i * 0.11)); },
+  pop() { tone(880, 0.08, "sine", 0.12, 0, 1320); },
+  chirp(pan, vol) { const b = 2600 + rand() * 1200; for (let i = 0; i < 2 + Math.floor(rand() * 3); i++) tone(b, 0.07, "sine", vol, i * 0.11, b * 1.3, pan); },
+  croak(pan, vol, big) { for (let i = 0; i < (big ? 2 : 4); i++) tone(big ? 90 : 520, big ? 0.35 : 0.07, big ? "sawtooth" : "square", vol * (big ? 0.8 : 0.4), i * (big ? 0.45 : 0.12), big ? 70 : 440, pan); },
+};
+function ambientTick() {
+  if (!sctx || !ambGain) return;
+  const near = save.audio !== false && !modalOpen() && nearChars(Math.floor(player.x / T), Math.floor(player.y / T), "DWs", 3);
+  ambGain.gain.setTargetAtTime(near ? 0.035 : 0.0, sctx.currentTime, 0.6);
+}
 function updateSounds() {
+  ambientTick();
+  if (sOk() && !modalOpen()) for (const c of creatures) { // 녹음 파일이 없으면 합성 새소리·개구리 소리
+    if (buffers[c.sp.id] || c.state !== "idle" || !c.sp.sound || (c.sp.sound !== "새소리" && c.sp.sound !== "개구리 울음소리")) continue;
+    const dx = c.x - player.x, d = Math.hypot(dx, c.y - player.y);
+    if (d > 13 * T) continue;
+    if (!c.nextCall) c.nextCall = now + 2 + rand() * 8;
+    if (now >= c.nextCall) {
+      const vol = 0.12 * Math.pow(1 - d / (13 * T), 2), pan = Math.max(-1, Math.min(1, dx / (8 * T)));
+      if (c.sp.sound === "새소리") SFX.chirp(pan, vol); else SFX.croak(pan, vol * 2, c.sp.name === "황소개구리");
+      c.nextCall = now + 6 + rand() * 10;
+    }
+  }
   if (!actx || !save.audio || modalOpen()) return;
   if (actx.state === "suspended") actx.resume().catch(() => {});
   for (const c of creatures) {
@@ -1463,6 +1792,74 @@ function updateSounds() {
     if (!c.nextCall) c.nextCall = now + 1 + rand() * 6;
     if (now >= c.nextCall) { playAt(buf, d, dx); c.nextCall = now + buf.duration + 5 + rand() * 9; }
   }
+}
+
+// ───────────────────────── 오늘의 미션 ─────────────────────────
+function seeded(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function missionKey() { return (CLASS ? "class:" + CLASS.code : todayStr()) + "|" + save.month + "|" + save.tod; }
+const MISSION_DEFS = [
+  { id: "birds", icon: "🐦", make: (act) => { const n = new Set(act.filter((s) => s.cat === "새").map((s) => s.id)).size; return n >= 3 ? { text: "물가의 새 3종 찍기", goal: 3 } : null; }, prog: (m) => uniq(m, (s) => s.cat === "새") },
+  { id: "plants", icon: "🌿", make: (act) => act.filter((s) => s.cat === "식물").length >= 2 ? { text: "물가 식물 2종 찍기", goal: 2 } : null, prog: (m) => uniq(m, (s) => s.cat === "식물") },
+  { id: "insects", icon: "🪲", make: (act) => act.filter((s) => s.cat === "곤충").length >= 2 ? { text: "곤충 2종 찍기", goal: 2 } : null, prog: (m) => uniq(m, (s) => s.cat === "곤충") },
+  { id: "evening", icon: "🌙", make: (act) => act.some((s) => todsOf(s).length === 1 && todsOf(s)[0] === "저녁") ? { text: "저녁에만 나오는 생물 찾아 찍기", goal: 1 } : null, prog: (m) => uniq(m, (s) => todsOf(s).length === 1 && todsOf(s)[0] === "저녁") },
+  { id: "invasive", icon: "⚠️", make: (act) => act.some((s) => s.desc.includes("생태계교란")) ? { text: "생태계교란 생물 1종 찾기", goal: 1 } : null, prog: (m) => uniq(m, (s) => s.desc.includes("생태계교란")) },
+  { id: "pair", icon: "🔍", make: (act) => { const ok = PAIRS.filter((p) => act.some((s) => s.name === p[0]) && act.some((s) => s.name === p[1])); if (!ok.length) return null; const p = ok[Math.floor(missionRand() * ok.length)]; return { text: `닮은꼴 ${p[0]}${josa(p[0], "과", "와")} ${p[1]} 둘 다 찍기`, goal: 2, arg: [p[0], p[1]] }; }, prog: (m, it) => uniq(m, (s) => it.arg.includes(s.name)) },
+  { id: "obs", icon: "❓", make: () => ({ text: "관찰 질문 3개 맞히기", goal: 3 }), prog: (m) => obsCount() - m.obs0 },
+  { id: "beh", icon: "📸", make: (act) => act.some((s) => (SP_BEH[s.name] || []).some((k) => !BEH_PLAIN.has(k))) ? { text: "특별한 행동 2가지 찍어 맞히기", goal: 2 } : null, prog: (m) => behCount() - m.beh0 },
+  { id: "calm", icon: "🤫", make: () => ({ text: "하나도 놀라게 하지 않고 4종 찍기", goal: 4 }), prog: (m) => m.calm.length },
+  { id: "stars", icon: "⭐", make: () => ({ text: "별 3개 사진 2장 찍기", goal: 2 }), prog: (m) => m.photos.filter((p) => p.stars === 3).length },
+];
+let missionRand = Math.random;
+function uniq(m, f) { return new Set(m.photos.map((p) => SPECIES.find((s) => s.id === p.id)).filter((s) => s && f(s)).map((s) => s.id)).size; }
+function missionEnsure() {
+  if (!save || !profile) return null;
+  const key = missionKey();
+  if (save.mission && save.mission.key === key) return save.mission;
+  missionRand = seeded(key);
+  const act = SPECIES.filter((s) => activeNow(s));
+  const pool = MISSION_DEFS.map((d) => ({ d, r: missionRand() })).sort((a, b) => a.r - b.r);
+  const items = [];
+  for (const { d } of pool) { if (items.length >= 3) break; const it = d.make(act); if (it) items.push(Object.assign({ id: d.id, icon: d.icon }, it)); }
+  save.mission = { key, items, done: items.map(() => false), photos: [], calm: [], obs0: obsCount(), beh0: behCount(), scared0: save.scared, all: false };
+  persist(); missionUi(); return save.mission;
+}
+function logPhoto(c) {
+  const m = missionEnsure(); if (!m) return;
+  const st = save.dex[c.sp.id] ? save.dex[c.sp.id].stars : 1;
+  m.photos.push({ id: c.sp.id, stars: Math.round(Math.max(1, Math.min(3, (c.lastStars || st)))) });
+  if (save.scared > m.scared0) { m.calm = []; m.scared0 = save.scared; }
+  if (!m.calm.includes(c.sp.id)) m.calm.push(c.sp.id);
+  persist(); setTimeout(missionCheck, 50);
+}
+function missionProgress(m, it) { const d = MISSION_DEFS.find((x) => x.id === it.id); return Math.max(0, Math.min(it.goal, d.prog(m, it))); }
+function missionCheck() {
+  const m = missionEnsure(); if (!m) return;
+  if (save.scared > m.scared0 && m.calm.length) { m.calm = []; m.scared0 = save.scared; }
+  m.items.forEach((it, i) => {
+    if (!m.done[i] && missionProgress(m, it) >= it.goal) { m.done[i] = true; SFX.mission(); toast(`🎯 미션 완료! ${it.icon} ${it.text}`); }
+  });
+  if (!m.all && m.done.length && m.done.every(Boolean)) { m.all = true; save.missionsDone = (save.missionsDone || 0) + 1; setTimeout(() => { SFX.mission(); toast("🏅 오늘의 미션을 모두 해냈어요!"); }, 1800); }
+  persist(); missionUi();
+}
+const missionBtn = document.getElementById("missionBtn");
+function missionUi() {
+  const m = save && save.mission; if (!m || !profile) { missionBtn.style.display = "none"; return; }
+  missionBtn.style.display = "";
+  const n = m.done.filter(Boolean).length;
+  missionBtn.textContent = m.all ? "🏅 미션 완료!" : `🎯 미션 ${n}/${m.items.length}`;
+  missionBtn.classList.toggle("alldone", !!m.all);
+}
+missionBtn.onclick = openMissions;
+missionUi();
+function openMissions() {
+  const m = missionEnsure(); if (!m) return;
+  openModal(`
+    <h2>🎯 오늘의 미션</h2>
+    <p class="dim">${CLASS ? "우리 반 모두 같은 미션이에요." : "계절이나 시간대를 바꾸면 새 미션이 나와요."} ${save.month}월 ${seasonOf(save.month)} · ${save.tod}</p>
+    ${m.items.map((it, i) => { const pg = missionProgress(m, it); return `<div class="mis ${m.done[i] ? "done" : ""}"><span class="ic">${m.done[i] ? "✅" : it.icon}</span><b>${esc(it.text)}</b><span class="dim">${pg} / ${it.goal}</span><div class="bar"><i style="width:${pg / it.goal * 100}%"></i></div></div>`; }).join("")}
+    ${m.items.some((it) => it.id === "calm") ? '<p class="dim" style="margin-top:8px">🤫 생물을 놀라게 하면 "놀라게 하지 않고" 미션은 처음부터 다시 세어요.</p>' : ""}
+    <div class="btnrow"><button class="btn primary" data-close>탐험하러 가기</button></div>`);
 }
 
 // ───────────────────────── 수업 모드 ─────────────────────────
@@ -1529,6 +1926,7 @@ function openClassResult(justEnded) {
       <div><b>${r.obs.length}</b>관찰 완료</div>
       <div><b>${r.score}</b>지킴이 점수${r.dscore ? ` (${r.dscore})` : ""}</div>
     </div>
+    ${save.mission ? `<p style="margin-top:10px">🎯 오늘의 미션 <b>${save.mission.done.filter(Boolean).length} / ${save.mission.items.length}</b> 완료${save.mission.all ? " 🏅" : ""}</p>` : ""}
     <h3>이번 탐험에서 찍은 생물</h3>
     <div class="resgrid">${r.got.length ? r.got.map(iconChip).join("") : '<span class="dim" style="padding:4px 10px">아직 없어요</span>'}</div>
     <h3>약속 지키기</h3>
