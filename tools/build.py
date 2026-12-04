@@ -7,11 +7,20 @@ import pathlib
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-map_path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "data" / "temp_map.json"
+map_path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "data" / "zones.json"
 out_path = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / "dist" / "index.html"
 
 tpl = (root / "src" / "game.html").read_text(encoding="utf-8")
 m = json.loads(map_path.read_text(encoding="utf-8"))
+if isinstance(m, dict):  # 지도 하나만 줬을 때: 구역 목록(data/zones.json)이 있으면 그걸 쓴다
+    zl = root / "data" / "zones.json"
+    m = json.loads(zl.read_text(encoding="utf-8")) if zl.exists() else [{"key": "main", "label": "습지", "icon": "🌾", "map": m}]
+    map_path = zl
+zones = []
+for z in m:
+    mp = z["map"] if isinstance(z["map"], dict) else json.loads((map_path.parent / z["map"]).read_text(encoding="utf-8"))
+    assert len(mp["rows"]) == mp["h"] and all(len(r) == mp["w"] for r in mp["rows"]), "map size " + z["key"]
+    zones.append(dict(z, map=mp))
 sp = json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))
 
 # 스프라이트 모양 폭 검사
@@ -22,9 +31,7 @@ for name, body in re.findall(r"(\w+): \[(.*?)\]", shapes):
     widths = {len(r) for r in rows}
     assert len(widths) == 1, f"shape {name} widths {widths}"
 
-assert len(m["rows"]) == m["h"] and all(len(r) == m["w"] for r in m["rows"]), "map size"
-
-html = tpl.replace("/*__MAP__*/null", json.dumps(m, ensure_ascii=False))
+html = tpl.replace("/*__ZONES__*/[]", json.dumps(zones, ensure_ascii=False))
 html = html.replace("/*__SPECIES__*/[]", json.dumps(sp, ensure_ascii=False))
 
 # 소리: sounds/<생물 번호>.mp3 파일이 있으면 함께 넣는다

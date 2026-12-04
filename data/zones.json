@@ -1,0 +1,6 @@
+[
+ {"key": "wetland", "label": "습지", "icon": "🌾", "map": "real_wetland.json"},
+ {"key": "plaza", "label": "광장", "icon": "🏛️", "map": "zone_plaza.json"},
+ {"key": "flower", "label": "꽃밭", "icon": "🌷", "map": "zone_flower.json"},
+ {"key": "forest", "label": "숲", "icon": "🌲", "map": "zone_forest.json"}
+]
