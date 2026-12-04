@@ -99,6 +99,28 @@
   body.touch #tut { left: max(160px, calc(env(safe-area-inset-left) + 160px)); right: max(206px, calc(env(safe-area-inset-right) + 206px)); width: auto; transform: none; bottom: 10px; }
   @media (max-height: 460px) { #tut { grid-template-columns: 52px 1fr; padding: 8px 10px; } #tut canvas { width: 52px; height: 52px; } #tut p { font-size: 13px; min-height: 0; margin: 2px 0 6px; } }
   @media (max-width: 700px) and (orientation: portrait) { body.touch #tut { left: 12px; right: 12px; bottom: 190px; } }
+  .quiz { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,211,77,.10); border: 1px solid rgba(255,211,77,.45); }
+  .quiz b.q { display: block; font-size: 14px; margin-bottom: 2px; }
+  .quiz button.opt { display: block; width: 100%; text-align: left; margin-top: 6px; border: 0; border-radius: 10px; padding: 9px 12px; background: rgba(255,255,255,.09); font-weight: 700; font-size: 14px; }
+  .quiz button.opt.ok { background: #3f8a46; color: #fff; }
+  .quiz button.opt.no { background: #7a3426; color: #f3d8d0; }
+  .quiz .msg { font-size: 13px; margin-top: 8px; color: var(--ink-dim); }
+  .quiz.done { background: rgba(80,160,90,.18); border-color: rgba(120,200,120,.5); }
+  .card .obs { display: block; font-size: 11px; color: #ffd34d; }
+  .field { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 800; }
+  .field select, .field input { font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--ink); }
+  .linkbox { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.25); word-break: break-all; font-size: 13px; }
+  #qr { margin-top: 10px; background: #fff; padding: 10px; border-radius: 12px; width: max-content; }
+  #qr img, #qr canvas { display: block; width: 200px; height: 200px; }
+  .resgrid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .resgrid span { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.08); border-radius: 999px; padding: 4px 10px 4px 4px; font-size: 13px; font-weight: 700; }
+  .resgrid canvas { width: 22px; height: 22px; image-rendering: pixelated; }
+  .bigstat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .bigstat div { background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 12px; color: var(--ink-dim); }
+  .bigstat b { display: block; font-size: 24px; color: var(--ink); }
+  .chip.timer { background: var(--cream); color: var(--cream-ink); }
+  .chip.timer.low { background: #e8a04a; }
+  @media (max-width: 560px) { .bigstat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   #tut.on + #toast { bottom: auto; top: 30%; }
   .pulse { animation: pulse 1.1s ease-out infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,211,77,.9); } 100% { box-shadow: 0 0 0 18px rgba(255,211,77,0); } }
@@ -152,6 +174,8 @@
   <button data-act="month">🗓️ 계절·시간 바꾸기</button>
   <button data-act="help">❓ 생태탐험 약속·조작법</button>
   <button data-act="tutorial">🐦 튜토리얼 다시 하기</button>
+  <button data-act="classres" id="classResBtn" style="display:none">📋 수업 결과 보기</button>
+  <button data-act="teacher">🧑‍🏫 수업 링크 만들기 (선생님)</button>
   <button data-act="mini">🗺️ 작은 지도 켜기/끄기</button>
   <button data-act="sound">🔊 소리 켜기/끄기</button>
   <button data-act="who">🙋 탐험가 바꾸기</button>
@@ -617,6 +641,8 @@ menu.addEventListener("click", (e) => {
   if (act === "record") openRecord();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
+  if (act === "teacher") openTeacher();
+  if (act === "classres") openClassResult();
   if (act === "mini") { save.mini = !save.mini; persist(); miniEl.classList.toggle("on", save.mini); }
   if (act === "sound") { save.audio = !save.audio; persist(); toast(save.audio ? (Object.keys(SOUND_FILES).length ? "소리를 켰어요" : "소리를 켰어요 · 아직 넣은 녹음 파일이 없어요") : "소리를 껐어요"); }
 });
@@ -925,6 +951,9 @@ const DIRS = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "�
 function updateChips() {
   chips.style.top = (hud.offsetTop + hud.offsetHeight + 8) + "px";
   const out = [];
+  const left = sessionTick();
+  if (left !== null && left !== undefined) { const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60; out.push(`<span class="chip timer ${left < 60000 ? "low" : ""}">⏱ 남은 시간 ${m}:${String(sec).padStart(2, "0")}</span>`); }
+  else if (CLASS && profile && !session() && tut) out.push(`<span class="chip">⏱ 튜토리얼이 끝나면 ${CLASS.min}분 탐험이 시작돼요</span>`);
   if (target) {
     const known = save.dex[target.sp.id];
     out.push(`<span class="chip hl">${known ? target.sp.name + " · 다시 찍을 수 있어요" : "새로운 생물 발견 · 촬영할 수 있어요"}</span>`);
@@ -1076,14 +1105,38 @@ function openPhoto(sp, stars, isNew, d) {
         <div class="stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)} <span class="dim" style="font-size:13px">${stars === 3 ? "아주 잘 찍었어요" : stars === 2 ? "잘 찍었어요 · 조금 더 가까이" : "멀리서 찍었어요 · 조심조심 다가가 봐요"}</span></div>
         <p>${sp.desc}</p>
         <div class="kv"><span>관찰 팁</span><span>${sp.tip}</span><span>사는 곳</span><span>${sp.where}</span><span>볼 수 있는 때</span><span>${sp.period}</span><span>활동 시간</span><span>${sp.time}</span></div>
+        <div id="quiz"></div>
       </div>
     </div>
     <div class="btnrow"><button class="btn" id="toDex">도감 보기</button><button class="btn primary" data-close>계속 탐험하기</button></div>`);
   photoBlock(sp, box.querySelector("#ph"));
+  quizBlock(sp, box.querySelector("#quiz"));
   box.querySelector("#toDex").onclick = () => openDex(sp.id);
   updateHud();
 }
 
+// 관찰 질문: 실제 사진을 보고 답한다. 틀려도 감점 없이 다시
+function quizBlock(sp, holder) {
+  const d = save.dex[sp.id]; if (!holder || !d || !sp.quiz) return;
+  const [q, ans, ...wrong] = sp.quiz;
+  holder.className = "quiz" + (d.obs ? " done" : "");
+  if (d.obs) { holder.innerHTML = `<b class="q">🔍 관찰 완료!</b><span class="dim">${esc(q)} → <b>${esc(ans)}</b></span>`; return; }
+  const opts = [ans, ...wrong].map((t) => [t, rand()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  holder.innerHTML = `<b class="q">🔍 관찰 질문 · ${esc(q)}</b><span class="dim">실제 사진을 자세히 보고 골라 보세요.</span>${opts.map((o) => `<button class="opt">${esc(o)}</button>`).join("")}<div class="msg"></div>`;
+  const msg = holder.querySelector(".msg");
+  holder.querySelectorAll("button.opt").forEach((b, i) => b.onclick = () => {
+    if (opts[i] === ans) {
+      b.classList.add("ok"); save.dex[sp.id].obs = true; persist(); updateHud();
+      msg.innerHTML = "<b>정답! 관찰 완료 🔍</b> 도감에 관찰 표시가 붙었어요.";
+      holder.querySelectorAll("button.opt").forEach((x) => x.disabled = true);
+      setTimeout(() => quizBlock(sp, holder), 1600);
+    } else {
+      b.classList.add("no"); b.disabled = true;
+      msg.innerHTML = `아쉬워요! 사진을 다시 자세히 살펴봐요. <b>힌트:</b> ${esc(sp.tip)}`;
+    }
+  });
+}
+function obsCount() { return Object.values(save.dex).filter((d) => d.obs).length; }
 let dexFilter = "all";
 function openDex(focusId) {
   const m = save.month;
@@ -1093,7 +1146,7 @@ function openDex(focusId) {
     <h2>습지 생물 도감 <span class="dim">${dexCount()}/${SPECIES.length}</span></h2>
     <div class="tabs">${filters.map(([k, l]) => `<button class="tab ${dexFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
     <div id="dexDetail"></div>
-    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span><canvas width="16" height="16" data-c="${s.id}"></canvas>${got ? s.name : "???"}<br>${pill(s.season)}</button>`; }).join("")}</div>
+    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span><canvas width="16" height="16" data-c="${s.id}"></canvas>${got ? s.name : "???"}<br>${pill(s.season)}${got && got.obs ? '<span class="obs">🔍 관찰 완료</span>' : ""}</button>`; }).join("")}</div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("canvas[data-c]").forEach((c) => {
     const s = SPECIES.find((x) => x.id === +c.dataset.c), img = save.dex[s.id] ? SPR[s.id] : SIL[s.id];
@@ -1109,13 +1162,15 @@ function showDexDetail(id) {
   if (!got) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
-    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span></div></div></div>`;
+    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span></div><div id="dquiz"></div></div></div>`;
     photoBlock(s, el.querySelector("#dph"));
+    quizBlock(s, el.querySelector("#dquiz"));
   }
   el.scrollIntoView({ block: "nearest" });
 }
 
 function openMonth() {
+  if (CLASS) { toast("수업 링크로 들어오면 선생님이 정한 계절과 시간대로 탐험해요"); return; }
   const se = (m) => seasonOf(m);
   const order = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
   openModal(`
@@ -1157,8 +1212,8 @@ function seasonStamps() {
 }
 function title() {
   const n = dexCount(), st = Object.values(seasonStamps()).filter((v) => v >= 3).length;
-  if (n >= 20 && st >= 4 && save.score >= 90) return ["생태 지킴이", "네 계절을 모두 탐험하고 약속도 잘 지켰어요!"];
-  if (n >= 10 && save.score >= 70) return ["습지 탐험가", "도감 20종, 계절 도장 4개, 지킴이 점수 90점 이상이면 '생태 지킴이'가 돼요."];
+  if (n >= 20 && st >= 4 && save.score >= 90 && obsCount() >= 15) return ["생태 지킴이", "네 계절을 탐험하고, 자세히 관찰하고, 약속도 잘 지켰어요!"];
+  if (n >= 10 && save.score >= 70) return ["습지 탐험가", "도감 20종, 관찰 완료 15종, 계절 도장 4개, 지킴이 점수 90점 이상이면 '생태 지킴이'가 돼요."];
   return ["새싹 탐험가", "도감 10종 이상, 지킴이 점수 70점 이상이면 '습지 탐험가'가 돼요."];
 }
 function openRecord() {
@@ -1170,7 +1225,7 @@ function openRecord() {
     <h3>계절 도장 <span class="dim">(그 계절에 3종 이상 기록하면 찍혀요)</span></h3>
     <div class="stamps">${["봄", "여름", "가을", "겨울"].map((se) => `<div class="stamp ${st[se] >= 3 ? "got" : ""}" style="${st[se] >= 3 ? "background:" + SEASON_HEX[se] : ""}">${se}<small>${st[se]}종 기록</small></div>`).join("")}</div>
     <h3>도감 <span class="dim">${dexCount()}/${SPECIES.length}종</span></h3>
-    <div class="kv">${cats.map(([c, t, g]) => `<span>${c}</span><span><b>${g}</b> / ${t}</span>`).join("")}</div>
+    <div class="kv">${cats.map(([c, t, g]) => `<span>${c}</span><span><b>${g}</b> / ${t}</span>`).join("")}<span>🔍 관찰 완료</span><span><b>${obsCount()}</b> / ${dexCount()}</span></div>
     <h3>약속 지키기 · 생태 지킴이 점수 <b>${save.score}</b>점</h3>
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${save.flowerSteps}번</span><span>②③ 놀라게 한 생물</span><span>${save.scared}마리</span></div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
@@ -1188,7 +1243,7 @@ function openWho(first) {
   const go = (name) => {
     name = (name || "").trim().slice(0, 20);
     if (!name) { inp.focus(); inp.style.borderColor = "#e8a04a"; return; }
-    useProfile(name); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false);
+    useProfile(name); applyClass(); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false);
     if (!save.tutDone) { closeModal(); startTutorial(); } else { closeModal(); toast(`${name}, 다시 만나서 반가워요!`); }
   };
   box.querySelector("#whoGo").onclick = () => go(inp.value);
@@ -1384,10 +1439,117 @@ function updateSounds() {
   }
 }
 
+// ───────────────────────── 수업 모드 ─────────────────────────
+const STUDENT_URL = "https://skycow10-star.github.io/ilsan-eco/";
+const CLASS = (() => {
+  try {
+    const q = new URLSearchParams(location.search), c = q.get("c");
+    if (!c) return null;
+    const m = Math.min(12, Math.max(1, +q.get("m") || 5)), t = TODS.includes(q.get("t")) ? q.get("t") : "낮";
+    return { code: c.slice(0, 12), m, t, min: Math.min(90, Math.max(3, +q.get("min") || 15)), label: (q.get("n") || "").slice(0, 20) };
+  } catch (e) { return null; }
+})();
+function session() { return CLASS && save.sessions ? save.sessions[CLASS.code] : null; }
+function applyClass() {
+  if (!CLASS) return;
+  save.month = CLASS.m; save.tod = CLASS.t; persist();
+  document.getElementById("classResBtn").style.display = session() && session().ended ? "" : "none";
+}
+function startSession() {
+  if (!CLASS || !profile || session() || tut) return;
+  save.sessions = save.sessions || {};
+  const snap = { n: {}, obs: [], scared: save.scared, flower: save.flowerSteps, score: save.score };
+  for (const [id, d] of Object.entries(save.dex)) { snap.n[id] = d.n; if (d.obs) snap.obs.push(id); }
+  save.sessions[CLASS.code] = { start: Date.now(), endsAt: Date.now() + CLASS.min * 60000, snap, ended: false };
+  persist();
+  toast(`${CLASS.label ? CLASS.label + " · " : ""}수업 탐험 시작! 제한 시간 ${CLASS.min}분`);
+}
+function sessionTick() {
+  const ss = session();
+  if (CLASS && profile && !ss && !tut && save.tutDone) startSession();
+  if (!ss || ss.ended) return null;
+  const left = Math.max(0, ss.endsAt - Date.now());
+  if (left <= 0) { ss.ended = true; persist(); document.getElementById("classResBtn").style.display = ""; openClassResult(true); }
+  return left;
+}
+function sessionResult() {
+  const ss = session(); if (!ss) return null;
+  const got = [], fresh = [], obs = [];
+  for (const s of SPECIES) {
+    const d = save.dex[s.id]; if (!d) continue;
+    const before = ss.snap.n[s.id] || 0;
+    if (d.n > before) { got.push(s); if (!before) fresh.push(s); }
+    if (d.obs && !ss.snap.obs.includes(String(s.id))) obs.push(s);
+  }
+  return { got, fresh, obs, scared: save.scared - ss.snap.scared, flower: save.flowerSteps - ss.snap.flower, score: save.score, dscore: save.score - ss.snap.score, ss };
+}
+function iconChip(s) { return `<span><canvas data-c="${s.id}" width="16" height="16"></canvas>${esc(s.name)}</span>`; }
+function paintIcons() {
+  box.querySelectorAll("canvas[data-c]").forEach((c) => {
+    const img = SPR[+c.dataset.c]; const sz = Math.max(img.width, img.height); c.width = sz; c.height = sz;
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, (sz - img.width) / 2, (sz - img.height) / 2);
+  });
+}
+function openClassResult(justEnded) {
+  const r = sessionResult(); if (!r) return;
+  const d = new Date(r.ss.start), date = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+  const [tt] = title();
+  openModal(`
+    <h2>${justEnded ? "⏰ 탐험 끝!" : "📋 수업 탐험 결과"}</h2>
+    <p><b>${esc(profile || "")}</b> ${CLASS.label ? "· " + esc(CLASS.label) : ""} · ${date} · ${CLASS.m}월 ${seasonOf(CLASS.m)} ${CLASS.t} · ${CLASS.min}분 <span class="pill" style="background:var(--cream)">${tt}</span></p>
+    <div class="bigstat">
+      <div><b>${r.got.length}</b>찍은 생물</div>
+      <div><b>${r.fresh.length}</b>새로 등록</div>
+      <div><b>${r.obs.length}</b>관찰 완료</div>
+      <div><b>${r.score}</b>지킴이 점수${r.dscore ? ` (${r.dscore})` : ""}</div>
+    </div>
+    <h3>이번 탐험에서 찍은 생물</h3>
+    <div class="resgrid">${r.got.length ? r.got.map(iconChip).join("") : '<span class="dim" style="padding:4px 10px">아직 없어요</span>'}</div>
+    <h3>약속 지키기</h3>
+    <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${r.flower}번</span><span>②③ 놀라게 한 생물</span><span>${r.scared}마리</span></div>
+    <p class="dim" style="margin-top:12px">📸 이 화면을 선생님께 보여주거나 캡처해서 내세요.</p>
+    <div class="btnrow"><button class="btn primary" data-close>${justEnded ? "자유롭게 더 둘러보기" : "닫기"}</button></div>`);
+  paintIcons();
+}
+function openTeacher() {
+  const order = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
+  openModal(`
+    <h2>🧑‍🏫 수업 링크 만들기</h2>
+    <p class="dim">학생들이 이 링크로 들어오면 선생님이 정한 계절·시간대로 고정되고, 제한 시간이 끝나면 결과 카드가 떠요.</p>
+    <label class="field">반·수업 이름<input id="tLabel" maxlength="20" placeholder="예: 5학년 3반 생태수업"></label>
+    <label class="field">계절(달)<select id="tMonth">${order.map((m) => `<option value="${m}" ${m === save.month ? "selected" : ""}>${m}월 · ${seasonOf(m)} (${SPECIES.filter((s) => activeIn(s, m)).length}종)</option>`).join("")}</select></label>
+    <label class="field">시간대<select id="tTod">${TODS.map((t) => `<option ${t === save.tod ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    <label class="field">제한 시간 (튜토리얼이 끝난 뒤부터)<select id="tMin">${[10, 15, 20, 25, 30, 40].map((v) => `<option value="${v}" ${v === 15 ? "selected" : ""}>${v}분</option>`).join("")}</select></label>
+    <div class="btnrow"><button class="btn primary" id="tMake">링크 만들기</button></div>
+    <div id="tOut"></div>
+    <div class="btnrow"><button class="btn" data-close>닫기</button></div>`);
+  box.querySelector("#tLabel").addEventListener("keydown", (e) => e.stopPropagation());
+  box.querySelector("#tMake").onclick = () => {
+    const code = Date.now().toString(36).slice(-5) + Math.floor(rand() * 1296).toString(36);
+    const base = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : STUDENT_URL;
+    const q = new URLSearchParams({ c: code, m: box.querySelector("#tMonth").value, t: box.querySelector("#tTod").value, min: box.querySelector("#tMin").value });
+    const label = box.querySelector("#tLabel").value.trim(); if (label) q.set("n", label);
+    const url = base + "?" + q.toString();
+    const out = box.querySelector("#tOut");
+    out.innerHTML = `<div class="linkbox"></div><div class="btnrow" style="justify-content:flex-start"><button class="btn primary" id="tCopy">링크 복사</button></div><div id="qr"><span style="color:#333;font-size:12px">QR 코드 만드는 중…</span></div><p class="dim">휴대폰 카메라로 QR을 찍으면 바로 열려요. 칠판 화면에 띄워 두세요.</p>`;
+    out.querySelector(".linkbox").textContent = url;
+    out.querySelector("#tCopy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast("링크를 복사했어요"), () => toast("복사가 안 되면 링크를 길게 눌러 복사하세요")); };
+    makeQR(url, out.querySelector("#qr"));
+  };
+}
+let qrLib = null;
+function makeQR(text, el) {
+  const draw = () => { el.innerHTML = ""; try { new QRCode(el, { text, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.innerHTML = '<span style="color:#333;font-size:12px">QR 코드를 만들지 못했어요. 링크를 복사해 쓰세요.</span>'; } };
+  if (window.QRCode) return draw();
+  if (!qrLib) qrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  qrLib.then(draw, () => { qrLib = null; el.innerHTML = '<span style="color:#333;font-size:12px">QR 코드를 불러오지 못했어요(인터넷 확인). 링크를 복사해 쓰세요.</span>'; });
+}
+
 // ───────────────────────── 시작 ─────────────────────────
 {
   const lp = lastProfile();
-  if (lp) { useProfile(lp); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${lp}의 탐험을 이어서 해요 · 다른 사람이면 메뉴 → 탐험가 바꾸기`), 400); }
+  if (lp && CLASS) { openWho(true); } // 수업 링크로 들어오면 누가 탐험하는지 꼭 확인
+  else if (lp) { useProfile(lp); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${lp}의 탐험을 이어서 해요 · 다른 사람이면 메뉴 → 탐험가 바꾸기`), 400); }
   else { spawnAll(); updateHud(); openWho(true); }
 }
 let last = performance.now(), chipT = 0;
@@ -1399,7 +1561,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, spawnAll, shoot, openPhoto, openDex, canStand };
+window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, get CLASS() { return CLASS; }, spawnAll, openTeacher, shoot, openPhoto, openDex, canStand };
 </script>
 </body>
 </html>
