@@ -327,7 +327,7 @@
     <button data-act="mini" class="tg" title="작은 지도"><svg class="ic"><use href="#i-mini"/></svg>작은 지도</button>
     <button data-act="sound" class="tg" title="소리"><svg class="ic"><use href="#i-sound"/></svg>소리</button>
     <button data-act="music" class="tg" id="musicTg" title="배경 음악"><svg class="ic"><use href="#i-music"/></svg>음악</button>
-    <button data-act="buddy" class="tg" title="안내 친구 맹이"><svg class="ic"><use href="#i-buddy"/></svg>맹이</button>
+    <button data-act="buddy" class="tg" title="계절 안내 친구"><svg class="ic"><use href="#i-buddy"/></svg>안내 친구</button>
   </div>
   <details class="mteach"><summary><svg class="ic"><use href="#i-teach"/></svg>선생님·기기 메뉴</summary>
     <button data-act="teacher"><svg class="ic"><use href="#i-teacher"/></svg>수업 링크 만들기</button>
@@ -536,7 +536,22 @@ function heroFrames(cfg) {
 const BUDDY_PAL = { o: "#2a2a1a", a: "#b8a050", A: "#8a7838", d: "#5a4a28", y: "#e8dca0", w: "#ffffff", k: "#1a1a12" };
 const BUDDY_ROWS = {"sit": ["..............", "..oo......oo..", ".owwo....owwo.", ".owko....okwo.", "oaaaaaaaaaaaao", "oaadaaaaaadaao", "oaaoaaaaaaoaao", "oaaaooooooaaao", "oAyyyyyyyyyyAo", "oAAyyyyyyyyAAo", ".oAAAAAAAAAAo.", "oAAo......oAAo", "ooo........ooo"], "hop": ["..oo......oo..", ".owwo....owwo.", ".owko....okwo.", "oaaaaaaaaaaaao", "oaadaaaaaadaao", "oaaoaaaaaaoaao", "oaaaooooooaaao", "oAyyyyyyyyyyAo", "oAAyyyyyyyyAAo", ".oAAAAAAAAAAo.", ".oAo......oAo.", ".oAAo....oAAo.", ".ooo......ooo."]};
 const BSPR = { sit: makeSprite(BUDDY_ROWS.sit, BUDDY_PAL), hop: makeSprite(BUDDY_ROWS.hop, BUDDY_PAL) };
-const buddy = { x: 0, y: 0, ph: 0, flip: false, say: "", sayT: 0, idle: 0, alert: false, placed: false };
+// 계절마다 다른 안내 친구(2026-12-07 선생님: 겨울에 맹꽁이가 따라다니면 불쌍함 — 맹꽁이는 겨울잠을 잠)
+// 봄 노랑나비 나풀이 · 여름 맹꽁이 맹이 · 가을 다람쥐 토리 · 겨울 박새 콩이
+const BUDDIES = {
+  "봄": { name: "나풀이", what: "노랑나비", fly: true, intro: "봄이야! 꽃 냄새 따라 나풀나풀, 나는 노랑나비 나풀이야",
+    sit: makeSprite(["..o........o..", "...o......o...", "oooo.o..o.oooo", "oyyyyobboyyyyo", "oyYyyybbyyyYyo", "oyyyyybbyyyyyo", "oykyyybbyyykyo", "oyyyyybbyyyyyo", ".ooyyobboyyoo.", "..oyyobboyyo..", ".oyYyobboyYyo.", ".oyyo.bb.oyyo.", "..oo......oo.."], { o: "#2a2a1a", y: "#f6d84a", Y: "#e0a020", k: "#1a1a12", b: "#5a4628" }),
+    hop: makeSprite(["..o........o..", "...o......o...", "..ooo.oo.ooo..", "..oyyobboyyo..", "..oyYybbyYyo..", "..oyyybbyyyo..", "..okyybbyyko..", "..oyyybbyyyo..", "...oyobboyo...", "...oyobboyo...", "..oYyobboyYo..", "...oo.bb.oo...", "......oo......"], { o: "#2a2a1a", y: "#f6d84a", Y: "#e0a020", k: "#1a1a12", b: "#5a4628" }) },
+  "여름": { name: "맹이", what: "맹꽁이", intro: "장마철엔 내가 최고! 맹꽁~ 맹꽁이 맹이가 따라갈게", sit: BSPR.sit, hop: BSPR.hop },
+  "가을": { name: "토리", what: "다람쥐", intro: "도토리 줍는 계절! 다람쥐 토리가 함께 갈게", 
+    sit: makeSprite([".o.o....oooo..", "oaoao..oTTTTo.", "oaaaao.oTTtTTo", "okwaaaooTTTTTo", "oaaaaaaoTTTTo.", ".oyaasaaoTTo..", "..oyasaaaoTo..", "..oyysaaaaoo..", "..oyysaaaao...", "..oyyaaaaao...", "...oyaaAAao...", "..oaoaoAAo....", "..oo.oo.oo...."], { o: "#3a2414", a: "#c07a3a", A: "#8a5226", y: "#f0d9a8", k: "#140c06", w: "#ffffff", s: "#4a2a14", T: "#a8642c", t: "#e0b070" }),
+    hop: makeSprite([".o.o....oooo..", "oaoao..oTTTTo.", "oaaaao.oTTtTTo", "okwaaaooTTTTTo", "oaaaaaaoTTTTo.", ".oyaasaaoTTo..", "..oyasaaaoTo..", "..oyysaaaaoo..", "..oyysaaaao...", "..oyyaaaaao...", "...oyaaAAao...", "..oaao.oAao...", ".oo...oo.oo..."], { o: "#3a2414", a: "#c07a3a", A: "#8a5226", y: "#f0d9a8", k: "#140c06", w: "#ffffff", s: "#4a2a14", T: "#a8642c", t: "#e0b070" }) },
+  "겨울": { name: "콩이", what: "박새", intro: "맹이는 땅속에서 겨울잠 자는 중! 겨울엔 박새 콩이가 함께해", 
+    sit: makeSprite(["...oooo.......", "..okkkko......", ".okekkkko.....", "nokwwwkkoo....", ".okwwwkggboo..", "..okkkggbbbBo.", "..oykkgbbbBBBo", "..oykkbbbBBBo.", "..oyykbbBBBo..", "...oyyyyBBo...", "....oyyyoo....", ".....o.o......", "....oo.oo....."], { o: "#141414", k: "#222222", w: "#ffffff", e: "#000000", n: "#3a3a3a", g: "#9aa850", b: "#7d8c9c", B: "#4d5c6c", y: "#f1f0e6" }),
+    hop: makeSprite(["..............", "...oooo.......", "..okkkko......", ".okekkkko.....", "nokwwwkkoo....", ".okwwwkggboo..", "..okkkggbbbBo.", "..oykkgbbbBBBo", "..oykkbbbBBBo.", "..oyykbbBBBo..", "...oyyyyBBo...", "....oyyyoo....", ".....oo......."], { o: "#141414", k: "#222222", w: "#ffffff", e: "#000000", n: "#3a3a3a", g: "#9aa850", b: "#7d8c9c", B: "#4d5c6c", y: "#f1f0e6" }) },
+};
+function buddyNow() { return BUDDIES[seasonOf(save ? save.month : 5)]; }
+const buddy = { x: 0, y: 0, ph: 0, flip: false, say: "", sayT: 0, idle: 0, alert: false, placed: false, kind: null };
 function buddyOn() { return !save || save.buddy !== false; }
 function buddySay(t, sec = 3.2) { buddy.say = t; buddy.sayT = sec; }
 function dirWord(dx, dy) {
@@ -545,6 +560,8 @@ function dirWord(dx, dy) {
 }
 function buddyUpdate(dt) {
   if (!buddyOn()) return;
+  const bn = buddyNow();
+  if (buddy.kind !== bn.name) { if (buddy.kind && buddy.placed) buddySay(bn.intro, 4.5); buddy.kind = bn.name; }
   const tx = player.x - player.fx * 14, ty = player.y - player.fy * 8 + 3, dx = tx - buddy.x, dy = ty - buddy.y, d = Math.hypot(dx, dy);
   if (!buddy.placed || d > 140) { buddy.x = tx; buddy.y = ty; buddy.placed = true; }
   else if (d > 6) { const sp = Math.min(d, Math.max(50, d * 3) * dt); buddy.x += dx / d * sp; buddy.y += dy / d * sp; buddy.ph += dt * 9; if (Math.abs(dx) > 1) buddy.flip = dx > 0; }
@@ -562,9 +579,19 @@ function buddyUpdate(dt) {
 }
 function buddyDraw() {
   if (!buddyOn() || !buddy.placed) return;
+  const bn = buddyNow();
+  if (bn.fly) { // 나비: 늘 날갯짓하며 공중에 떠 있음
+    const x = Math.round(buddy.x), y = Math.round(buddy.y - 9 + Math.sin(now * 3) * 2.5);
+    shadow(buddy.x, buddy.y, 4, 1.3, 0.18);
+    drawImg(Math.sin(now * 9) > 0 ? bn.sit : bn.hop, x, y, 1, buddy.flip);
+    return buddyAlert(x, y);
+  }
   const hop = buddy.ph > 0 ? Math.abs(Math.sin(buddy.ph)) : 0, x = Math.round(buddy.x), y = Math.round(buddy.y - hop * 4);
   shadow(buddy.x, buddy.y, 5, 1.6, 0.25);
-  drawImg(hop > 0.3 ? BSPR.hop : BSPR.sit, x, y, 1, buddy.flip);
+  drawImg(hop > 0.3 ? bn.hop : bn.sit, x, y, 1, buddy.flip);
+  buddyAlert(x, y);
+}
+function buddyAlert(x, y) {
   if (buddy.alert && buddy.sayT <= 0) { const by = y - 17 + Math.sin(now * 6) * 1.2; ctx.fillStyle = "#fff6cc"; ctx.fillRect(x - 3, by - 7, 7, 9); ctx.fillStyle = "#2a2a1a"; ctx.fillRect(x - 3, by - 8, 7, 1); ctx.fillRect(x - 4, by - 7, 1, 9); ctx.fillRect(x + 4, by - 7, 1, 9); ctx.fillRect(x - 3, by + 2, 7, 1); ctx.fillStyle = "#e0602a"; ctx.fillRect(x, by - 6, 1, 5); ctx.fillRect(x, by, 1, 1); }
 }
 function buddyBubble() { // 말풍선은 화면 글씨로 또렷하게
@@ -1611,7 +1638,7 @@ menu.addEventListener("click", (e) => {
   if (act === "inbox") openInbox();
   if (act === "classmap") openClassMap();
   if (act === "sendres") { if (CLASS && session()) openClassResult(); else { openModal(`<h2>📮 선생님께 결과 보내기</h2><p><b>${esc(profile || "")}</b> · 도감 <b>${dexCount()}</b>종 · 관찰 완료 ${obsCount()} · 지킴이 점수 ${save.score}</p>${resultQRBlock()}<div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); makeQR(resultURL(), box.querySelector("#resQR")); } }
-  if (act === "buddy") { save.buddy = !buddyOn(); persist(); buddy.placed = false; toast(buddyOn() ? "맹이가 따라와요 🐸" : "맹이는 쉬고 있을게요"); }
+  if (act === "buddy") { save.buddy = !buddyOn(); persist(); buddy.placed = false; { const bn = buddyNow(); toast(buddyOn() ? `${bn.what} ${bn.name}${josa(bn.name, "이", "가")} 따라와요` : `${bn.name}${josa(bn.name, "은", "는")} 쉬고 있을게요`); } }
   if (act === "music") { save.music = save.music === false; persist(); sfxInit(); }
   if (act === "sound") { save.audio = !save.audio; persist(); sfxInit(); toast(save.audio ? "소리를 켰어요 🔊" : "소리를 껐어요 🔇"); }
   menuSync();
