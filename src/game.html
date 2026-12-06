@@ -513,7 +513,8 @@ function trunk2(g, cx, top, bot, w, bark) {
 }
 // 배경 나무 종류: [모양, 색 기울기(+ 노란빛, − 푸른빛, 0 그대로)]
 const TREE_KINDS = [["round", 0], ["tall", -0.5], ["wide", 0.6], ["oval", 0], ["round", 0.8], ["cone", -1], ["small", 0.4], ["twin", 0],
-  ["round", -0.6], ["wide", -0.3], ["oval", 0.5], ["tall", 0.3], ["small", -0.4], ["twin", 0.6]];
+  ["round", -0.6], ["wide", -0.3], ["oval", 0.5], ["tall", 0.3], ["small", -0.4], ["twin", 0.6],
+  ["vase", 0.2], ["layer", -0.2], ["vase", -0.5], ["layer", 0.5]];
 function toRGB(c) { // "#rrggbb" 와 "rgb(r,g,b)" 모두 [r,g,b]로
   if (c[0] === "#") return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   return c.match(/\d+/g).slice(0, 3).map(Number);
@@ -541,6 +542,14 @@ function makeTree2(seed, kind, season, tint = 0) {
   } else if (kind === "cone") { // 뾰족한 늘푸른 바늘잎나무
     trunk2(g, 22, 44, H - 2, 4, "#5a3a26");
     let row = 0; for (let y = 5; y <= 44; y += 3.6, row++) { const w = (y + 1) * 0.38, n = Math.max(1, Math.round(w / 3.4) + (row % 2)); for (let k = 0; k < n; k++) cl.push([22 + (n === 1 ? 0 : -w + 2.5 + (2 * w - 5) * k / (n - 1)) + (R(row * 9 + k) - 0.5) * 2, y + (R(row * 7 + k) - 0.5) * 1.5, 2.6 + Math.min(w, 10) * 0.28]); }
+  } else if (kind === "vase") { // 가지가 V자로 갈라져 위가 넓게 퍼진 나무(잎 사이로 가지가 보임)
+    trunk2(g, 22, 34, H - 2, 4, "#5a4030");
+    const br = (x0, y0, x1, y1, w) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let k = 0; k <= n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n); g.fillStyle = "#4a3324"; g.fillRect(x, y, w, 1); g.fillStyle = "#6e5038"; g.fillRect(x, y, 1, 1); } };
+    br(21, 36, 8, 16, 2); br(22, 36, 17, 12, 2); br(23, 36, 28, 11, 2); br(23, 36, 36, 16, 2); br(13, 24, 6, 22, 1); br(30, 24, 38, 23, 1);
+    for (const [x, y, r] of [[6, 14, 5], [14, 9, 5.5], [22, 7, 5], [30, 9, 5.5], [38, 14, 5], [10, 19, 4], [34, 19, 4], [22, 14, 4]]) cl.push([x + (R(x) - 0.5) * 2, y + (R(y + x) - 0.5) * 2, r + R(x + y) * 1]);
+  } else if (kind === "layer") { // 잎이 층층이 떠 있는 나무(층 사이로 줄기가 보임)
+    trunk2(g, 22, 8, H - 2, 3, "#5e4630");
+    for (const [y, half, r] of [[9, 6, 4], [21, 13, 4.2], [33, 17, 4.5]]) { const n = Math.round(half / 3.2) * 2 + 1; for (let k = 0; k < n; k++) { const x = 22 - half + (2 * half) * k / (n - 1); cl.push([x + (R(y + k) - 0.5) * 1.5, y + Math.abs(x - 22) * 0.12 + (R(k + y * 3) - 0.5) * 1.5, r * (1 - Math.abs(x - 22) / (half * 3)) + R(k + y) * 0.8]); } }
   } else if (kind === "small") { // 키 작은 어린 나무
     trunk2(g, 22, 34, H - 2, 3, "#6a5038");
     for (const [x, y, r] of [[22, 23, 7], [15, 27, 5], [29, 27, 5], [22, 31, 5.5]]) cl.push([x + (R(x) - 0.5) * 2, y, r + R(x + y) * 1]);
@@ -566,6 +575,32 @@ function makeTree2(seed, kind, season, tint = 0) {
       for (let k = 0; k < len; k++) { const xx = x + (k > len * 0.7 ? 1 : 0); g.fillStyle = se[1]; g.fillRect(xx + 1, y + k, 1, 1); g.fillStyle = k < 3 ? se[2] : se[4 - (k % 4 === 3 ? 1 : 0)]; g.fillRect(xx, y + k, 1, 1); }
     }
   }
+  return cv;
+}
+function makeFir(seed, season) { // 층층 바늘잎나무(전나무·가문비 느낌): 톱니 끝 잎 층을 아래에서 위로 겹쳐 쌓는다
+  const W = 40, H = 64, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), R = (i) => hash2(seed, i, 211), cx = 20;
+  const tones = ["#0c2628", "#143a3e", "#1c5254", "#286c68", "#3a887c", "#5aa692"].map((c) => season === "봄" ? mixHex(c, "#7ac070", 0.18) : c);
+  trunk2(g, cx, 50, H - 2, 4, "#4e3424");
+  const tiers = [[3, 11, 6], [10, 13, 9], [18, 14, 12], [27, 14, 15], [36, 15, 18]]; // [위, 높이, 아래 반폭]
+  const lit = [];
+  for (let t = tiers.length - 1; t >= 0; t--) {
+    const [top, h, half] = tiers[t], bot = top + h, sx = cx + (R(t) - 0.5) * 1.5;
+    for (let y = top; y <= bot + 2; y++) for (let x = 0; x < W; x++) {
+      const f = (y - top) / h, hw = 1 + (half - 1) * Math.min(1, f), dx = x - sx;
+      if (Math.abs(dx) > hw) continue;
+      const tooth = (Math.abs(dx) % 4 < 2 ? 0 : 2) + (Math.abs(dx) > hw - 2 ? 1 : 0); // 아래 끝 톱니
+      if (y > bot + 2 - tooth) continue;
+      const nx = dx / (half + 1), l = -0.9 * nx + 0.5 - f * 0.7 + (hash2(x, y, seed) - 0.5) * 0.5 + ((x + y * 2 + t) % 5 === 0 ? 0.25 : 0);
+      let ti = l > 0.75 ? 5 : l > 0.4 ? 4 : l > 0.05 ? 3 : l > -0.35 ? 2 : 1;
+      if (Math.abs(dx) > hw - 1 || y >= bot + 1 - tooth) ti = Math.min(ti, dx < 0 ? 2 : 0) || 0; // 바깥 테두리
+      g.fillStyle = tones[ti]; g.fillRect(x, y, 1, 1);
+      if (y === top + 1 || (y === top + 2 && Math.abs(dx) <= 1)) lit.push([x, y]);
+    }
+    // 이 층 아래 끝이 아래층에 드리운 그림자
+    if (t < tiers.length - 1) { g.fillStyle = "rgba(6,20,22,.55)"; for (let x = Math.round(sx - half); x <= sx + half; x++) { const dx = Math.abs(x - sx), tooth = (dx % 4 < 2 ? 0 : 2) + (dx > half - 2 ? 1 : 0); g.fillRect(x, bot + 3 - tooth, 1, 2); } }
+  }
+  if (season === "겨울") { g.fillStyle = "#eef6f8"; for (const [top, h, half] of tiers) for (let x = cx - half + 2; x <= cx + half - 2; x++) if (R(x + top) < 0.7) { const f = Math.abs(x - cx) / half; g.fillRect(x, Math.round(top + h * f) + 1, 1, 2); } }
   return cv;
 }
 function canopy2(g, season) { // 공원 밖 숲(X)을 빽빽한 잎 덩어리로
@@ -819,7 +854,8 @@ for (const sp of SPECIES) if (isTreeSp(sp)) {
   const g = sil.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#0d1a12"; g.fillRect(0, 0, sil.width, sil.height);
   SPR[sp.id] = img; SIL[sp.id] = sil;
 }
-let TREES = [], WILLOWS = [], PINES = [];
+let TREES = [], WILLOWS = [], PINES = [], FIRS = [];
+const FIR = STYLE2; // 숲 구역 바늘잎나무는 층층 전나무 그림
 
 // 갈대 덤불(2프레임)
 const REED_LOOK = {
@@ -1038,6 +1074,7 @@ function applySeason() {
   TREES = STYLE2 ? TREE_KINDS.map(([k, tint], i) => makeTree2(i + 3, k, se, tint)) : TREE_KINDS.map((_, i) => makeTree(i % 6 + 3, false, se));
   WILLOWS = [0, 1].map((i) => STYLE2 ? makeTree2(i + 11, "willow", se) : makeTree(i + 11, true, se));
   PINES = [0, 1].map((i) => STYLE2 ? makeTree2(i + 21, "pine", se) : makePine(i + 21, se));
+  FIRS = [0, 1].map((i) => makeFir(i + 31, se));
   REEDS = [0, 1, 2].map((k) => [makeReed(k + 1, 0, se), makeReed(k + 1, 1, se)]);
   drawGround(se);
   if (STYLE2) { // 새 그림: 햇빛 얼룩·숲 지붕·나무 그림자를 땅에 미리 그려 둔다(매 장면 계산하지 않게)
@@ -1056,7 +1093,7 @@ function buildProps() {
     const c = ROWS[y][x];
     if (c === "t") {
       const willow = nearChars(x, y, "sr", 1) && hash2(x, y, 3) < 0.7;
-      const pine = !willow && hash2(x, y, 8) < (ZONES[ZI].key === "forest" ? 0.38 : 0.28);
+      const pine = !willow && hash2(x, y, 8) < 0.25; // 바늘잎 모양 배경 나무(1/14)까지 합쳐 활엽수 7 : 침엽수 3
       props.push({ kind: "tree", x: x * T + 8 + Math.round((hash2(x, y, 5) - 0.5) * 4), y: y * T + 14, willow, pine, vi: Math.floor(hash2(x, y, 4) * (willow || pine ? 2 : TREE_KINDS.length)), fl: hash2(x, y, 9) < 0.5 });
     } else if (c === "r") {
       props.push({ kind: "reed", x: x * T + 8, y: y * T + 15, vi: Math.floor(hash2(x, y, 6) * 3), ph: hash2(x, y, 7) * 6 });
@@ -1635,7 +1672,7 @@ function render() {
     if (it.p) {
       const p = it.p;
       if (p.kind === "tree" && p.sp) continue; // 관찰 나무는 생물로 그린다
-      if (p.kind === "tree") { if (!STYLE2) shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg((p.willow ? WILLOWS : p.pine ? PINES : TREES)[p.vi], p.x, p.y + 2, 1, STYLE2 && p.fl, STYLE2 && behindTree(p) ? 0.45 : undefined); }
+      if (p.kind === "tree") { if (!STYLE2) shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg((p.willow ? WILLOWS : p.pine ? (FIR && ZONES[ZI].key === "forest" ? FIRS : PINES) : TREES)[p.vi], p.x, p.y + 2, 1, STYLE2 && p.fl, STYLE2 && behindTree(p) ? 0.45 : undefined); }
       else if (p.kind === "reed") drawImg(REEDS[p.vi][(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 1, false);
       else if (p.kind === "sign") signDraw(p);
     } else if (it.c) {
