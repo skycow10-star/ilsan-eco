@@ -113,6 +113,9 @@
   .looks { display: flex; gap: 10px; margin: 8px 0; }
   .looks button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; border-radius: 14px; padding: 8px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
   .looks button.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
+  .places { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .places button { flex: 1 1 40%; word-break: keep-all; border: 2px solid transparent; border-radius: 14px; padding: 10px 6px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
+  .places button.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
   .looks img { width: 48px; height: 72px; image-rendering: pixelated; }
   .dressprev { display: flex; justify-content: center; gap: 18px; padding: 10px; margin: 6px 0 8px; border-radius: 14px; background: #8fb870; }
   .dressprev img { width: 64px; height: 96px; image-rendering: pixelated; }
@@ -2569,6 +2572,9 @@ function openDress() { // 탐험가 꾸미기
   box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { const cur = heroCfg(); save.look = b.dataset.look; if (save.heroVest === undefined) save.heroVest = cur.vest; if (save.heroHair === undefined) save.heroHair = cur.hair; persist(); draw(); });
   draw();
 }
+// 시작 화면에서 고르는 장소: 호수공원(far 아닌 구역들 묶음) + 떨어진 공원(far 구역 하나씩)
+const PLACES = [{ name: "일산호수공원", icon: "🌾", zones: ZONES.map((z, i) => z.far ? -1 : i).filter((i) => i >= 0) },
+  ...ZONES.map((z, i) => z.far ? { name: z.label, icon: z.icon, zones: [i] } : null).filter(Boolean)];
 function openWho(first) {
   const list = profileList();
   openModal(`
@@ -2579,16 +2585,21 @@ function openWho(first) {
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
     <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
+    ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${pl.zones.includes(ZI) ? "on" : ""}">${pl.icon} ${pl.name}</button>`).join("")}</div>
+    <p class="dim">시작한 뒤에도 <b>전체 지도</b> 위쪽 버튼으로 다른 장소에 갈 수 있어요.</p>`}
     ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
   const inp = box.querySelector("#whoName");
   let look = null; const shown = heroLook(); // 이번에 고른 모습(안 고르면 그 탐험가가 전에 고른 모습, 처음이면 화면에 표시된 모습)
   box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { look = b.dataset.look; box.querySelectorAll(".looks button").forEach((x) => x.classList.toggle("on", x === b)); });
+  let place = null; // 이번에 고른 장소(안 고르면 그 탐험가가 마지막에 있던 구역)
+  box.querySelectorAll(".places button").forEach((b) => b.onclick = () => { place = PLACES[+b.dataset.pl]; box.querySelectorAll(".places button").forEach((x) => x.classList.toggle("on", x === b)); });
   const go = (name) => {
     name = (name || "").trim().slice(0, 20);
     if (!name) { inp.focus(); inp.style.borderColor = "#e8a04a"; return; }
     useProfile(name); if (look || !save.look) { save.look = look || shown; persist(); } applyClass();
-    const zi = CLASS && CLASS.z ? zoneIndex(CLASS.z) : zoneIndex(save.zone || ZONES[0].key);
+    let zi = CLASS && CLASS.z ? zoneIndex(CLASS.z) : zoneIndex(save.zone || ZONES[0].key);
+    if (place && !(CLASS && CLASS.z) && !place.zones.includes(zi)) zi = place.zones[0]; // 고른 장소에 있던 구역이면 그대로, 아니면 그 장소의 첫 구역
     if (zi !== ZI || CLASS) goZone(zi, null, true); else { spawnAll(); updateHud(); } miniEl.classList.toggle("on", save.mini !== false);
     if (!save.tutDone) { closeModal(); startTutorial(); } else { closeModal(); toast(`${name}, 다시 만나서 반가워요!`); }
   };
