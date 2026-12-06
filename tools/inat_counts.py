@@ -11,7 +11,7 @@ BBOX = {"swlat": 37.6453, "swlng": 126.74459, "nelat": 37.66704, "nelng": 126.78
 API = "https://api.inaturalist.org/v1/"
 # 아이내추럴리스트가 다른 학명으로 묶어 둔 생물 (게임 학명 → 아이내추럴리스트 학명)
 INAT_NAME = {"Cyprinus carpio": "Cyprinus rubrofuscus", "Trachemys scripta elegans": "Trachemys scripta",
-             "Buxus sinica var. koreana": "Buxus sinica"}
+             "Buxus sinica var. koreana": "Buxus sinica", "Syringa oblata var. dilatata": "Syringa oblata"}
 UA = {"User-Agent": "ilsan-eco-classroom-game/1.0"}
 
 

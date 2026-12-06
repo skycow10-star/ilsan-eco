@@ -534,6 +534,38 @@
   "Diospyros kaki": {
    "taxon": 83468,
    "n": 0
+  },
+  "Taxodium distichum": {
+   "taxon": 49666,
+   "n": 0
+  },
+  "Salix koreensis": {
+   "taxon": 881562,
+   "n": 0
+  },
+  "Alnus japonica": {
+   "taxon": 367784,
+   "n": 0
+  },
+  "Fraxinus rhynchophylla": {
+   "taxon": 601637,
+   "n": 0
+  },
+  "Prunus mume": {
+   "taxon": 357447,
+   "n": 0
+  },
+  "Cornus controversa": {
+   "taxon": 452130,
+   "n": 0
+  },
+  "Sorbus alnifolia": {
+   "taxon": 1277852,
+   "n": 0
+  },
+  "Syringa oblata var. dilatata": {
+   "taxon": 493500,
+   "n": 0
   }
  }
 }
