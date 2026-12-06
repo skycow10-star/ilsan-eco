@@ -124,7 +124,11 @@
   .looks button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; border-radius: 14px; padding: 8px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
   .looks button.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
   .places { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .places button { flex: 1 1 40%; word-break: keep-all; border: 2px solid transparent; border-radius: 14px; padding: 10px 6px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
+  .places button { flex: 1 1 30%; word-break: keep-all; border: 2px solid transparent; border-radius: 12px; padding: 7px 3px; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 44px; }
+  .places button > :first-child { flex-shrink: 0; }
+  .places button:first-child { flex-basis: 100%; }
+  .fmsel { border-radius: 999px; padding: 8px 12px; font-weight: 800; font-size: 14px; background: rgba(255,255,255,.1); color: inherit; border: 1px solid rgba(255,255,255,.25); }
+  .fmsel option { color: #1d2a22; }
   .places button.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
   .looks img { width: 48px; height: 72px; image-rendering: pixelated; }
   .dressprev { display: flex; justify-content: center; gap: 18px; padding: 10px; margin: 6px 0 8px; border-radius: 14px; background: #8fb870; }
@@ -2708,7 +2712,7 @@ function openWho(first, home) {
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
     <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
-    ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${pl.zones.includes(ZI) ? "on" : ""}">${pl.icon} ${pl.name}</button>`).join("")}</div>
+    ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${pl.zones.includes(ZI) ? "on" : ""}">${pl.icon} <span>${pl.name}</span></button>`).join("")}</div>
     <p class="dim">시작한 뒤에도 <b>전체 지도</b> 위쪽 버튼으로 다른 장소에 갈 수 있어요.</p>`}
     ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
@@ -2881,12 +2885,14 @@ miniEl.addEventListener("click", openFullMap);
 function openFullMap() {
   openModal(`
     <h2>🗺️ 전체 지도 <span class="dim">${MAP.name}</span></h2>
-    <div class="tabs">${ZONES.map((z, i) => z.tut && i !== ZI ? "" : `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}</div>
+    <div class="tabs">${ZONES.map((z, i) => (z.far && i !== ZI) ? "" : `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}
+      <select class="fmsel" aria-label="다른 장소로 가기"><option value="">📍 다른 장소로…</option>${ZONES.map((z, i) => z.far && !z.tut && i !== ZI ? `<option value="${i}" data-z="${i}">${z.icon} ${z.label}</option>` : "").join("")}</select></div>
     <div class="fullmap"><canvas id="fm"></canvas></div>
     <div class="legend"><span><i style="background:#ffd34d"></i>내 위치</span>${field.on || field.pins.length ? '<span><i style="background:#2f7fd0"></i>실제 내 위치</span><span><i style="background:#e5484d"></i>내가 찍은 사진</span>' : ""}<span><i style="background:${MINI_COL.p}"></i>산책로</span><span><i style="background:${MINI_COL.b}"></i>다리·데크</span><span><i style="background:${MINI_COL.W}"></i>물</span><span><i style="background:${MINI_COL.r}"></i>갈대</span><span><i style="background:${MINI_COL.t}"></i>나무</span><span><i style="background:${MINI_COL.l}"></i>꽃밭</span></div>
     <p class="dim" style="margin-top:6px">위 구역 버튼으로 다른 구역에 갈 수 있어요. ${ZONES[ZI].far ? `${ZONES[ZI].label}은 호수공원과 떨어진 곳이라 버튼으로만 오갈 수 있어요.` : "산책로를 따라 지도 끝까지 걸어가도 옆 구역으로 넘어가요."} 지도를 누르면 그 자리 가까이의 길로 이동해요 · ${MAP.source}</p>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
-  box.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { const i = +b.dataset.z; closeModal(); if (i !== ZI) goZone(i); });
+  box.querySelectorAll("button[data-z]").forEach((b) => b.onclick = () => { const i = +b.dataset.z; closeModal(); if (i !== ZI) goZone(i); });
+  box.querySelector(".fmsel").onchange = (e) => { const v = e.target.value; if (v === "") return; closeModal(); goZone(+v); }; // 떨어진 장소가 많아 탭 대신 고르기 상자
   const fm = box.querySelector("#fm"), sc = 4;
   fm.width = MW * sc; fm.height = MH * sc;
   const g = fm.getContext("2d"); g.imageSmoothingEnabled = false;

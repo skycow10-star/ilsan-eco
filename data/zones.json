@@ -6,5 +6,14 @@
  {"key": "seongsa", "label": "성사체육공원", "icon": "🌳", "map": "zone_seongsa.json", "park": "성사체육공원", "homes": ["숲"], "far": true},
  {"key": "masang", "label": "마상근린공원", "icon": "🐞", "map": "zone_masang.json", "park": "마상근린공원", "homes": ["숲", "꽃밭"], "far": true},
  {"key": "seongsacheon", "label": "성사천", "icon": "🏞️", "map": "zone_seongsacheon.json", "homes": ["습지", "숲"], "far": true},
+ {"key": "seongra", "label": "성라공원", "icon": "🦋", "map": "zone_seongra.json", "homes": ["꽃밭", "숲"], "far": true},
+ {"key": "jeongbal", "label": "정발산공원", "icon": "🌲", "map": "zone_jeongbal.json", "homes": ["숲"], "far": true},
+ {"key": "sikgol", "label": "식골근린공원", "icon": "🌰", "map": "zone_sikgol.json", "homes": ["숲"], "far": true},
+ {"key": "seongjeo", "label": "성저공원", "icon": "🪺", "map": "zone_seongjeo.json", "homes": ["숲", "광장"], "far": true},
+ {"key": "goyangpark", "label": "고양근린공원", "icon": "🫐", "map": "zone_goyangpark.json", "homes": ["숲", "습지"], "far": true},
+ {"key": "angok", "label": "안곡습지", "icon": "🌿", "map": "zone_angok.json", "homes": ["습지"], "far": true},
+ {"key": "sesol", "label": "세솔공원", "icon": "🌾", "map": "zone_sesol.json", "homes": ["습지", "꽃밭"], "far": true},
+ {"key": "daehwa", "label": "대화천", "icon": "🦀", "map": "zone_daehwa.json", "homes": ["습지"], "far": true},
+ {"key": "doraeul", "label": "도래울 석탄공원", "icon": "🛡️", "map": "zone_doraeul.json", "homes": ["꽃밭", "숲"], "far": true},
  {"key": "seongsago", "label": "성사고등학교", "icon": "🏫", "map": "zone_seongsago.json", "homes": ["광장", "꽃밭"], "far": true, "tut": true}
 ]

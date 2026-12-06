@@ -7,6 +7,7 @@ OSM에서 성사천은 물길 '선'(waterway=stream)뿐이라 물 폭·갈대·�
 - 물길에서 45m 밖은 들어갈 수 없음(X). 고속도로·큰 길·건물은 OSM 그대로 두되 걸을 수 없음
 
 사용법: python -X utf8 tools/make_stream.py real/seongsacheon.osm data/zone_seongsacheon.json
+대화천: python -X utf8 tools/make_stream.py real/daehwa.osm data/zone_daehwa.json 527176754 8:21 대화천 "대화천 둑길"
 OSM 받기: https://api.openstreetmap.org/api/0.6/map?bbox=126.8455,37.6365,126.8570,37.6462
 """
 import json
@@ -21,6 +22,9 @@ from collections import Counter, deque
 OSM, OUT = sys.argv[1], sys.argv[2]
 STREAM_WAY, NPTS = "405794198", 25         # 성사천 물길, 위쪽(원당 쪽) 25개 점 ≈ 1.1km
 NAME = "성사천"
+TOP_LABEL = "원당 쪽 둑길"
+if len(sys.argv) > 3:  # 다른 하천: make_stream.py osm out 물길way 점수 이름 시작표지판
+    STREAM_WAY, NPTS, NAME, TOP_LABEL = sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]  # 점 범위 "8:21"
 CELL = 5.0
 CORR = 45                                    # 물길에서 이 거리(m)까지 들어갈 수 있음
 random.seed(11)
@@ -28,7 +32,9 @@ random.seed(11)
 root = ET.parse(OSM).getroot()
 nodes = {n.get("id"): (float(n.get("lat")), float(n.get("lon"))) for n in root.findall("node")}
 way = next(w for w in root.findall("way") if w.get("id") == STREAM_WAY)
-line = [nodes[n.get("ref")] for n in way.findall("nd") if n.get("ref") in nodes][:NPTS]
+line = [nodes[n.get("ref")] for n in way.findall("nd") if n.get("ref") in nodes]
+a0, a1 = (int(v) for v in str(NPTS).split(":")) if ":" in str(NPTS) else (0, int(NPTS))
+line = line[a0:a1]
 pad = 0.0006
 BBOX = (min(a for a, b in line) - pad, min(b for a, b in line) - pad * 1.25, max(a for a, b in line) + pad, max(b for a, b in line) + pad * 1.25)
 
@@ -207,6 +213,6 @@ m["start"] = {"x": sx, "y": sy}
 mid = S[len(S) // 2]
 m["waterLabels"] = [{"x": int(mid[0]), "y": int(mid[1]), "text": "성사천"}]
 q1 = S[len(S) // 5]; q4 = S[len(S) * 4 // 5]
-m["labels"] = [{"x": sx, "y": sy, "text": "원당 쪽 둑길"}, {"x": int(q4[0]) + 4, "y": int(q4[1]), "text": "갈대 물가"}]
+m["labels"] = [{"x": sx, "y": sy, "text": TOP_LABEL}, {"x": int(q4[0]) + 4, "y": int(q4[1]), "text": "갈대 물가"}]
 json.dump(m, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
 print(f"{W}x{H}칸, 걸을 수 있는 칸 {len(seen)}, 끊긴 칸 정리 {cut}, 시작 {sx},{sy}, 다리 {len(bridges)}", Counter("".join(m["rows"])).most_common())
