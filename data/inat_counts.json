@@ -1,0 +1,507 @@
+{
+ "date": "2026-12-06",
+ "bbox": {
+  "swlat": 37.6453,
+  "swlng": 126.74459,
+  "nelat": 37.66704,
+  "nelng": 126.78476
+ },
+ "counts": {
+  "Salix gracilistyla": {
+   "taxon": 407120,
+   "n": 0
+  },
+  "Anas zonorhyncha": {
+   "taxon": 72504,
+   "n": 6
+  },
+  "Dryophytes japonicus": {
+   "taxon": 1668965,
+   "n": 1
+  },
+  "Iris pseudacorus": {
+   "taxon": 47779,
+   "n": 1
+  },
+  "Ischnura asiatica": {
+   "taxon": 325405,
+   "n": 1
+  },
+  "Aquarius paludum": {
+   "taxon": 360902,
+   "n": 1
+  },
+  "Nymphaea tetragona": {
+   "taxon": 165756,
+   "n": 0
+  },
+  "Nelumbo nucifera": {
+   "taxon": 82814,
+   "n": 0
+  },
+  "Orthetrum albistylum": {
+   "taxon": 107942,
+   "n": 2
+  },
+  "Egretta garzetta": {
+   "taxon": 4943,
+   "n": 0
+  },
+  "Ardea cinerea": {
+   "taxon": 4954,
+   "n": 1
+  },
+  "Alcedo atthis": {
+   "taxon": 2599,
+   "n": 0
+  },
+  "Typha orientalis": {
+   "taxon": 341639,
+   "n": 0
+  },
+  "Phragmites australis": {
+   "taxon": 64237,
+   "n": 3
+  },
+  "Crocothemis servilia": {
+   "taxon": 52055,
+   "n": 2
+  },
+  "Pantala flavescens": {
+   "taxon": 108344,
+   "n": 0
+  },
+  "Cyprinus carpio": {
+   "taxon": 187316,
+   "n": 3
+  },
+  "Anas platyrhynchos": {
+   "taxon": 6930,
+   "n": 0
+  },
+  "Fulica atra": {
+   "taxon": 482,
+   "n": 1
+  },
+  "Phalacrocorax carbo": {
+   "taxon": 4270,
+   "n": 0
+  },
+  "Trachemys scripta elegans": {
+   "taxon": 39782,
+   "n": 1
+  },
+  "Lithobates catesbeianus": {
+   "taxon": 65979,
+   "n": 0
+  },
+  "Anax parthenope": {
+   "taxon": 94048,
+   "n": 0
+  },
+  "Ardea alba": {
+   "taxon": 144455,
+   "n": 2
+  },
+  "Nycticorax nycticorax": {
+   "taxon": 4981,
+   "n": 2
+  },
+  "Gallinula chloropus": {
+   "taxon": 201282,
+   "n": 0
+  },
+  "Acrocephalus orientalis": {
+   "taxon": 144928,
+   "n": 1
+  },
+  "Spirodela polyrhiza": {
+   "taxon": 57867,
+   "n": 0
+  },
+  "Trapa japonica": {
+   "taxon": 447525,
+   "n": 0
+  },
+  "Miscanthus sacchariflorus": {
+   "taxon": 165473,
+   "n": 0
+  },
+  "Anas crecca": {
+   "taxon": 6937,
+   "n": 0
+  },
+  "Tachybaptus ruficollis": {
+   "taxon": 4237,
+   "n": 0
+  },
+  "Sinosuthora webbiana": {
+   "taxon": 1505899,
+   "n": 2
+  },
+  "Dendrocopos major": {
+   "taxon": 17871,
+   "n": 4
+  },
+  "Yungipicus kizuki": {
+   "taxon": 792952,
+   "n": 1
+  },
+  "Parus minor": {
+   "taxon": 339691,
+   "n": 4
+  },
+  "Sittiparus varius": {
+   "taxon": 518169,
+   "n": 0
+  },
+  "Garrulus glandarius": {
+   "taxon": 8088,
+   "n": 1
+  },
+  "Hypsipetes amaurotis": {
+   "taxon": 144910,
+   "n": 7
+  },
+  "Streptopelia orientalis": {
+   "taxon": 2927,
+   "n": 7
+  },
+  "Sciurus vulgaris": {
+   "taxon": 46001,
+   "n": 2
+  },
+  "Hyalessa fuscata": {
+   "taxon": 359390,
+   "n": 4
+  },
+  "Cryptotympana atrata": {
+   "taxon": 1719157,
+   "n": 2
+  },
+  "Trichonephila clavata": {
+   "taxon": 904334,
+   "n": 1
+  },
+  "Quercus acutissima": {
+   "taxon": 167634,
+   "n": 0
+  },
+  "Pinus densiflora": {
+   "taxon": 135811,
+   "n": 1
+  },
+  "Metasequoia glyptostroboides": {
+   "taxon": 69150,
+   "n": 0
+  },
+  "Pieris rapae": {
+   "taxon": 55626,
+   "n": 0
+  },
+  "Papilio xuthus": {
+   "taxon": 145586,
+   "n": 0
+  },
+  "Polygonia c-aureum": {
+   "taxon": 244441,
+   "n": 1
+  },
+  "Apis mellifera": {
+   "taxon": 47219,
+   "n": 0
+  },
+  "Eristalis tenax": {
+   "taxon": 55719,
+   "n": 1
+  },
+  "Coccinella septempunctata": {
+   "taxon": 51702,
+   "n": 0
+  },
+  "Acrida cinerea": {
+   "taxon": 358062,
+   "n": 0
+  },
+  "Tenodera sinensis": {
+   "taxon": 71034,
+   "n": 1
+  },
+  "Tulipa gesneriana": {
+   "taxon": 129054,
+   "n": 0
+  },
+  "Rosa": {
+   "taxon": 53438,
+   "n": 0
+  },
+  "Hydrangea macrophylla": {
+   "taxon": 122034,
+   "n": 0
+  },
+  "Cosmos bipinnatus": {
+   "taxon": 68562,
+   "n": 0
+  },
+  "Helianthus annuus": {
+   "taxon": 57983,
+   "n": 0
+  },
+  "Taraxacum officinale": {
+   "taxon": 47602,
+   "n": 1
+  },
+  "Trifolium repens": {
+   "taxon": 55745,
+   "n": 0
+  },
+  "Passer montanus": {
+   "taxon": 13851,
+   "n": 5
+  },
+  "Pica serica": {
+   "taxon": 827401,
+   "n": 13
+  },
+  "Columba livia": {
+   "taxon": 3017,
+   "n": 1
+  },
+  "Phoenicurus auroreus": {
+   "taxon": 12993,
+   "n": 3
+  },
+  "Formica japonica": {
+   "taxon": 322421,
+   "n": 1
+  },
+  "Ginkgo biloba": {
+   "taxon": 64350,
+   "n": 0
+  },
+  "Prunus × yedoensis": {
+   "taxon": 47352,
+   "n": 0
+  },
+  "Forsythia koreana": {
+   "taxon": 452363,
+   "n": 0
+  },
+  "Cornus officinalis": {
+   "taxon": 450254,
+   "n": 1
+  },
+  "Rhododendron schlippenbachii": {
+   "taxon": 495856,
+   "n": 0
+  },
+  "Setaria viridis": {
+   "taxon": 79070,
+   "n": 0
+  },
+  "Zelkova serrata": {
+   "taxon": 129055,
+   "n": 0
+  },
+  "Chionanthus retusus": {
+   "taxon": 452213,
+   "n": 0
+  },
+  "Platanus occidentalis": {
+   "taxon": 49662,
+   "n": 0
+  },
+  "Styphnolobium japonicum": {
+   "taxon": 53945,
+   "n": 0
+  },
+  "Hibiscus syriacus": {
+   "taxon": 126585,
+   "n": 1
+  },
+  "Cercidiphyllum japonicum": {
+   "taxon": 133356,
+   "n": 0
+  },
+  "Ligustrum obtusifolium": {
+   "taxon": 204160,
+   "n": 0
+  },
+  "Buxus sinica var. koreana": {
+   "taxon": 1260679,
+   "n": 1
+  },
+  "Halyomorpha halys": {
+   "taxon": 81923,
+   "n": 0
+  },
+  "Corvus macrorhynchos": {
+   "taxon": 8026,
+   "n": 1
+  },
+  "Plantago asiatica": {
+   "taxon": 501675,
+   "n": 0
+  },
+  "Acer palmatum": {
+   "taxon": 1466300,
+   "n": 0
+  },
+  "Robinia pseudoacacia": {
+   "taxon": 56088,
+   "n": 0
+  },
+  "Nezara antennata": {
+   "taxon": 475098,
+   "n": 0
+  },
+  "Meimuna opalifera": {
+   "taxon": 1650286,
+   "n": 0
+  },
+  "Protaetia brevitarsis": {
+   "taxon": 471169,
+   "n": 0
+  },
+  "Cicindela chinensis": {
+   "taxon": 1661876,
+   "n": 0
+  },
+  "Dorcus titanus": {
+   "taxon": 794859,
+   "n": 0
+  },
+  "Cyanopica cyanus": {
+   "taxon": 72785,
+   "n": 5
+  },
+  "Aegithalos caudatus": {
+   "taxon": 7278,
+   "n": 2
+  },
+  "Chelidonium asiaticum": {
+   "taxon": 1097760,
+   "n": 0
+  },
+  "Lagerstroemia indica": {
+   "taxon": 135394,
+   "n": 1
+  },
+  "Graphosoma rubrolineatum": {
+   "taxon": 362206,
+   "n": 0
+  },
+  "Harmonia axyridis": {
+   "taxon": 48484,
+   "n": 1
+  },
+  "Teleogryllus emma": {
+   "taxon": 415442,
+   "n": 0
+  },
+  "Colias erate": {
+   "taxon": 345997,
+   "n": 0
+  },
+  "Viola mandshurica": {
+   "taxon": 424920,
+   "n": 0
+  },
+  "Capsella bursa-pastoris": {
+   "taxon": 56121,
+   "n": 0
+  },
+  "Commelina communis": {
+   "taxon": 52927,
+   "n": 0
+  },
+  "Kaloula borealis": {
+   "taxon": 24915,
+   "n": 6
+  },
+  "Pelophylax nigromaculatus": {
+   "taxon": 66330,
+   "n": 2
+  },
+  "Micropterus salmoides": {
+   "taxon": 1546275,
+   "n": 2
+  },
+  "Pseudemys nelsoni": {
+   "taxon": 39824,
+   "n": 1
+  },
+  "Rhyothemis fuliginosa": {
+   "taxon": 111789,
+   "n": 1
+  },
+  "Persicaria thunbergii": {
+   "taxon": 333071,
+   "n": 3
+  },
+  "Salix babylonica": {
+   "taxon": 58316,
+   "n": 3
+  },
+  "Nymphoides indica": {
+   "taxon": 165759,
+   "n": 1
+  },
+  "Utricularia tenuicaulis": {
+   "taxon": 1558101,
+   "n": 2
+  },
+  "Turdus mandarinus": {
+   "taxon": 472778,
+   "n": 20
+  },
+  "Turdus hortulorum": {
+   "taxon": 12770,
+   "n": 10
+  },
+  "Oriolus chinensis": {
+   "taxon": 7867,
+   "n": 5
+  },
+  "Poecile palustris": {
+   "taxon": 144809,
+   "n": 4
+  },
+  "Picus canus": {
+   "taxon": 18301,
+   "n": 3
+  },
+  "Eophona migratoria": {
+   "taxon": 10534,
+   "n": 4
+  },
+  "Ramulus mikado": {
+   "taxon": 741198,
+   "n": 1
+  },
+  "Deilephila elpenor": {
+   "taxon": 55996,
+   "n": 7
+  },
+  "Falco tinnunculus": {
+   "taxon": 472766,
+   "n": 2
+  },
+  "Upupa epops": {
+   "taxon": 20969,
+   "n": 2
+  },
+  "Poecilocoris lewisi": {
+   "taxon": 343738,
+   "n": 1
+  },
+  "Vanessa indica": {
+   "taxon": 125573,
+   "n": 1
+  },
+  "Propylea japonica": {
+   "taxon": 61530,
+   "n": 1
+  }
+ }
+}

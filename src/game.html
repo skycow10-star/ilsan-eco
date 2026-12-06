@@ -164,6 +164,7 @@
   .new { background: #ffd34d; color: #2a2210; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; margin-top: 8px; }
   .kv span:nth-child(odd) { color: var(--ink-dim); }
+  a.inat { color: #7fc8f0; text-decoration: underline; white-space: nowrap; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
   .tab { border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.08); font-weight: 700; font-size: 13px; }
   .tab.on { background: var(--cream); color: var(--cream-ink); }
@@ -220,6 +221,13 @@ const ZONES = /*__ZONES__*/[];                 // 구역들: {key, label, icon, 
 let ZI = 0, MAP = ZONES[0].map;
 const SPECIES = /*__SPECIES__*/[];
 const SOUND_FILES = /*__SOUNDS__*/{};
+const INAT = /*__INAT__*/{}; // 아이내추럴리스트 일산호수공원 관찰 기록 (날짜·지도 범위). 생물마다 sp.inat = [건수, 분류군 번호]
+function inatRow(sp) { // 도감·사진 화면: 진짜 공원에서 사람들이 남긴 관찰 기록 수
+  if (!sp.inat || !INAT.bbox) return "";
+  const [n, tid] = sp.inat, b = INAT.bbox, ym = INAT.date.slice(0, 7).replace("-", "년 ") + "월";
+  const url = `https://www.inaturalist.org/observations?taxon_id=${tid}&swlat=${b.swlat}&swlng=${b.swlng}&nelat=${b.nelat}&nelng=${b.nelng}&verifiable=true`;
+  return `<span>🔎 진짜 공원 기록</span><span>${n ? `아이내추럴리스트에 일산호수공원 관찰 기록 <b>${n}건</b> · <a class="inat" href="${url}" target="_blank" rel="noopener">사진 보기 ↗</a>` : "아직 공원 기록이 없어요. 현장에서 찾으면 첫 기록이 될 수도 있어요!"} <span class="dim" style="font-size:11px">(${ym} 기준)</span></span>`;
+}
 const LOCAL_PHOTOS = /*__PHOTOS__*/{};         // 생물 번호 → {src, credit} (선생님이 직접 찍은 사진, 있을 때만)          // 생물 번호 → 소리 파일(실제 녹음, 있을 때만)
 
 // ───────────────────────── 기본값 ─────────────────────────
@@ -339,7 +347,8 @@ const SHAPES = {
   maple: ["....a....", ".a..a..a.", "aa.aaa.aa", ".aaaaaaa.", "aaaabaaaa", ".aaabaaa.", "..aabaa..", "....c....", "....c...."],
   stinkbug: ["..kkk..", "k.aaa.k", ".abbba.", "aababaa", "aababaa", ".aabaa.", "k.aaa.k", "...a..."],
   cricket: ["k.k.......", ".kkaaaaaa.", "kaaaaaaaaa", ".aaaaaaaa.", "..k.k.kk..", ".k..k...k."],
-  stag: ["k.......k", ".k.....k.", "..k...k..", "..kkkkk..", "...aaa...", "..aaaaa..", "k.aaaaa.k", "..aaaaa..", "k..aaa..k"]
+  stag: ["k.......k", ".k.....k.", "..k...k..", "..kkkkk..", "...aaa...", "..aaaaa..", "k.aaaaa.k", "..aaaaa..", "k..aaa..k"],
+  stick: ["k...........", ".k.a...a....", "..aaaaaaaaaa", ".a...a...a..", "a...a...a..."]
 };
 const BASE_PAL = { k: "#111111" };
 function makeSprite(rows, pal, silhouette) {
@@ -459,6 +468,7 @@ const TREE_STYLE = {
   "단풍나무": { crown: "small", leaf: ["#a8c860", "#4a9a3a", "#d8302a"], bark: "#6a5a4a" },
   "배롱나무": { crown: "small", leaf: ["#8ac060", "#4a8a3a", "#d87a3a"], bark: "#b89a80", smooth: true, flower: { m: [7, 8, 9], col: ["#f06aa8", "#f8a8c8"], dens: 0.5 } },
   "아까시나무": { crown: "oval", leaf: ["#9ad070", "#6aa84a", "#d8c050"], bark: "#6a5a4a", flower: { m: [5], col: ["#ffffff", "#f0f0e0"], dens: 0.45 } },
+  "수양버들": { crown: "weep", leaf: ["#b8e070", "#7ab84a", "#d8c860"], bark: "#6a5a3a" },
   "계수나무": { crown: "oval", leaf: ["#a0d070", "#6aa84a", "#f0c040"], bark: "#6a5040" },
 };
 const isTreeSp = (sp) => !!TREE_STYLE[sp.name];
@@ -472,6 +482,7 @@ const CROWN = {
   oval: { blobs: [[20, 25, 10], [20, 15, 10], [20, 7, 7], [12, 22, 6], [28, 22, 6]], top: 33 },
   wide: { blobs: [[20, 18, 10], [8, 21, 8], [32, 21, 8], [13, 12, 8], [27, 12, 8], [3, 24, 4], [37, 24, 4]], top: 27 },
   small: { blobs: [[20, 26, 10], [12, 28, 7], [28, 28, 7], [20, 18, 8]], top: 34 },
+  weep: { blobs: [[20, 13, 10], [10, 16, 7], [30, 16, 7], [20, 6, 7]], top: 24 },
 };
 const SPTREE_CACHE = {};
 function spTreeImg(sp, month = save.month) {
@@ -520,6 +531,15 @@ function spTreeImg(sp, month = save.month) {
       px(x, y, col);
     }
     if (fl && !fl.full) for (let y = 0; y < top; y++) for (let x = 0; x < W; x++) if (inside(x, y) && inside(x, y + 1) && hash2(x * 3, y * 5, seed) < fl.dens * 0.35) { px(x, y, fl.col[0]); if (fl.col[1] && hash2(x, y, 2) < 0.5) px(x, y + 1, fl.col[1]); }
+  }
+  if (st.crown === "weep") { // 수양버들: 실처럼 늘어진 가지
+    const sc = bare ? (month === 3 ? "#c8d870" : "#a89a50") : leafCol, sd = shadeHex(sc, -0.25);
+    for (let x = 3; x < 38; x += 2) {
+      let y0 = 0; while (y0 < 30 && !inside(x, y0)) y0++; if (y0 >= 30) continue;
+      while (inside(x, y0 + 1)) y0++;
+      const len = 10 + Math.floor(hash2(x, 3, seed) * 14) - Math.floor(Math.abs(x - 20) * 0.15);
+      for (let k = 0; k < len; k++) { const yy = y0 + k, xx = x + (k > len * 0.6 && hash2(x, k, seed) < 0.3 ? 1 : 0); if (xx >= tx && xx < tx + tw && yy > top - 4) continue; px(xx, yy, k % 3 === 2 ? sd : sc); }
+    }
   }
   const fr = st.fruit && st.fruit.m.includes(month) ? st.fruit : null;
   if (fr) for (let i = 0; i < fr.n; i++) {
@@ -1063,7 +1083,7 @@ function update(dt) {
     const sp = c.sp;
     if (c.state === "gone") { if (now > c.respawnAt) { placeCreature(c, player); } continue; }
     if (c.state === "flee") {
-      c.t += dt; c.alpha = Math.max(0, 1 - c.t / 0.9);
+      c.t += dt; c.alpha = Math.max(0, 1 - c.t / (c.fly && FLY_ROLE[sp.shape] ? 1.5 : 0.9));
       if (c.fly) { c.x += c.vx * dt; c.y += c.vy * dt; }
       if (c.alpha <= 0) { c.state = "gone"; c.respawnAt = now + 18 + rand() * 10; }
       continue;
@@ -1195,10 +1215,32 @@ function drawParticles(vw, vh) {
 }
 function shadow(x, y, rx, ry, a = 0.22) { ctx.fillStyle = `rgba(20,40,20,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 
+// 놀라서 날아가는 새: 날개 편 그림 두 장(위·아래)을 번갈아 그려 파닥이게 한다
+const FLY_ROWS = [
+  [".....WW......", "......WW.....", "......WWW....", ".HH...WWW....", "BEHYYYYYYYTT.", "..LLLLLLL..TT"],
+  [".HH..........", "BEHYYYWWYYTT.", "..LLLWWWL..TT", "......WWW....", ".....WW......", "....WW......."],
+];
+const FLY_ROLE = { // H 머리, B 부리, E 눈, Y 등, L 배, W 날개, T 꼬리 ← 생물 색 글자
+  duck: "a b k c c d c", heron: "a b k c c c c", smallbird: "a b k a c h a", woodpecker: "a b k c c c c",
+  pigeon: "a b k c c d c", magpie: "a b k a w a a",
+};
+const FLYSPR = {};
+function flySpr(sp, f) {
+  const key = sp.id + "|" + f; if (FLYSPR[key]) return FLYSPR[key];
+  const r = FLY_ROLE[sp.shape].split(" "), col = (ch) => sp.pal[ch] || BASE_PAL[ch] || "#333";
+  const pal = { H: col(r[0]), B: col(r[1]), E: col(r[2]), Y: col(r[3]), L: col(r[4]), W: col(r[5]), T: col(r[6]) };
+  if (pal.W === pal.Y) pal.W = shadeHex(pal.W, -0.22);
+  return (FLYSPR[key] = makeSprite(FLY_ROWS[f], pal, false));
+}
 function creatureDraw(c) {
   if (c.isTree) return treeDraw(c);
   const sp = c.sp, img = SPR[sp.id], s = sp.scale;
   let x = c.x, y = c.y;
+  if (c.state === "flee" && c.fly && FLY_ROLE[sp.shape]) {
+    const fi = flySpr(sp, Math.floor(c.t * 9 + c.ph) % 2);
+    shadow(c.hx ?? x, (c.hy ?? y) + 1, 4 * s * Math.max(0, 1 - c.t), 1.4, 0.2 * (c.alpha ?? 1));
+    drawImg(fi, Math.round(x), Math.round(y - 6), s, c.flip, c.alpha ?? 1); return;
+  }
   const bob = (sp.shape === "duck" ? Math.sin(now * 2 + c.ph) * 0.6 : 0);
   if (c.airborne) {
     shadow(x, y + 2, 4, 1.5, 0.18);
@@ -1590,7 +1632,7 @@ function openPhoto(sp, stars, isNew, d, beh) {
         <h2 style="margin-top:8px">${sp.name}</h2>
         <div class="stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)} <span class="dim" style="font-size:13px">${stars === 3 ? "아주 잘 찍었어요" : stars === 2 ? "잘 찍었어요 · 조금 더 가까이" : "멀리서 찍었어요 · 조심조심 다가가 봐요"}</span></div>
         <p>${sp.desc}</p>
-        <div class="kv"><span>관찰 팁</span><span>${sp.tip}</span><span>사는 곳</span><span>${sp.where}</span><span>볼 수 있는 때</span><span>${sp.period}</span><span>활동 시간</span><span>${sp.time}</span></div>
+        <div class="kv"><span>관찰 팁</span><span>${sp.tip}</span><span>사는 곳</span><span>${sp.where}</span><span>볼 수 있는 때</span><span>${sp.period}</span><span>활동 시간</span><span>${sp.time}</span>${inatRow(sp)}</div>
         <div id="bquiz"></div>
         <div id="quiz"></div>
       </div>
@@ -1637,6 +1679,8 @@ function behNote(sp, beh, holder) { // 픽셀 그림으로는 행동을 구별�
 }
 // 닮은꼴 생물 비교
 const PAIRS = [
+  ["박새", "쇠박새", [["가슴 무늬", "검은 넥타이 줄이 있다", "넥타이 줄이 없다 (턱밑만 까맣다)"], ["크기", "조금 더 크다", "조금 더 작다"], ["등 색", "연두빛이 돈다", "옅은 갈색"]]],
+  ["붉은귀거북", "플로리다붉은배쿠터", [["얼굴 무늬", "귀 쪽에 빨간 무늬", "빨간 귀 무늬가 없고 노란 줄"], ["배딱지", "노란 바탕에 검은 무늬", "붉은빛이 돈다"], ["고향", "미국 (버려져서 퍼짐)", "미국 (버려져서 퍼짐)"]]],
   ["칠성무당벌레", "무당벌레", [["등 무늬", "빨간 등에 검은 점 7개", "무늬가 여러 가지 (점이 많거나, 검은 바탕에 빨간 점)"], ["크기", "조금 더 크다", "조금 더 작다"], ["먹이", "진딧물", "진딧물"]]],
   ["까치", "물까치", [["몸 색", "검은색과 흰색", "검은 머리에 하늘색 날개·꼬리"], ["크기", "더 크다", "더 작다"], ["다니는 모습", "둘씩 또는 혼자", "여러 마리가 무리 지어"]]],
   ["쇠백로", "중대백로", [["크기", "작다 (60cm쯤)", "크다 (90cm쯤)"], ["발가락", "노란색", "검은색"], ["부리", "검은색", "대체로 노란색 (번식기에는 검은색)"]]],
@@ -1701,7 +1745,7 @@ function showDexDetail(id) {
   if (!got) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · ${(ZONES.find((z) => z.label === s.zone) || {}).icon || ""} ${s.zone} 구역 · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
-    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).length ? `<span>관찰한 행동</span><span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).map((k) => (got.beh || []).includes(k) ? "✓ " + BEH[k][0] : "??? (아직)").join(" · ")}</span>` : ""}</div><div id="dquiz"></div></div></div>`;
+    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span>${inatRow(s)}${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).length ? `<span>관찰한 행동</span><span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).map((k) => (got.beh || []).includes(k) ? "✓ " + BEH[k][0] : "??? (아직)").join(" · ")}</span>` : ""}</div><div id="dquiz"></div></div></div>`;
     photoBlock(s, el.querySelector("#dph"));
     quizBlock(s, el.querySelector("#dquiz"));
     const pr = pairOf(s.name);

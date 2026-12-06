@@ -23,6 +23,17 @@ for z in m:
     zones.append(dict(z, map=mp))
 sp = json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))
 
+# 아이내추럴리스트 공원 관찰 기록 수 (tools/inat_counts.py 가 만든 것)
+inat = {}
+ic = root / "data" / "inat_counts.json"
+if ic.exists():
+    d = json.loads(ic.read_text(encoding="utf-8"))
+    inat = {"date": d["date"], "bbox": d["bbox"]}
+    for s in sp:
+        c = d["counts"].get(s["sci"])
+        if c:
+            s["inat"] = [c["n"], c["taxon"]]
+
 # 스프라이트 모양 폭 검사
 import re
 shapes = re.search(r"const SHAPES = \{(.*?)\n\};", tpl, re.S).group(1)
@@ -33,6 +44,7 @@ for name, body in re.findall(r"(\w+): \[(.*?)\]", shapes):
 
 html = tpl.replace("/*__ZONES__*/[]", json.dumps(zones, ensure_ascii=False))
 html = html.replace("/*__SPECIES__*/[]", json.dumps(sp, ensure_ascii=False))
+html = html.replace("/*__INAT__*/{}", json.dumps(inat))
 
 # 소리: sounds/<생물 번호>.mp3 파일이 있으면 함께 넣는다
 import shutil
