@@ -204,6 +204,8 @@
   .fpick button { border: 0; border-radius: 10px; background: rgba(255,255,255,.08); padding: 6px 4px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .fpick button img { width: 44px; height: 44px; object-fit: contain; }
   .fpick button.unk { background: rgba(255,211,77,.2); }
+  .fpick .fsec { grid-column: 1 / -1; font-weight: 800; font-size: 14px; margin: 8px 2px 0; }
+  .ftabs { margin: 8px 0; } .ftabs .tab { font-size: 13px; padding: 6px 10px; }
   .fphoto { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 12px; background: #000; display: block; }
   .fthumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   .fthumbs button { border: 0; padding: 0; background: rgba(255,255,255,.06); border-radius: 10px; overflow: hidden; font-size: 11px; font-weight: 700; text-align: center; }
@@ -3180,36 +3182,54 @@ fieldCam.addEventListener("change", async () => {
   flash(true); SFX.shutter();
   fieldPick(blob, pos);
 });
+// 무엇을 찍었는지: 종류 탭(새·식물·곤충·개구리·그 밖의 동물) + 종류마다 '모르는 ○○' 버튼 + 이름 찾기
+const FCATS = [["bird", "🐦", "새", ["새"]], ["plant", "🌿", "식물", ["식물"]], ["bug", "🐞", "곤충", ["곤충"]], ["frog", "🐸", "개구리·뱀·거북", ["양서·파충류"]], ["etc", "🐟", "그 밖의 동물", ["물고기", "거미", "포유류"]]];
+const FUNK = { bird: "이름 모를 새", plant: "이름 모를 식물", bug: "이름 모를 곤충", frog: "이름 모를 개구리·뱀·거북", etc: "이름 모를 동물", all: "이름 모를 생물" };
 function fieldPick(blob, pos) {
   const url = URL.createObjectURL(blob), act = new Set(SPECIES.filter((x) => activeIn(x, save.month)).map((x) => x.id));
+  const catOf = (x) => (FCATS.find((c) => c[3].includes(x.cat)) || FCATS[4])[0];
   const list = SPECIES.slice().sort((a, b) => (act.has(b.id) - act.has(a.id)) || a.name.localeCompare(b.name, "ko"));
-  const btn = (x) => `<button data-sp="${x.id}">${x.stk ? `<img src="stickers/${x.id}.webp" alt="" loading="lazy">` : ""}${esc(x.name)}</button>`;
+  const btn = (x) => `<button data-sp="${x.id}" data-cat="${catOf(x)}">${x.stk ? `<img src="stickers/${x.id}.webp" alt="" loading="lazy">` : ""}${esc(x.name)}</button>`;
+  const unk = (k, ic) => `<button class="unk" data-sp="0" data-unk="${k}" data-cat="${k}"><span style="font-size:26px">❓${ic}</span>${FUNK[k].replace("이름 모를 ", "모르는 ")}</button>`;
+  const sec = (c) => `<div class="fsec" data-cat="${c[0]}">${c[1]} ${c[2]} <span class="dim">${list.filter((x) => catOf(x) === c[0]).length}</span></div>${unk(c[0], c[1])}${list.filter((x) => catOf(x) === c[0]).map(btn).join("")}`;
   openModal(`<h2>📸 무엇을 찍었나요?</h2>
-    <img class="fphoto" src="${url}" alt="찍은 사진">
+    <img class="fphoto" style="max-height:26vh" src="${url}" alt="찍은 사진">
     <p class="dim" style="margin-top:6px">${pos ? `📍 찍은 자리에 핀을 꽂아요 (오차 약 ${Math.round(pos.acc)}m)` : "📍 위치를 아직 못 찾아서 핀 없이 저장해요"}</p>
-    <input id="fpSearch" placeholder="이름으로 찾기 (예: 왜가리)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;margin-top:6px;font-size:15px">
-    <div class="fpick"><button class="unk" data-sp="0"><span style="font-size:30px">❓</span>모르겠어요</button>${list.map(btn).join("")}</div>
+    <div class="tabs ftabs"><button class="tab on" data-tab="all">전체</button>${FCATS.map((c) => `<button class="tab" data-tab="${c[0]}">${c[1]} ${c[2]}</button>`).join("")}</div>
+    <input id="fpSearch" placeholder="이름으로 찾기 (예: 왜가리)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;font-size:15px">
+    <p class="dim" style="font-size:12px;margin-top:6px">이 계절에 볼 수 있는 생물이 앞쪽에 있어요. 이름을 모르면 ❓ 버튼을 눌러요.</p>
+    <div class="fpick">${unk("all", "")}${FCATS.map(sec).join("")}</div>
     <div class="btnrow"><button class="btn" id="fpCancel">저장 안 하기</button></div>`);
-  const grid = box.querySelector(".fpick");
-  box.querySelector("#fpSearch").oninput = (e) => { const q = e.target.value.trim(); grid.querySelectorAll("[data-sp]").forEach((b) => { b.style.display = !q || b.dataset.sp === "0" || b.textContent.includes(q) ? "" : "none"; }); };
+  const grid = box.querySelector(".fpick"), search = box.querySelector("#fpSearch");
+  let tab = "all";
+  const apply = () => {
+    const q = search.value.trim();
+    grid.querySelectorAll("[data-cat]").forEach((b) => {
+      const inTab = tab === "all" || b.dataset.cat === tab, isSec = b.classList.contains("fsec"), isUnk = !!b.dataset.unk;
+      b.style.display = inTab && (!q || isUnk || (!isSec && b.textContent.includes(q))) && !(q && isSec) ? "" : "none";
+    });
+    grid.querySelector('[data-unk="all"]').style.display = tab === "all" ? "" : "none";
+  };
+  box.querySelectorAll("[data-tab]").forEach((t) => t.onclick = () => { tab = t.dataset.tab; box.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === t)); grid.scrollTop = 0; apply(); });
+  search.oninput = apply;
   box.querySelector("#fpCancel").onclick = () => { URL.revokeObjectURL(url); closeModal(); };
   grid.onclick = async (e) => {
     const b = e.target.closest("[data-sp]"); if (!b) return;
-    const sp = +b.dataset.sp || null;
-    const rec = { test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
+    const sp = +b.dataset.sp || null, unkCat = sp ? null : (b.dataset.unk || "all");
+    const rec = { unk: unkCat, test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
     try { await fdbDo("readwrite", (st) => st.put(rec)); }
     catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
     URL.revokeObjectURL(url);
     const fresh = sp && !field.real.has(sp);
     field.pins.push(rec); if (sp) field.real.add(sp);
     closeModal(); SFX.register();
-    const nm = sp ? SPECIES.find((x) => x.id === sp).name : "이름 모를 생물";
+    const nm = sp ? SPECIES.find((x) => x.id === sp).name : FUNK[unkCat] || "이름 모를 생물";
     toast(`📍 ${nm} 사진을 ${rec.lat !== null ? "핀으로 꽂았어요" : "저장했어요"}${fresh ? " · 도감에 '실제로 만났어요'!" : ""}`);
     if (fresh) buddySay(`진짜 ${nm}${josa(nm, "을", "를")} 만났구나! 게임에서 본 모습이랑 비교해 봐!`);
   };
 }
 function fieldWhen(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
-function fieldName(rec) { const s = rec.sp && SPECIES.find((x) => x.id === rec.sp); return (s ? s.name : "이름 모를 생물") + (rec.test ? " (시험)" : ""); }
+function fieldName(rec) { const s = rec.sp && SPECIES.find((x) => x.id === rec.sp); return (s ? s.name : FUNK[rec.unk] || "이름 모를 생물") + (rec.test ? " (시험)" : ""); }
 function openFieldPhoto(id, back) {
   const rec = field.pins.find((r) => r.id === id); if (!rec) return;
   const zi = rec.zone ? zoneIndex(rec.zone) : -1;

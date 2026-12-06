@@ -67,9 +67,11 @@ try:
         print("test chip:", pg.inner_text("#chips").splitlines()[0]); assert "시험" in pg.inner_text("#chips")
         with pg.expect_file_chooser() as fc: pg.click("#shootBtn")
         fc.value.set_files(JPG); pg.wait_for_timeout(1000)
-        pg.click(".fpick [data-sp='0']"); pg.wait_for_timeout(600)
-        r = pg.evaluate("()=>{const p=window.__game.field.pins[0];return [p.test,p.zone,p.lat!==null]}")
-        print("test pin:", r); assert r[0] is True and r[2]
+        pg.click("[data-tab='bird']"); pg.wait_for_timeout(300); pg.screenshot(path=f"{OUT}/f_pick_bird.png")
+        vis = pg.evaluate("()=>[...document.querySelectorAll('.fpick [data-sp]')].filter(b=>b.offsetParent).length"); print("bird tab buttons:", vis); assert 30 < vis < 45
+        pg.click("[data-unk='bird']"); pg.wait_for_timeout(600)
+        r = pg.evaluate("()=>{const p=window.__game.field.pins[0];return [p.test,p.zone,p.lat!==null,p.unk,fieldName(p)]}")
+        print("test pin:", r); assert r[0] is True and r[2] and r[3] == "bird"
         pg.screenshot(path=f"{OUT}/f_test.png")
         b.close()
 finally:
