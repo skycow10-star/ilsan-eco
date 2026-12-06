@@ -5,5 +5,6 @@
  {"key": "forest", "label": "숲", "icon": "🌲", "map": "zone_forest.json"},
  {"key": "seongsa", "label": "성사체육공원", "icon": "🌳", "map": "zone_seongsa.json", "park": "성사체육공원", "homes": ["숲"], "far": true},
  {"key": "masang", "label": "마상근린공원", "icon": "🐞", "map": "zone_masang.json", "park": "마상근린공원", "homes": ["숲", "꽃밭"], "far": true},
+ {"key": "seongsacheon", "label": "성사천", "icon": "🏞️", "map": "zone_seongsacheon.json", "homes": ["습지", "숲"], "far": true},
  {"key": "seongsago", "label": "성사고등학교", "icon": "🏫", "map": "zone_seongsago.json", "homes": ["광장", "꽃밭"], "far": true, "tut": true}
 ]

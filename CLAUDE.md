@@ -166,3 +166,5 @@ python3 tests/t_send.py         # 현장 사진 → 선생님 시트(가짜 시�
 - 이전 작업자(Claude, 다른 계정)는 OSM·위키미디어에 직접 접속할 수 없어서 사진을 GitHub Actions로 받았습니다. 새 환경에서 인터넷이 되면 `python3 tools/fetch_photos.py`를 직접 돌려도 됩니다.
 - 이전 계정의 claude.ai 아티팩트(게임 사본, 생물 표)는 그 계정에만 있습니다. 공식 배포본은 GitHub Pages 하나로 보세요.
 - GitHub Pages 설정은 선생님이 저장소 Settings에서 직접 켰습니다(main, 루트).
+
+- **🏞️ 성사천**(2026-12-07 선생님 요청, 원당역 남동쪽 하천 둘레길 — 고양누리길 4코스 행주누리길이 지나는 하천): `python -X utf8 tools/make_stream.py real/seongsacheon.osm data/zone_seongsacheon.json`. OSM 물길 선(way 405794198) 위쪽 약 1.1km의 실제 위치를 따르고, 물 폭·갈대·양쪽 둑길·건너는 다리 일부는 게임용. `homes: ["습지","숲"]`, far. **학교 운동장 흰 선**: `make_school.py`가 `MAP.chalk`(트랙·가운데 선·센터서클·골대, field 마스크)를 넣고 게임 `drawChalk`가 그림. **큰 건물(60칸 넘음)**은 회청색 옥상+흰 난간+태양광 판·계단실+2층 창문 벽(학교가 공터처럼 보인다는 선생님 말씀). 지붕 색에 초록은 안 씀(풀밭과 헷갈림).

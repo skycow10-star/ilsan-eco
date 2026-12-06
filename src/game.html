@@ -1127,6 +1127,34 @@ function noiseTile(pal, v) { // 땅 바탕 무늬 한 칸(색 조합마다 6가�
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const h = hash2(x + v * 37, y + v * 53, 1); if (h < 0.12) { g.fillStyle = pal[1]; g.fillRect(x, y, 1, 1); } else if (h > 0.9) { g.fillStyle = pal[2]; g.fillRect(x, y, 1, 1); } }
   return (NOISE_CACHE[key] = c);
 }
+// 학교 운동장: 고운 흙 바닥 + 흰 선(트랙·가운데 선·센터서클) + 골대. 선 자리는 tools/make_school.py가 MAP.chalk에 넣어 둔다(칸 좌표).
+function drawChalk(g) {
+  const C = MAP.chalk, F = C.field || [];
+  const inF = (x, y) => F[y] && F[y][x] === "1";
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+    if (!inF(tx, ty)) continue;
+    g.fillStyle = "rgba(176,96,48,.16)"; g.fillRect(tx * T, ty * T, T, T); // 운동장 흙은 길보다 조금 붉게
+    for (let i = 0; i < 2; i++) if (hash2(tx, ty, 300 + i) < 0.5) { g.fillStyle = "rgba(120,80,40,.25)"; g.fillRect(tx * T + Math.floor(hash2(tx, ty, 310 + i) * 15), ty * T + Math.floor(hash2(tx, ty, 320 + i) * 15), 1, 1); } // 발자국·돌멩이
+  }
+  g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 1.6;
+  g.beginPath();
+  for (const [x1, y1, x2, y2] of C.lines || []) { g.moveTo(x1 * T, y1 * T); g.lineTo(x2 * T, y2 * T); }
+  for (const [cx, cy, r] of C.circles || []) { g.moveTo(cx * T + r * T, cy * T); g.arc(cx * T, cy * T, r * T, 0, Math.PI * 2); }
+  g.stroke();
+  for (const [gx, gy, a] of C.goals || []) { // 골대: 앞에 골 에어리어 네모, 뒤에 그물
+    g.save(); g.translate(gx * T, gy * T); g.rotate(a);
+    g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 1.4; g.strokeRect(-2 * T, -1.6 * T, 2 * T, 3.2 * T);
+    g.fillStyle = "rgba(230,236,240,.55)"; g.fillRect(0, -14, 7, 28);
+    g.strokeStyle = "rgba(150,160,170,.8)"; g.lineWidth = 0.6;
+    for (let i = -14; i <= 14; i += 3.5) { g.beginPath(); g.moveTo(0, i); g.lineTo(7, i); g.stroke(); }
+    for (let i = 0; i <= 7; i += 3.5) { g.beginPath(); g.moveTo(i, -14); g.lineTo(i, 14); g.stroke(); }
+    g.fillStyle = "rgba(20,40,20,.25)"; g.fillRect(1, -14, 2, 30);
+    g.fillStyle = "#ffffff"; g.fillRect(-1.5, -15, 3, 30); g.fillRect(-1.5, -15, 9, 2.5); g.fillRect(-1.5, 12.5, 9, 2.5);
+    g.restore();
+  }
+  g.restore();
+}
 function drawGround(season = "여름") {
   ground.width = MW * T; ground.height = MH * T;
   const g = ground.getContext("2d");
@@ -1282,24 +1310,47 @@ function drawGround(season = "여름") {
     while (st.length) { const [x, y] = st.pop(); n++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (isB(xx, yy) && comp[yy * MW + xx] < 0) { comp[yy * MW + xx] = id; st.push([xx, yy]); } } }
     compN.push(n);
   }
-  const ROOFS = [["#5f9a6e", "#3d6e4b"], ["#8d979f", "#5f6970"], ["#6d8fb0", "#486985"]]; // 초록 칠한 옥상·회색 콘크리트·파란 지붕
+  if (MAP.chalk) drawChalk(g);
+  // 지붕 색: 풀밭과 헷갈리지 않게 초록은 쓰지 않음. 아주 큰 건물(60칸 넘음, 학교 등)은 밝은 콘크리트 옥상 + 2층 창문 벽
+  const ROOFS = [["#b07a5e", "#7e4e3a"], ["#8d979f", "#5f6970"], ["#6d8fb0", "#486985"]]; // 벽돌색·회색 콘크리트·파란 지붕
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const id = isB(tx, ty) ? comp[ty * MW + tx] : -1;
     if (id < 0 || compN[id] <= 16) continue;
-    const [rf, rd] = ROOFS[id % ROOFS.length], X = tx * T, Y = ty * T;
+    const big = compN[id] > 60;
+    const [rf, rd] = big ? ["#7d8b92", "#eae6dc"] : ROOFS[id % ROOFS.length], X = tx * T, Y = ty * T;
     g.fillStyle = rf; g.fillRect(X, Y, T, T);
-    g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X, Y + 7, T, 1); g.fillRect(X + 7, Y, 1, T); // 옥상 바닥 줄눈
-    if (hash2(tx, ty, 61) < 0.08) { g.fillStyle = "#d9ddd8"; g.fillRect(X + 4, Y + 4, 6, 5); g.fillStyle = "#9aa19c"; g.fillRect(X + 4, Y + 8, 6, 1); } // 옥상 환기구
+    g.fillStyle = big ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.08)"; g.fillRect(X, Y + 7, T, 1); g.fillRect(X + 7, Y, 1, T); // 옥상 바닥 줄눈
+    const inner = isB(tx, ty - 1) && isB(tx, ty + 1) && isB(tx - 1, ty) && isB(tx + 1, ty);
+    const hr = hash2(tx, ty, 61);
+    if (big && inner && hr < 0.07) { // 태양광 판
+      g.fillStyle = "#2c3e66"; g.fillRect(X + 2, Y + 3, 12, 8); g.fillStyle = "#4f6aa0"; for (let i = 0; i < 3; i++) g.fillRect(X + 3 + i * 4, Y + 4, 3, 6);
+      g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(X + 2, Y + 11, 12, 2);
+    } else if (big && inner && hr < 0.11) { // 계단실(옥상 위로 솟은 작은 방)
+      g.fillStyle = "#e4e0d6"; g.fillRect(X + 2, Y + 1, 12, 7); g.fillStyle = "#c9c3b6"; g.fillRect(X + 2, Y + 8, 12, 5); g.fillStyle = "#6b4a32"; g.fillRect(X + 6, Y + 9, 4, 4);
+      g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(X + 2, Y + 13, 13, 2);
+    } else if (hr < (big ? 0.15 : 0.08)) { g.fillStyle = "#d9ddd8"; g.fillRect(X + 4, Y + 4, 6, 5); g.fillStyle = "#9aa19c"; g.fillRect(X + 4, Y + 8, 6, 1); } // 실외기·환기구
     g.fillStyle = rd;
-    if (!isB(tx, ty - 1)) g.fillRect(X, Y, T, 2);
-    if (!isB(tx - 1, ty)) g.fillRect(X, Y, 2, T);
-    if (!isB(tx + 1, ty)) g.fillRect(X + T - 2, Y, 2, T);
-    if (!isB(tx, ty + 1)) { // 앞쪽 벽: 흰 벽에 창문 줄
-      g.fillStyle = "#f4efe3"; g.fillRect(X, Y + T - 8, T, 8);
-      g.fillStyle = "#cfc6b2"; g.fillRect(X, Y + T - 8, T, 1); g.fillRect(X, Y + T - 1, T, 1);
-      g.fillStyle = "#7fb2d9"; g.fillRect(X + 2, Y + T - 6, 5, 3); g.fillRect(X + 9, Y + T - 6, 5, 3);
-      if (hash2(tx, ty, 62) < 0.12) { g.fillStyle = "#6b4a32"; g.fillRect(X + 5, Y + T - 7, 6, 6); }
-      g.fillStyle = "rgba(20,40,20,.22)"; g.fillRect(X, Y + T, T, 3); // 그림자
+    const pw = big ? 3 : 2; // 옥상 난간(큰 건물은 흰 테두리라 멀리서도 건물로 보임)
+    if (!isB(tx, ty - 1)) g.fillRect(X, Y, T, pw);
+    if (!isB(tx - 1, ty)) g.fillRect(X, Y, pw, T);
+    if (!isB(tx + 1, ty)) g.fillRect(X + T - pw, Y, pw, T);
+    if (big) { // 난간 안쪽 그림자
+      g.fillStyle = "rgba(0,0,0,.18)";
+      if (!isB(tx, ty - 1)) g.fillRect(X, Y + pw, T, 2);
+      if (!isB(tx - 1, ty)) g.fillRect(X + pw, Y, 2, T);
+    }
+    if (!isB(tx, ty + 1)) { // 앞쪽 벽: 흰 벽에 창문 줄(큰 건물은 2층)
+      const wh = big ? 12 : 8;
+      g.fillStyle = big ? "#f2ede2" : "#f4efe3"; g.fillRect(X, Y + T - wh, T, wh);
+      g.fillStyle = "#b9b09c"; g.fillRect(X, Y + T - wh, T, 1); g.fillRect(X, Y + T - 1, T, 1);
+      g.fillStyle = "#7fb2d9";
+      if (big) {
+        g.fillRect(X + 2, Y + T - 10, 5, 3); g.fillRect(X + 9, Y + T - 10, 5, 3);
+        g.fillRect(X + 2, Y + T - 5, 5, 3); g.fillRect(X + 9, Y + T - 5, 5, 3);
+        g.fillStyle = "#d9d2c2"; g.fillRect(X, Y + T - 6, T, 1); // 층 사이 줄
+      } else { g.fillRect(X + 2, Y + T - 6, 5, 3); g.fillRect(X + 9, Y + T - 6, 5, 3); }
+      if (hash2(tx, ty, 62) < (big ? 0.18 : 0.12)) { g.fillStyle = "#6b4a32"; g.fillRect(X + 5, Y + T - 7, 6, 6); g.fillStyle = "#9ccbe8"; g.fillRect(X + 6, Y + T - 6, 4, 2); } // 출입문
+      g.fillStyle = "rgba(20,40,20,.25)"; g.fillRect(X, Y + T, T, 3); // 그림자
     }
     if (season === "겨울") { g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(X + 1, Y + 1, T - 2, 3); }
   }

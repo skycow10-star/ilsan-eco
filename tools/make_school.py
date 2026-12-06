@@ -58,10 +58,28 @@ for w in root.findall("way"):
         if len(pts) > 2:
             ImageDraw.Draw(dirt).polygon(pts, fill=1)
 D = dirt.load()
+FIELD = set()
 for y in range(H):
     for x in range(W):
-        if inside(x, y) and D[x, y] and R[y][x] in "kg":
-            R[y][x] = "p"
+        if inside(x, y) and D[x, y] and R[y][x] in "kgp":
+            R[y][x] = "p"; FIELD.add((x, y))
+
+# 건물 조각 정리: 비스듬한 건물 가장자리에 떨어져 나온 아주 작은 건물 칸(5칸 이하)은 화단으로
+seenB = set()
+for y in range(H):
+    for x in range(W):
+        if R[y][x] != "B" or (x, y) in seenB:
+            continue
+        comp = [(x, y)]; seenB.add((x, y)); i = 0
+        while i < len(comp):
+            cx0, cy0 = comp[i]; i += 1
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (cx0 + dx, cy0 + dy)
+                if 0 <= n[0] < W and 0 <= n[1] < H and n not in seenB and R[n[1]][n[0]] == "B":
+                    seenB.add(n); comp.append(n)
+        if len(comp) <= 5:
+            for bx, by in comp:
+                R[by][bx] = "g"
 
 # 시작 = 학교 가장자리에서 가장 가까운 길(p) 또는 마당(k), 없으면 가운데 풀밭
 WALK = set("gpkbl")
@@ -83,6 +101,63 @@ for y in range(H):
             R[y][x] = "t" if inside(x, y) else "X"; cut += 1
 
 m["rows"] = ["".join(r) for r in R]
+
+
+# 운동장 흰 선(트랙·가운데 선·센터서클·골대): 칸 가운데 점에서 운동장 가장자리까지 거리를 재고
+# 같은 거리(L칸)를 잇는 등고선(마칭 스퀘어)으로 부드러운 선을 만든다. 게임은 MAP.chalk를 땅 위에 그린다.
+def march(val, ok):
+    """val[y][x]=0 인 곳을 잇는 선분들(칸 좌표). ok(x,y)가 거짓인 칸이 낀 네모는 건너뜀."""
+    segs = []
+    for y in range(H - 1):
+        for x in range(W - 1):
+            if not (ok(x, y) and ok(x + 1, y) and ok(x, y + 1) and ok(x + 1, y + 1)):
+                continue
+            v = [val[y][x], val[y][x + 1], val[y + 1][x + 1], val[y + 1][x]]
+            P = [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)]
+            pts = []
+            for i in range(4):
+                a, b = v[i], v[(i + 1) % 4]
+                if (a < 0) != (b < 0):
+                    t = a / (a - b)
+                    pts.append((P[i][0] + (P[(i + 1) % 4][0] - P[i][0]) * t + 0.5, P[i][1] + (P[(i + 1) % 4][1] - P[i][1]) * t + 0.5))
+            if len(pts) == 2:
+                segs.append([round(c, 2) for c in pts[0] + pts[1]])
+            elif len(pts) == 4:
+                segs.append([round(c, 2) for c in pts[0] + pts[1]]); segs.append([round(c, 2) for c in pts[2] + pts[3]])
+    return segs
+
+
+field = {(x, y) for (x, y) in FIELD if R[y][x] == "p"}
+chalk = None
+if len(field) > 60:
+    edge = [(x, y) for y in range(H) for x in range(W) if (x, y) not in field and any((x + dx, y + dy) in field for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+    dist = [[-1.0] * W for _ in range(H)]
+    for (x, y) in field:
+        dist[y][x] = min(((x - ex) ** 2 + (y - ey) ** 2) ** 0.5 for ex, ey in edge) - 0.5
+    L = 1.6
+    track = march([[d - L for d in row] for row in dist], lambda x, y: True)
+    n = len(field)
+    cx = sum(x for x, _ in field) / n; cy = sum(y for _, y in field) / n
+    sxx = sum((x - cx) ** 2 for x, _ in field) / n; syy = sum((y - cy) ** 2 for _, y in field) / n; sxy = sum((x - cx) * (y - cy) for x, y in field) / n
+    import math
+    ang = 0.5 * math.atan2(2 * sxy, sxx - syy)  # 운동장 긴 방향
+    ax, ay = math.cos(ang), math.sin(ang)
+    inner = lambda x, y: dist[y][x] >= L - 0.2
+    mid = march([[(x - cx) * ax + (y - cy) * ay for x in range(W)] for y in range(H)], inner)
+
+    def dist_at(px, py):
+        x, y = int(px), int(py)
+        return dist[y][x] if 0 <= x < W and 0 <= y < H else -1
+
+    goals = []
+    for sgn in (1, -1):
+        t = 0.0
+        while dist_at(cx + 0.5 + sgn * (t + 0.5) * ax, cy + 0.5 + sgn * (t + 0.5) * ay) >= L + 0.3:
+            t += 0.5
+        goals.append([round(cx + 0.5 + sgn * t * ax, 2), round(cy + 0.5 + sgn * t * ay, 2), round(ang + (math.pi if sgn < 0 else 0), 3)])
+    chalk = {"lines": track + mid, "circles": [[round(cx + 0.5, 2), round(cy + 0.5, 2), 2.2]], "goals": goals,
+             "field": ["".join("1" if (x, y) in field else "0" for x in range(W)) for y in range(H)]}
+    m["chalk"] = chalk
 m["name"] = NAME
 m["source"] = "OpenStreetMap 기여자(ODbL)"
 m["start"] = {"x": sx, "y": sy}
