@@ -1721,6 +1721,7 @@ function resize() {
 addEventListener("resize", resize); resize();
 
 function drawImg(img, x, y, scale, flip, alpha) {
+  if (!img) return; // 첫 장면: 계절 그림이 아직 준비 전
   const w = img.width * scale, h = img.height * scale;
   if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
   if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, y - h, w, h); ctx.restore(); }
@@ -2928,7 +2929,7 @@ const CLASS = (() => {
     const q = new URLSearchParams(location.search), c = q.get("c");
     if (!c) return null;
     const m = Math.min(12, Math.max(1, +q.get("m") || 5)), t = TODS.includes(q.get("t")) ? q.get("t") : "낮";
-    return { code: c.slice(0, 12), m, t, min: Math.min(90, Math.max(3, +q.get("min") || 15)), label: (q.get("n") || "").slice(0, 20), z: ZONES.some((zz) => zz.key === q.get("z")) ? q.get("z") : null };
+    return { code: c.slice(0, 12), m, t, min: Math.min(90, Math.max(3, +q.get("min") || 15)), label: (q.get("n") || "").slice(0, 20), s: /^[A-Za-z0-9_-]{20,120}$/.test(q.get("s") || "") ? q.get("s") : null, z: ZONES.some((zz) => zz.key === q.get("z")) ? q.get("z") : null };
   } catch (e) { return null; }
 })();
 function session() { return CLASS && save.sessions ? save.sessions[CLASS.code] : null; }
@@ -2997,6 +2998,14 @@ function openClassResult(justEnded) {
     <div class="btnrow"><button class="btn primary" data-close>${justEnded ? "자유롭게 더 둘러보기" : "닫기"}</button></div>`);
   paintIcons(); makeQR(resultURL(), box.querySelector("#resQR"));
 }
+// 생태 수업 반 링크(?반=ID) · 웹 앱 주소(/macros/s/ID/exec) · ID 그대로 → ID
+function sheetIdOf(t) {
+  if (!t) return null;
+  let m = t.match(/\/macros\/s\/([A-Za-z0-9_-]{20,120})/); if (m) return m[1];
+  try { const v = new URL(t).searchParams.get("반"); if (v && /^[A-Za-z0-9_-]{20,120}$/.test(v)) return v; } catch (e) {}
+  m = t.match(/[?&](?:%EB%B0%98|반)=([A-Za-z0-9_-]{20,120})/); if (m) return m[1];
+  return /^[A-Za-z0-9_-]{20,120}$/.test(t) ? t : null;
+}
 function openTeacher() {
   const order = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
   openModal(`
@@ -3008,15 +3017,20 @@ function openTeacher() {
     <label class="field">시작 구역<select id="tZone">${ZONES.map((z) => `<option value="${z.key}" ${z.key === ZONES[ZI].key ? "selected" : ""}>${z.icon} ${z.label} 구역</option>`).join("")}</select></label>
     <label class="field">시간대<select id="tTod">${TODS.map((t) => `<option ${t === save.tod ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     <label class="field">제한 시간 (튜토리얼이 끝난 뒤부터)<select id="tMin">${[10, 15, 20, 25, 30, 40].map((v) => `<option value="${v}" ${v === 15 ? "selected" : ""}>${v}분</option>`).join("")}</select></label>
+    <label class="field">📍 현장 사진 받을 구글 시트 (선택)<input id="tSheet" placeholder="생태 수업 '우리 반 링크'나 웹 앱 주소를 붙여 넣기"></label>
+    <p class="dim" style="font-size:12px;margin-top:-4px">넣으면 학생이 현장 모드로 찍은 사진이 선생님 시트의 '일산 현장 기록' 탭과 드라이브 '일산호수공원 현장 사진' 폴더로 들어와요. 비워 두면 사진은 학생 휴대폰에만 남아요.</p>
     <div class="btnrow"><button class="btn primary" id="tMake">링크 만들기</button></div>
     <div id="tOut"></div>
     <div class="btnrow"><button class="btn" data-close>닫기</button></div>`);
-  box.querySelector("#tLabel").addEventListener("keydown", (e) => e.stopPropagation());
+  box.querySelectorAll("#tLabel, #tSheet").forEach((el) => el.addEventListener("keydown", (e) => e.stopPropagation()));
   box.querySelector("#tMake").onclick = () => {
     const code = Date.now().toString(36).slice(-5) + Math.floor(rand() * 1296).toString(36);
     const base = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : STUDENT_URL;
     const q = new URLSearchParams({ c: code, m: box.querySelector("#tMonth").value, t: box.querySelector("#tTod").value, min: box.querySelector("#tMin").value, z: box.querySelector("#tZone").value });
     const label = box.querySelector("#tLabel").value.trim(); if (label) q.set("n", label);
+    const sRaw = box.querySelector("#tSheet").value.trim(), sId = sheetIdOf(sRaw);
+    if (sRaw && !sId) { toast("시트 주소를 알아보지 못했어요 · 생태 수업 '우리 반 링크'를 그대로 붙여 넣어 주세요", true); return; }
+    if (sId) q.set("s", sId);
     const url = base + "?" + q.toString();
     const out = box.querySelector("#tOut");
     out.innerHTML = `<div class="linkbox"></div><div class="btnrow" style="justify-content:flex-start"><button class="btn primary" id="tCopy">링크 복사</button></div><div id="qr"><span style="color:#333;font-size:12px">QR 코드 만드는 중…</span></div><p class="dim">휴대폰 카메라로 QR을 찍으면 바로 열려요. 칠판 화면에 띄워 두세요.</p>`;
@@ -3163,6 +3177,7 @@ function fieldStop() {
 }
 document.getElementById("fieldBtn").addEventListener("click", () => {
   if (field.on) { fieldStop(); return; }
+  if (CLASS && CLASS.s && !sendCfg()) { fieldSheetAsk(); return; }
   if (lsGet(FIELD_OK_KEY)) { fieldStart(); return; }
   openModal(`<h2>📍 현장 모드</h2>
     <p>공원에서 실제로 걸으며 생물을 찾는 모드예요.</p>
@@ -3176,6 +3191,62 @@ document.getElementById("fieldBtn").addEventListener("click", () => {
     <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">알겠어요, 켜기</button></div>`);
   box.querySelector("#fieldYes").onclick = () => { lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart(); };
 });
+// ───────── 선생님 시트로 보내기 (선생님이 시트 주소를 넣은 수업 링크로 들어왔을 때만) ─────────
+// 보내는 것: 사진, 생물 이름, 찍은 시각, 약 10m로 흐린 위치, 번호·모둠(이름 대신). 인터넷이 없으면 휴대폰에 두었다가 다시 보냄
+const SEND_KEY = () => "ilsan-eco:send:" + (CLASS ? CLASS.code : "");
+function sendCfg() { try { return JSON.parse(lsGet(SEND_KEY()) || "null"); } catch (e) { return null; } }
+function sendOn() { const c = CLASS && CLASS.s && sendCfg(); return !!(c && c.on && c.tag); }
+function fieldSheetAsk() {
+  const c = sendCfg() || { on: true, tag: "" };
+  openModal(`<h2>📍 현장 모드</h2>
+    <p>공원에서 실제로 걸으며 생물을 찾는 모드예요.</p>
+    <ul style="margin:8px 0 8px 18px;line-height:1.7">
+      <li>휴대폰 <b>위치</b>로 지도 속 탐험가가 따라 움직여요.</li>
+      <li>촬영 버튼을 누르면 <b>진짜 카메라</b>가 열리고, 찍은 자리에 <b>핀</b>이 꽂혀요.</li>
+      <li>이 수업은 찍은 사진을 <b>선생님 구글 시트</b>로 보내요. 보내는 것: 사진 · 생물 이름 · 찍은 시각 · 대강의 위치(약 10m) · 아래 번호나 모둠. 지나온 길은 보내지 않아요.</li>
+      <li>🙅 친구 얼굴은 찍지 말고, 생물만 찍어요. 길 밖이나 물가로 들어가지 않아요.</li>
+    </ul>
+    <label class="field">선생님께 보일 번호나 모둠 (이름은 쓰지 않아요)<input id="sendTag" maxlength="12" placeholder="예: 15번, 3모둠" value="${esc(c.tag)}"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="sendOff" ${c.on ? "" : "checked"}> 보내지 않고 내 휴대폰에만 둘래요</label>
+    <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">알겠어요, 켜기</button></div>`);
+  const inp = box.querySelector("#sendTag"); inp.addEventListener("keydown", (e) => e.stopPropagation());
+  box.querySelector("#fieldYes").onclick = () => {
+    const off = box.querySelector("#sendOff").checked, tag = inp.value.trim().slice(0, 12);
+    if (!off && !tag) { toast("번호나 모둠을 적어 주세요", true); inp.focus(); return; }
+    lsSet(SEND_KEY(), JSON.stringify({ on: !off, tag })); lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart();
+  };
+}
+function blobToDataUrl(b) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); }); }
+const fieldQ = { busy: false, left: 0 };
+async function fieldFlush() {
+  if (fieldQ.busy || navigator.onLine === false) return;
+  fieldQ.busy = true;
+  try {
+    const all = (await fdbDo("readonly", (st) => st.getAll())) || [];
+    const todo = all.filter((r) => r.send && !r.sent).sort((a, b) => a.t - b.t);
+    fieldQ.left = todo.length;
+    for (const r of todo) {
+      const sName = r.sp ? (SPECIES.find((x) => x.id === r.sp) || {}).name : FUNK[r.unk];
+      const sp = SPECIES.find((x) => x.id === r.sp), cat = sp ? (FCATS.find((c) => c[3].includes(sp.cat)) || FCATS[4])[2] : r.unk && r.unk !== "all" ? (FCATS.find((c) => c[0] === r.unk) || [])[2] : "";
+      const zi = r.zone ? zoneIndex(r.zone) : -1, rd = (v) => (v === null || v === undefined ? null : Math.round(v * 1e4) / 1e4);
+      const body = { app: "ilsan", rid: r.id, label: r.label || "", who: r.tag, sp: sName || "이름 모를 생물", cat: cat || "", zone: zi >= 0 ? ZONES[zi].label : "", lat: rd(r.lat), lon: rd(r.lon), acc: r.acc === null ? null : Math.max(10, Math.round(r.acc)), t: r.t, test: !!r.test, photo: await blobToDataUrl(r.blob) };
+      let ok = false;
+      try {
+        const res = await fetch("https://script.google.com/macros/s/" + r.sheet + "/exec", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+        ok = !!(await res.json()).ok;
+      } catch (e) { ok = false; }
+      if (!ok) break;
+      r.sent = Date.now(); await fdbDo("readwrite", (st) => st.put(r)).catch(() => {});
+      const pin = field.pins.find((x) => x.id === r.id); if (pin) pin.sent = r.sent;
+      fieldQ.left--;
+      if (!fieldQ.left) toast("☁️ 현장 사진을 선생님께 모두 보냈어요");
+    }
+  } catch (e) {}
+  fieldQ.busy = false;
+}
+addEventListener("online", fieldFlush);
+setInterval(() => { if (fieldQ.left) fieldFlush(); }, 30000);
+setTimeout(fieldFlush, 3000);
 // 실제 촬영 → 줄여서 저장할 준비 → 무엇을 찍었는지 고르기
 const fieldCam = document.getElementById("fieldCam");
 function fieldShoot() { fieldCam.value = ""; fieldCam.click(); }
@@ -3209,6 +3280,7 @@ function fieldPick(blob, pos) {
     <input id="fpSearch" placeholder="이름으로 찾기 (예: 왜가리)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;font-size:15px">
     <p class="dim" style="font-size:12px;margin-top:6px">이 계절에 볼 수 있는 생물이 앞쪽에 있어요. 이름을 모르면 ❓ 버튼을 눌러요.</p>
     <div class="fpick">${unk("all", "")}${FCATS.map(sec).join("")}</div>
+    ${sendOn() ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="fpSend" checked> 🧑‍🏫 이 사진을 선생님 시트로 보내기 (${esc(sendCfg().tag)})</label>` : ""}
     <div class="btnrow"><button class="btn" id="fpCancel">저장 안 하기</button></div>`);
   const grid = box.querySelector(".fpick"), search = box.querySelector("#fpSearch");
   let tab = "all";
@@ -3227,6 +3299,8 @@ function fieldPick(blob, pos) {
     const b = e.target.closest("[data-sp]"); if (!b) return;
     const sp = +b.dataset.sp || null, unkCat = sp ? null : (b.dataset.unk || "all");
     const rec = { unk: unkCat, test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
+    const sendBox = box.querySelector("#fpSend");
+    if (sendBox && sendBox.checked) Object.assign(rec, { send: true, sent: 0, sheet: CLASS.s, tag: sendCfg().tag, label: CLASS.label || "" });
     try { await fdbDo("readwrite", (st) => st.put(rec)); }
     catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
     URL.revokeObjectURL(url);
@@ -3236,6 +3310,7 @@ function fieldPick(blob, pos) {
     const nm = sp ? SPECIES.find((x) => x.id === sp).name : FUNK[unkCat] || "이름 모를 생물";
     toast(`📍 ${nm} 사진을 ${rec.lat !== null ? "핀으로 꽂았어요" : "저장했어요"}${fresh ? " · 도감에 '실제로 만났어요'!" : ""}`);
     if (fresh) buddySay(`진짜 ${nm}${josa(nm, "을", "를")} 만났구나! 게임에서 본 모습이랑 비교해 봐!`);
+    if (rec.send) { fieldQ.left++; fieldFlush(); }
   };
 }
 function fieldWhen(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
@@ -3258,10 +3333,11 @@ function openFieldPhoto(id, back) {
 function openFieldRecords() {
   const list = field.pins.slice().reverse();
   openModal(`<h2>📍 내 현장 기록 <span class="dim">${list.length}장 · ${field.real.size}종</span></h2>
-    <p class="dim">현장 모드에서 찍은 실제 사진이에요. 이 휴대폰에만 저장돼 있어요.</p>
-    ${list.length ? `<div class="fthumbs">${list.map((r) => `<button data-f="${r.id}"><img src="${fieldUrl(r)}" alt=""><span>${r.lat !== null ? "📍" : ""}${esc(fieldName(r))} · ${fieldWhen(r.t)}</span></button>`).join("")}</div>` : "<p>아직 없어요. 오른쪽 '현장 모드' 버튼을 켜고 공원에서 찍어 보세요!</p>"}
+    <p class="dim">현장 모드에서 찍은 실제 사진이에요. ${list.some((r) => r.send) ? `☁️ 선생님께 보냄 · ⏳ 보낼 차례(인터넷이 되면 저절로 보내요)${list.some((r) => r.send && !r.sent) ? ' <button class="btn" id="frSend" style="padding:4px 10px;font-size:12px">지금 보내기</button>' : ""}` : "이 휴대폰에만 저장돼 있어요."}</p>
+    ${list.length ? `<div class="fthumbs">${list.map((r) => `<button data-f="${r.id}"><img src="${fieldUrl(r)}" alt=""><span>${r.send ? (r.sent ? "☁️" : "⏳") : ""}${r.lat !== null ? "📍" : ""}${esc(fieldName(r))} · ${fieldWhen(r.t)}</span></button>`).join("")}</div>` : "<p>아직 없어요. 오른쪽 '현장 모드' 버튼을 켜고 공원에서 찍어 보세요!</p>"}
     <div class="btnrow">${list.length ? '<button class="btn" id="frClear">모두 지우기</button>' : ""}<button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => openFieldPhoto(b.dataset.f, openFieldRecords));
+  const fs = box.querySelector("#frSend"); if (fs) fs.onclick = async () => { fs.disabled = true; fs.textContent = "보내는 중…"; await fieldFlush(); await fieldLoad(); openFieldRecords(); };
   const cl = box.querySelector("#frClear");
   if (cl) cl.onclick = async (e) => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "정말 모두 지울까요? 한 번 더"; return; }
@@ -3375,7 +3451,7 @@ let last = performance.now(), chipT = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
   if (!modalOpen()) update(dt);
-  render(); drawMini();
+  if (curSeason) { render(); drawMini(); } // 계절 그림 준비 전 첫 장면은 건너뜀
   chipT -= dt; if (chipT <= 0) { chipT = 0.25; updateChips(); tutTick(); }
   requestAnimationFrame(frame);
 }
