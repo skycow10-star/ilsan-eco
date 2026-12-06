@@ -156,7 +156,12 @@
   .cmpbtn { margin-top: 10px; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; background: rgba(143,196,240,.18); }
   #missionBtn { white-space: nowrap; position: fixed; right: max(12px, env(safe-area-inset-right)); top: 240px; width: 150px; border: 0; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; background: var(--panel); text-align: center; }
   #missionBtn.alldone { background: #3f8a46; }
-  @media (max-height: 460px), (max-width: 600px) { #missionBtn { width: 96px; top: 182px; font-size: 12px; padding: 6px; } }
+  #soloBtn { white-space: nowrap; position: fixed; right: max(12px, env(safe-area-inset-right)); top: 284px; width: 150px; border: 0; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; background: var(--panel); text-align: center; display: none; }
+  #soloBtn.run { background: #b86a1e; }
+  .solopick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .solopick button { padding: 14px 6px; font-size: 18px; font-weight: 800; }
+  .solopick small { display: block; font-size: 11px; font-weight: 400; margin-top: 4px; opacity: .8; }
+  @media (max-height: 460px), (max-width: 600px) { #missionBtn { width: 96px; top: 182px; font-size: 12px; padding: 6px; } #soloBtn { width: 96px; top: 216px; font-size: 12px; padding: 6px; } }
   .mis { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .mis .ic { font-size: 20px; }
   .mis .bar { grid-column: 2 / 4; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
@@ -225,6 +230,7 @@
 <div id="menu" class="panel">
   <button data-act="dex">📖 생물 도감</button>
   <button data-act="mission">🎯 오늘의 미션</button>
+  <button data-act="solo">⏱️ 혼자 탐험 도전</button>
   <button data-act="record">🏅 탐험 기록</button>
   <button data-act="month">🗓️ 계절·시간 바꾸기</button>
   <button data-act="help">❓ 생태탐험 약속·조작법</button>
@@ -248,6 +254,7 @@
 </div>
 <canvas id="mini" title="눌러서 전체 지도 보기"></canvas><div id="miniHint">눌러서 전체 지도</div>
 <button id="missionBtn">🎯 오늘의 미션</button>
+<button id="soloBtn">⏱️ 혼자 도전</button>
 <div id="tut" class="panel"><canvas id="tutFace" width="12" height="12"></canvas><div><span class="tname">물총새 박사 반짝이</span><span class="tstep" id="tutStep"></span><p id="tutText"></p><div class="tbtns"><span class="todo" id="tutTodo"></span><button id="tutSkip">튜토리얼 건너뛰기</button><button id="tutNext" class="go">다음 ▶</button></div></div></div>
 <div id="toast" class="panel"></div>
 <div id="flash"></div>
@@ -1444,6 +1451,7 @@ menu.addEventListener("click", (e) => {
   if (act === "dex") openDex(); if (act === "month") openMonth(); if (act === "help") openHelp(); if (act === "reset") openReset();
   if (act === "record") openRecord();
   if (act === "mission") openMissions();
+  if (act === "solo") openSolo();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
@@ -1877,6 +1885,88 @@ function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 // ───────────────────────── 화면 위 정보 ─────────────────────────
 const hud = document.getElementById("hud"), chips = document.getElementById("chips");
 function dexCount() { return Object.keys(save.dex).length; }
+// ───────────────────────── 혼자 탐험 도전 ─────────────────────────
+// 선생님 없이 혼자 할 때: 시간을 골라 그 안에 생물을 많이 찾고, 끝나면 점수·등급·최고 기록을 보여 줌
+const SOLO_MINS = [5, 10, 15];
+const SOLO_RANKS = [[0, "🌱", "새싹 탐험가"], [6, "🌿", "꼬마 탐험가"], [12, "🌳", "숲 탐험가"], [20, "🦉", "생태 박사"]];
+function soloRank(pts) { let r = SOLO_RANKS[0]; for (const x of SOLO_RANKS) if (pts >= x[0]) r = x; return r; }
+function soloMis() { const m = save.mission; return m ? m.done.filter(Boolean).length : 0; }
+function soloScore() {
+  const s = save.solo, r = resultSince(s);
+  const mis = Math.max(0, soloMis() - (s.mis0 || 0)), scared = Math.max(0, r.scared);
+  const pts = Math.max(0, r.got.length + r.fresh.length + r.obs.length + mis * 2 - scared);
+  return { got: r.got, fresh: r.fresh, obs: r.obs, mis, scared, pts };
+}
+function soloStart(min) {
+  if (CLASS || !profile) return;
+  if (typeof missionEnsure === "function") missionEnsure();
+  save.solo = { min, start: Date.now(), endsAt: Date.now() + min * 60000, snap: snapNow(), mis0: soloMis(), ended: false, shown: false };
+  persist(); closeModal(); soloUi();
+  toast(`⏱️ ${min}분 도전 시작! 생물을 최대한 많이 찾아 찍어요`);
+}
+function soloTick() { // 진행 중이면 남은 ms, 끝났는데 결과를 아직 못 보여 줬으면 0, 아니면 null
+  const s = save && save.solo; if (!s || s.shown || CLASS) return null;
+  if (!s.ended) {
+    const left = s.endsAt - Date.now();
+    if (left > 0) return left;
+    const r = soloScore();
+    s.ended = true; s.res = { got: r.got.map((x) => x.id), fresh: r.fresh.length, obs: r.obs.length, mis: r.mis, scared: r.scared, pts: r.pts };
+    save.soloBest = save.soloBest || {};
+    const prev = save.soloBest[s.min]; s.res.prev = prev === undefined ? null : prev;
+    if (prev === undefined || r.pts > prev) save.soloBest[s.min] = r.pts;
+    persist(); SFX.mission(); soloUi();
+  }
+  if (!modalOpen() && !tut) { s.shown = true; persist(); soloUi(); openSoloResult(true); }
+  return 0;
+}
+function soloStop() { const s = save.solo; if (!s || s.ended) return; s.endsAt = Date.now(); persist(); closeModal(); soloTick(); }
+function openSolo() {
+  if (CLASS) { toast("수업 링크로 들어오면 선생님이 정한 시간 동안 탐험해요"); return; }
+  const s = save.solo;
+  if (s && !s.ended) {
+    const left = Math.max(0, s.endsAt - Date.now()), r = soloScore();
+    openModal(`<h2>⏱️ ${s.min}분 도전 중</h2>
+      <p>남은 시간 <b>${Math.floor(left / 60000)}분 ${Math.floor(left / 1000) % 60}초</b></p>
+      <div class="bigstat"><div><b>${r.got.length}</b>찍은 생물</div><div><b>${r.fresh.length}</b>새로 등록</div><div><b>${r.obs.length}</b>관찰 완료</div><div><b>${r.pts}</b>도전 점수</div></div>
+      <div class="btnrow"><button class="btn" id="soloStop">그만하고 결과 보기</button><button class="btn primary" data-close>계속 탐험하기</button></div>`);
+    box.querySelector("#soloStop").onclick = soloStop; return;
+  }
+  const best = save.soloBest || {};
+  openModal(`<h2>⏱️ 혼자 탐험 도전</h2>
+    <p>시간을 고르면 바로 시작해요. 시간 안에 생물을 <b>최대한 많이</b> 찾아 찍어 보세요!</p>
+    <div class="kv"><span>📸 찍은 생물 1종</span><span>1점</span><span>✨ 처음 도감에 올린 생물</span><span>+1점</span><span>❓ 관찰 질문 맞히기</span><span>+1점</span><span>🎯 오늘의 미션 1개 해내기</span><span>+2점</span><span>😣 생물을 놀라게 하기</span><span>−1점</span></div>
+    <div class="solopick">${SOLO_MINS.map((m) => `<button class="btn primary" data-solo="${m}">${m}분<small>${best[m] !== undefined ? "최고 " + best[m] + "점" : "첫 도전"}</small></button>`).join("")}</div>
+    <p class="dim">등급: ${SOLO_RANKS.map((x) => `${x[1]} ${x[2]} ${x[0]}점~`).join(" · ")}</p>
+    ${s && s.res ? '<div class="btnrow"><button class="btn" id="soloLast">지난 도전 결과 보기</button></div>' : ""}
+    <div class="btnrow"><button class="btn" data-close>닫기</button></div>`);
+  box.querySelectorAll("[data-solo]").forEach((b) => { b.onclick = () => soloStart(+b.dataset.solo); });
+  const lb = box.querySelector("#soloLast"); if (lb) lb.onclick = () => openSoloResult(false);
+}
+function openSoloResult(justEnded) {
+  const s = save.solo; if (!s || !s.res) return;
+  const r = s.res, [, ic, nm] = soloRank(r.pts), best = (save.soloBest || {})[s.min];
+  const isNew = r.prev === null || r.pts > r.prev;
+  const got = r.got.map((id) => SPECIES.find((x) => x.id === id)).filter(Boolean);
+  const next = SOLO_RANKS.find((x) => x[0] > r.pts);
+  openModal(`<h2>${justEnded ? "⏰ 도전 끝!" : "⏱️ 지난 도전 결과"}</h2>
+    <p style="font-size:20px;margin:6px 0"><b>${ic} ${nm}</b> · ${s.min}분 도전 <b>${r.pts}점</b></p>
+    <p>${isNew ? (r.prev === null ? "🎉 첫 기록이에요!" : `🎉 새 최고 기록! (전에는 ${r.prev}점)`) : `🏆 ${s.min}분 최고 기록은 ${best}점이에요.`}${next ? ` ${next[0] - r.pts}점 더 모으면 ${next[1]} ${next[2]}!` : ""}</p>
+    <div class="bigstat"><div><b>${got.length}</b>찍은 생물</div><div><b>${r.fresh}</b>새로 등록</div><div><b>${r.obs}</b>관찰 완료</div><div><b>${r.mis}</b>미션 해냄</div></div>
+    ${r.scared ? `<p class="dim" style="margin-top:8px">😣 놀라게 한 생물 ${r.scared}마리 (−${r.scared}점) · 천천히 다가가면 덜 놀라요.</p>` : ""}
+    <h3>이번 도전에서 찍은 생물</h3>
+    <div class="resgrid">${got.length ? got.map(iconChip).join("") : '<span class="dim" style="padding:4px 10px">아직 없어요</span>'}</div>
+    <div class="btnrow"><button class="btn" id="soloAgain">한 번 더 도전</button><button class="btn primary" data-close>자유롭게 둘러보기</button></div>`);
+  paintIcons();
+  box.querySelector("#soloAgain").onclick = () => { closeModal(); save.solo = null; persist(); openSolo(); };
+}
+function soloUi() {
+  const soloBtn = document.getElementById("soloBtn");
+  if (!profile || CLASS || tut || !save.tutDone) { soloBtn.style.display = "none"; return; }
+  const run = save.solo && !save.solo.ended;
+  soloBtn.style.display = "block"; soloBtn.classList.toggle("run", !!run);
+  soloBtn.textContent = run ? "⏱️ 도전 중" : "⏱️ 혼자 도전";
+}
+document.getElementById("soloBtn").onclick = openSolo;
 function updateHud() {
   const m = save.month, se = seasonOf(m);
   const active = SPECIES.filter((s) => activeNow(s) && livesHere(s));
@@ -1889,8 +1979,15 @@ const DIRS = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "�
 function updateChips() {
   chips.style.top = (hud.offsetTop + hud.offsetHeight + 8) + "px";
   const out = [];
-  const left = sessionTick();
+  let left = sessionTick(), soloChip = "";
+  soloUi();
+  if ((left === null || left === undefined) && !CLASS) {
+    const sl = soloTick();
+    if (sl === 0) out.push('<span class="chip timer low">⏰ 시간 끝! 창을 닫으면 결과가 나와요</span>');
+    else if (sl) { const r = soloScore(); soloChip = `<span class="chip timer">📸 ${r.got.length}종 · ⭐ ${r.pts}점</span>`; left = sl; }
+  }
   if (left !== null && left !== undefined) { const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60; out.push(`<span class="chip timer ${left < 60000 ? "low" : ""}">⏱ 남은 시간 ${m}:${String(sec).padStart(2, "0")}</span>`); }
+  if (soloChip) out.push(soloChip);
   if (edgeHint !== null) out.push(`<span class="chip timer">➡️ 계속 가면 ${ZONES[edgeHint].icon} ${ZONES[edgeHint].label} 구역</span>`);
   if (tut && tut.target && tut.target.state === "idle") {
     const dx = tut.target.x - player.x, dy = tut.target.y - player.y, dm = Math.round(Math.hypot(dx, dy) / T * (MAP.cell_m || 5) / 5) * 5;
@@ -2188,6 +2285,7 @@ function showDexDetail(id) {
 
 function openMonth() {
   if (CLASS) { toast("수업 링크로 들어오면 선생님이 정한 계절과 시간대로 탐험해요"); return; }
+  if (save.solo && !save.solo.ended) { toast("⏱️ 도전 중에는 계절·시간을 바꿀 수 없어요"); return; }
   const se = (m) => seasonOf(m);
   const order = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
   openModal(`
@@ -2612,6 +2710,7 @@ function missionCheck() {
 }
 const missionBtn = document.getElementById("missionBtn");
 function missionUi() {
+  if (typeof soloUi === "function") soloUi();
   const m = save && save.mission; if (!m || !profile) { missionBtn.style.display = "none"; return; }
   missionBtn.style.display = "";
   const n = m.done.filter(Boolean).length;
@@ -2649,9 +2748,7 @@ function applyClass() {
 function startSession() {
   if (!CLASS || !profile || session() || tut) return;
   save.sessions = save.sessions || {};
-  const snap = { n: {}, obs: [], scared: save.scared, flower: save.flowerSteps, score: save.score };
-  for (const [id, d] of Object.entries(save.dex)) { snap.n[id] = d.n; if (d.obs) snap.obs.push(id); }
-  save.sessions[CLASS.code] = { start: Date.now(), endsAt: Date.now() + CLASS.min * 60000, snap, ended: false };
+  save.sessions[CLASS.code] = { start: Date.now(), endsAt: Date.now() + CLASS.min * 60000, snap: snapNow(), ended: false };
   persist();
   toast(`${CLASS.label ? CLASS.label + " · " : ""}수업 탐험 시작! 제한 시간 ${CLASS.min}분`);
 }
@@ -2663,8 +2760,13 @@ function sessionTick() {
   if (left <= 0) { ss.ended = true; persist(); document.getElementById("classResBtn").style.display = ""; openClassResult(true); }
   return left;
 }
-function sessionResult() {
-  const ss = session(); if (!ss) return null;
+function snapNow() {
+  const snap = { n: {}, obs: [], scared: save.scared, flower: save.flowerSteps, score: save.score };
+  for (const [id, d] of Object.entries(save.dex)) { snap.n[id] = d.n; if (d.obs) snap.obs.push(id); }
+  return snap;
+}
+function sessionResult() { const ss = session(); return ss ? resultSince(ss) : null; }
+function resultSince(ss) {
   const got = [], fresh = [], obs = [];
   for (const s of SPECIES) {
     const d = save.dex[s.id]; if (!d) continue;
