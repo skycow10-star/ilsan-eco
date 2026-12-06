@@ -196,6 +196,20 @@
   #missionBtn.alldone { background: #3f8a46; }
   #soloBtn { white-space: nowrap; position: fixed; right: max(12px, env(safe-area-inset-right)); top: 284px; width: 150px; border: 0; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; background: var(--panel); text-align: center; display: none; }
   #soloBtn.run { background: #b86a1e; }
+  #fieldBtn { white-space: nowrap; position: fixed; right: max(12px, env(safe-area-inset-right)); top: 328px; width: 150px; border: 0; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 13px; background: var(--panel); display: none; align-items: center; justify-content: center; gap: 6px; }
+  #fieldBtn .ic { width: 17px; height: 17px; } #fieldBtn.on { background: #2f7fd0; color: #fff; }
+  @media (max-height: 460px), (max-width: 600px) { #fieldBtn { width: 96px; top: 250px; font-size: 12px; padding: 6px; } }
+  body.field #shootBtn { background: #2f7fd0; color: #fff; }
+  .fpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 46vh; overflow-y: auto; margin-top: 8px; }
+  .fpick button { border: 0; border-radius: 10px; background: rgba(255,255,255,.08); padding: 6px 4px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .fpick button img { width: 44px; height: 44px; object-fit: contain; }
+  .fpick button.unk { background: rgba(255,211,77,.2); }
+  .fphoto { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 12px; background: #000; display: block; }
+  .fthumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .fthumbs button { border: 0; padding: 0; background: rgba(255,255,255,.06); border-radius: 10px; overflow: hidden; font-size: 11px; font-weight: 700; text-align: center; }
+  .fthumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .fthumbs span { display: block; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .real { display: block; font-size: 10px; color: #8fd0ff; font-weight: 800; }
   .solopick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
   .solopick button { padding: 14px 6px; font-size: 18px; font-weight: 800; }
   .solopick small { display: block; font-size: 11px; font-weight: 400; margin-top: 4px; opacity: .8; }
@@ -267,7 +281,7 @@
 <div id="atm"></div>
 <div id="hud" class="panel"></div>
 <div id="chips"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dex" viewBox="0 0 24 24"><path class="f" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-solo" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13.5" r="7.5"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.3-1.3"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><path class="f" d="M12 9.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z"/><path d="M7 2.5l3 6M17 2.5l-3 6"/><circle cx="12" cy="14.5" r="6.5"/></symbol><symbol id="i-month" viewBox="0 0 24 24"><rect class="f" x="3" y="5" width="18" height="16" rx="3"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13c2.5 0 3.5 1.5 3.5 3.5-2.5 0-3.5-1.5-3.5-3.5zM12 13v5"/></symbol><symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2zM9.5 4.6a3 3 0 015 0"/><rect x="9" y="13" width="6" height="4" rx="1"/></symbol><symbol id="i-sendres" viewBox="0 0 24 24"><path class="f" d="M21 3L3 10.5l7 3 3 7.5z"/><path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/></symbol><symbol id="i-classres" viewBox="0 0 24 24"><rect class="f" x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol><symbol id="i-offline" viewBox="0 0 24 24"><rect class="f" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></symbol><symbol id="i-mini" viewBox="0 0 24 24"><path class="f" d="M9 3.5l6 3v14l-6-3z"/><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4zM16.5 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><circle class="f" cx="6.5" cy="18" r="2.8"/><circle class="f" cx="17.5" cy="16" r="2.8"/><path d="M9.3 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/><path d="M9.3 9l11-2"/></symbol><symbol id="i-buddy" viewBox="0 0 24 24"><path class="f" d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><path d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><path d="M9 15.5c2 1.3 4 1.3 6 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol><symbol id="i-tutorial" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol><symbol id="i-teacher" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path class="f" d="M3 13h5l1 3h6l1-3h5v6a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 13l3-8h12l3 8v6a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-teach" viewBox="0 0 24 24"><path class="f" d="M2 9l10-5 10 5-10 5z"/><path d="M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6"/></symbol><symbol id="i-who" viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-6.5 8-6.5s8 2.1 8 6.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006.6 7M4.5 3v4.5H9"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dex" viewBox="0 0 24 24"><path class="f" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-solo" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13.5" r="7.5"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.3-1.3"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><path class="f" d="M12 9.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z"/><path d="M7 2.5l3 6M17 2.5l-3 6"/><circle cx="12" cy="14.5" r="6.5"/></symbol><symbol id="i-month" viewBox="0 0 24 24"><rect class="f" x="3" y="5" width="18" height="16" rx="3"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13c2.5 0 3.5 1.5 3.5 3.5-2.5 0-3.5-1.5-3.5-3.5zM12 13v5"/></symbol><symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2zM9.5 4.6a3 3 0 015 0"/><rect x="9" y="13" width="6" height="4" rx="1"/></symbol><symbol id="i-sendres" viewBox="0 0 24 24"><path class="f" d="M21 3L3 10.5l7 3 3 7.5z"/><path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/></symbol><symbol id="i-classres" viewBox="0 0 24 24"><rect class="f" x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol><symbol id="i-offline" viewBox="0 0 24 24"><rect class="f" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></symbol><symbol id="i-mini" viewBox="0 0 24 24"><path class="f" d="M9 3.5l6 3v14l-6-3z"/><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4zM16.5 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><circle class="f" cx="6.5" cy="18" r="2.8"/><circle class="f" cx="17.5" cy="16" r="2.8"/><path d="M9.3 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/><path d="M9.3 9l11-2"/></symbol><symbol id="i-buddy" viewBox="0 0 24 24"><path class="f" d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><path d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><path d="M9 15.5c2 1.3 4 1.3 6 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol><symbol id="i-tutorial" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol><symbol id="i-teacher" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path class="f" d="M3 13h5l1 3h6l1-3h5v6a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 13l3-8h12l3 8v6a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-teach" viewBox="0 0 24 24"><path class="f" d="M2 9l10-5 10 5-10 5z"/><path d="M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6"/></symbol><symbol id="i-who" viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-6.5 8-6.5s8 2.1 8 6.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006.6 7M4.5 3v4.5H9"/></symbol><symbol id="i-field" viewBox="0 0 24 24"><path class="f" d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
 <button id="menuBtn" class="panel"><svg class="ic"><use href="#i-menu"/></svg>메뉴</button>
 <div id="menu" class="panel">
   <div class="mtiles">
@@ -279,6 +293,7 @@
   <div class="msec">탐험</div>
   <button data-act="month"><svg class="ic"><use href="#i-month"/></svg>계절·시간 바꾸기</button>
   <button data-act="dress"><svg class="ic"><use href="#i-dress"/></svg>탐험가 꾸미기</button>
+  <button data-act="fieldrec"><svg class="ic"><use href="#i-field"/></svg>내 현장 기록</button>
   <button data-act="sendres"><svg class="ic"><use href="#i-sendres"/></svg>선생님께 결과 보내기</button>
   <button data-act="classres" id="classResBtn" style="display:none"><svg class="ic"><use href="#i-classres"/></svg>수업 결과 보기</button>
   <div class="msec">설정</div>
@@ -304,6 +319,8 @@
 </div>
 <canvas id="mini" title="눌러서 전체 지도 보기"></canvas><div id="miniHint">눌러서 전체 지도</div>
 <button id="missionBtn"><svg class="ic"><use href="#i-mission"/></svg><span>오늘의 미션</span></button>
+<button id="fieldBtn"><svg class="ic"><use href="#i-field"/></svg><span>현장 모드</span></button>
+<input type="file" id="fieldCam" accept="image/*" capture="environment" style="display:none">
 <button id="soloBtn"><svg class="ic"><use href="#i-solo"/></svg><span>혼자 도전</span></button>
 <div id="tut" class="panel"><canvas id="tutFace" width="12" height="12"></canvas><div class="tmain"><div class="thead"><span class="tname">반짝이 박사</span><span class="tdots" id="tutStep"></span><button id="tutSkip">건너뛰기</button></div><p id="tutText"></p><div class="tbtns"><span class="todo" id="tutTodo"></span><button id="tutNext" class="go">다음 ▶</button></div></div></div>
 <div id="toast" class="panel"></div>
@@ -1269,12 +1286,14 @@ save = Object.assign(FRESH(), { seenIntro: false });
 // 공용 기기: 탐험가(반·번호 또는 모둠)마다 기록을 따로 저장
 const PROFILE_KEY = SAVE_KEY + ":profiles";
 let profile = null;
+// 현장 모드 상태(자세한 내용은 아래 "현장 모드" 부분). 화면 그리기에서 먼저 쓰므로 여기서 만듦
+const field = { on: false, watch: null, pos: null, err: null, pins: [], real: new Set(), applied: null, urls: {} };
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장소를 쓸 수 없으면 이번 판만 기억 */ } }
 function profileList() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").list || []; } catch (e) { return []; } }
 function lastProfile() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").last || null; } catch (e) { return null; } }
 function useProfile(name) {
-  profile = name;
+  profile = name; if (typeof fieldLoad === "function") setTimeout(fieldLoad, 0);
   const list = profileList().filter((n) => n !== name); list.unshift(name);
   lsSet(PROFILE_KEY, JSON.stringify({ list: list.slice(0, 40), last: name }));
   const prevPrefs = { mini: save.mini, audio: save.audio };
@@ -1522,6 +1541,7 @@ menu.addEventListener("click", (e) => {
   if (act === "mission") openMissions();
   if (act === "solo") openSolo();
   if (act === "offline") openOffline();
+  if (act === "fieldrec") openFieldRecords();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
@@ -1644,6 +1664,7 @@ let target = null;
 let focusing = null;
 function shoot() {
   if (modalOpen() || focusing) return;
+  if (field.on) { fieldShoot(); return; }
   focusing = { t0: performance.now(), c: findTarget() };
   SFX.focus();
   setTimeout(fireShutter, 380);
@@ -1905,6 +1926,7 @@ function render() {
     if (save.tod === "저녁") { ctx.fillStyle = "rgba(255,140,60,0.10)"; ctx.fillRect(camX, camY, vw, vh * 0.35); }
   }
   if (target) brackets(target, now);
+  fieldDrawWorld();
 
   // 튜토리얼 화살표(대상 위에서 통통)
   const tt = tut && tut.target && tut.target.state === "idle" ? tut.target : null;
@@ -2107,6 +2129,7 @@ function updateChips() {
   }
   if (left !== null && left !== undefined) { const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60; out.push(`<span class="chip timer ${left < 60000 ? "low" : ""}">⏱ 남은 시간 ${m}:${String(sec).padStart(2, "0")}</span>`); }
   if (soloChip) out.push(soloChip);
+  fieldUi(); if (field.on) out.unshift(`<span class="chip timer">${fieldChipText()}</span>`);
   if (edgeHint !== null) out.push(`<span class="chip timer">➡️ 계속 가면 ${ZONES[edgeHint].icon} ${ZONES[edgeHint].label} 구역</span>`);
   if (tut && tut.target && tut.target.state === "idle") {
     const dx = tut.target.x - player.x, dy = tut.target.y - player.y, dm = Math.round(Math.hypot(dx, dy) / T * (MAP.cell_m || 5) / 5) * 5;
@@ -2114,7 +2137,7 @@ function updateChips() {
     if (dm > 10) out.push(`<span class="chip timer">👉 ${dw}${josa(dw, "으로", "로")} 약 ${dm}m</span>`);
   }
   if (CLASS && profile && !session() && tut) out.push(`<span class="chip">⏱ 튜토리얼이 끝나면 ${CLASS.min}분 탐험이 시작돼요</span>`);
-  if (target) {
+  if (target && !field.on) {
     const known = save.dex[target.sp.id];
     const bk = target.beh ? target.beh.k : null, act = bk && !BEH_PLAIN.has(bk) ? BEH[bk][1] + "! " : "";
     out.push(`<span class="chip hl">${known ? target.sp.name + " · " + (act || "다시 ") + "찍을 수 있어요" : "새로운 생물 발견 · " + act + "촬영할 수 있어요"}</span>`);
@@ -2367,7 +2390,7 @@ function openDex(focusId) {
     <h2>일산호수공원 생물 도감 <span class="dim">${dexCount()}/${SPECIES.length}</span></h2>
     <div class="tabs">${filters.map(([k, l]) => `<button class="tab ${dexFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
     <div id="dexDetail"></div>
-    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span>${s.stk ? `<img class="stk" src="stickers/${s.id}.webp" alt="" loading="lazy">` : `<canvas width="16" height="16" data-c="${s.id}"></canvas>`}${got ? s.name : "???"}<br>${pill(s.season)}${got && got.obs ? '<span class="obs">🔍 관찰 완료</span>' : ""}</button>`; }).join("")}</div>
+    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span>${s.stk ? `<img class="stk" src="stickers/${s.id}.webp" alt="" loading="lazy">` : `<canvas width="16" height="16" data-c="${s.id}"></canvas>`}${got ? s.name : "???"}${field.real.has(s.id) ? '<span class="real">📍 실제로 만났어요</span>' : ""}<br>${pill(s.season)}${got && got.obs ? '<span class="obs">🔍 관찰 완료</span>' : ""}</button>`; }).join("")}</div>
     <p class="dim" style="margin-top:10px">🎨 일부 카드 그림은 생태 사이트에서 AI로 그린 스티커예요. 도감 사진은 모두 실제 사진이에요.</p>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("canvas[data-c]").forEach((c) => {
@@ -2404,6 +2427,7 @@ function showDexDetail(id) {
     const pr = pairOf(s.name);
     if (pr) { const b = document.createElement("button"); b.className = "cmpbtn"; b.textContent = `🔍 닮은꼴 비교: ${s.name} vs ${pr[0]}`; b.onclick = () => openCompare(s.name, pr[0]); el.querySelector("#dquiz").after(b); }
   }
+  fieldDexThumbs(id, el);
   el.scrollIntoView({ block: "nearest" });
 }
 
@@ -2653,6 +2677,7 @@ function drawMini() {
     mctx.fillStyle = "#ffd34d"; mctx.strokeStyle = "#2a2210"; mctx.lineWidth = 2;
     mctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; mctx.lineTo(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr); } mctx.closePath(); mctx.fill(); mctx.stroke();
   }
+  fieldDrawMini(mctx, W, k, px, py);
   // 방향 화살표가 달린 내 위치
   mctx.save(); mctx.translate(W / 2, W / 2); mctx.rotate(Math.atan2(player.fy, player.fx));
   mctx.fillStyle = "#ffd34d"; mctx.strokeStyle = "#2a2210"; mctx.lineWidth = 2;
@@ -2665,7 +2690,7 @@ function openFullMap() {
     <h2>🗺️ 전체 지도 <span class="dim">${MAP.name}</span></h2>
     <div class="tabs">${ZONES.map((z, i) => `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}</div>
     <div class="fullmap"><canvas id="fm"></canvas></div>
-    <div class="legend"><span><i style="background:#ffd34d"></i>내 위치</span><span><i style="background:${MINI_COL.p}"></i>산책로</span><span><i style="background:${MINI_COL.b}"></i>다리·데크</span><span><i style="background:${MINI_COL.W}"></i>물</span><span><i style="background:${MINI_COL.r}"></i>갈대</span><span><i style="background:${MINI_COL.t}"></i>나무</span><span><i style="background:${MINI_COL.l}"></i>꽃밭</span></div>
+    <div class="legend"><span><i style="background:#ffd34d"></i>내 위치</span>${field.on || field.pins.length ? '<span><i style="background:#2f7fd0"></i>실제 내 위치</span><span><i style="background:#e5484d"></i>내가 찍은 사진</span>' : ""}<span><i style="background:${MINI_COL.p}"></i>산책로</span><span><i style="background:${MINI_COL.b}"></i>다리·데크</span><span><i style="background:${MINI_COL.W}"></i>물</span><span><i style="background:${MINI_COL.r}"></i>갈대</span><span><i style="background:${MINI_COL.t}"></i>나무</span><span><i style="background:${MINI_COL.l}"></i>꽃밭</span></div>
     <p class="dim" style="margin-top:6px">위 구역 버튼으로 다른 구역에 갈 수 있어요. 산책로를 따라 지도 끝까지 걸어가도 옆 구역으로 넘어가요. 지도를 누르면 그 자리 가까이의 길로 이동해요 · ${MAP.source}</p>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { const i = +b.dataset.z; closeModal(); if (i !== ZI) goZone(i); });
@@ -2680,8 +2705,10 @@ function openFullMap() {
   }
   g.fillStyle = "#ffd34d"; g.strokeStyle = "#2a2210"; g.lineWidth = 3;
   g.beginPath(); g.arc(player.x / T * sc, player.y / T * sc, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+  const fpins = fieldDrawFull(g, sc);
   fm.onclick = (e) => {
     const r = fm.getBoundingClientRect(), tx = (e.clientX - r.left) / r.width * MW, ty = (e.clientY - r.top) / r.height * MH;
+    const hit = fpins.find((q) => Math.hypot(q.x - tx, q.y - 4 - ty) < 6); if (hit) { openFieldPhoto(hit.rec.id); return; }
     let best = null, bd = 1e9;
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       if (!"pb".includes(ROWS[y][x])) continue;
@@ -3055,6 +3082,192 @@ function openInbox() {
   };
   box.querySelector("#inClear").onclick = (e) => { if (e.target.dataset.sure) { lsSet(INBOX_KEY, "[]"); openInbox(); } else { e.target.dataset.sure = 1; e.target.textContent = "정말 지울까요? 한 번 더 누르기"; } };
 }
+
+// ───────────── 현장 모드(GPS + 실제 사진) ─────────────
+// 버튼으로 켜면: 휴대폰 위치로 탐험가가 따라 움직이고, 촬영 버튼이 진짜 카메라가 됨. 찍은 자리에 핀.
+// 위치·사진은 이 휴대폰(IndexedDB)에만 저장. 지나온 길은 남기지 않고 사진 찍은 자리만 남김. 서버로 보내지 않음.
+const FIELD_OK_KEY = "ilsan-eco:fieldOk";
+function fdb() { return new Promise((ok, no) => { const r = indexedDB.open("ilsan-eco-field", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+function fdbDo(mode, fn) { return fdb().then((db) => new Promise((ok, no) => { const tx = db.transaction("photos", mode), st = tx.objectStore("photos"), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); })); }
+async function fieldLoad() {
+  try { const all = await fdbDo("readonly", (st) => st.getAll()); field.pins = (all || []).filter((r) => r.who === profile).sort((a, b) => a.t - b.t); }
+  catch (e) { field.pins = []; }
+  field.real = new Set(field.pins.filter((r) => r.sp).map((r) => r.sp));
+}
+function fieldUrl(rec) { return field.urls[rec.id] || (field.urls[rec.id] = URL.createObjectURL(rec.blob)); }
+function fieldUi() {
+  const b = document.getElementById("fieldBtn");
+  if (!profile || tut || !save.tutDone) { b.style.display = "none"; return; }
+  b.style.display = "flex"; b.classList.toggle("on", field.on);
+  b.lastChild.textContent = field.on ? "현장 모드 끄기" : "현장 모드";
+  document.body.classList.toggle("field", field.on);
+  const sb = document.getElementById("shootBtn"); const lab = [...sb.childNodes].find((n) => n.nodeType === 3);
+  if (lab) lab.textContent = field.on ? "실제 촬영" : "촬영";
+}
+// 지금 위치가 어느 구역 지도 안인지
+function fieldZoneOf(lat, lon) {
+  for (let j = 0; j < ZONES.length; j++) { const z = ZONES[j].map; if (!z.geo) continue; const [x, y] = cellIn(ZONES[j], lat, lon); if (x >= 1 && y >= 1 && x < z.w - 1 && y < z.h - 1) return j; }
+  return -1;
+}
+function fieldChipText() {
+  if (field.err) return "📍 " + field.err;
+  if (!field.pos) return "📍 내 위치를 찾는 중…";
+  const zi = fieldZoneOf(field.pos.lat, field.pos.lon);
+  return zi < 0 ? "📍 공원 밖이에요 · 공원에 가면 지도에 나와요" : `📍 현장 모드 · ${ZONES[zi].icon} ${ZONES[zi].label} · 오차 약 ${Math.round(field.pos.acc)}m`;
+}
+function fieldGo(lat, lon) { // 탐험가를 실제 위치 가까운 길로
+  const zi = fieldZoneOf(lat, lon); if (zi < 0) return;
+  if (zi !== ZI) { goZone(zi, { lat, lon }, true); toast(`📍 ${ZONES[zi].icon} ${ZONES[zi].label} 구역에 있어요`); return; }
+  const [tx, ty] = cellIn(ZONES[ZI], lat, lon), sp = nearestWalk(tx, ty, 1);
+  if (sp) { player.x = (sp[0] + 0.5) * T; player.y = (sp[1] + 0.5) * T; }
+}
+function fieldOnPos(p) {
+  const c = p.coords; field.err = null;
+  field.pos = { lat: c.latitude, lon: c.longitude, acc: c.accuracy || 99, t: Date.now() };
+  if (field.pos.acc > 60 || modalOpen()) return;
+  const a = field.applied, mv = a ? Math.hypot((c.latitude - a.lat) * 111000, (c.longitude - a.lon) * 88500) : 1e9;
+  if (mv < 4) return; // 4m 넘게 움직였을 때만 따라감(제자리 흔들림 무시)
+  field.applied = { lat: c.latitude, lon: c.longitude }; fieldGo(c.latitude, c.longitude);
+}
+function fieldStart() {
+  if (!navigator.geolocation || !window.isSecureContext) { toast("이 기기에서는 위치를 쓸 수 없어요 · 인터넷 주소로 열어 주세요", true); return; }
+  field.on = true; field.err = null; field.applied = null;
+  field.watch = navigator.geolocation.watchPosition(fieldOnPos, (e) => { field.err = e.code === 1 ? "위치 허용이 꺼져 있어요 · 휴대폰 설정에서 위치를 허용해 주세요" : "위치를 찾지 못했어요 · 하늘이 보이는 곳으로 가 봐요"; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  fieldUi(); toast("📍 현장 모드를 켰어요 · 촬영 버튼으로 실제 사진을 찍어요");
+}
+function fieldStop() {
+  if (field.watch !== null) navigator.geolocation.clearWatch(field.watch);
+  field.on = false; field.watch = null; field.pos = null; fieldUi(); toast("현장 모드를 껐어요");
+}
+document.getElementById("fieldBtn").addEventListener("click", () => {
+  if (field.on) { fieldStop(); return; }
+  if (lsGet(FIELD_OK_KEY)) { fieldStart(); return; }
+  openModal(`<h2>📍 현장 모드</h2>
+    <p>공원에서 실제로 걸으며 생물을 찾는 모드예요.</p>
+    <ul style="margin:8px 0 8px 18px;line-height:1.7">
+      <li>휴대폰 <b>위치</b>로 지도 속 탐험가가 따라 움직여요.</li>
+      <li>촬영 버튼을 누르면 <b>진짜 카메라</b>가 열리고, 찍은 자리에 <b>핀</b>이 꽂혀요.</li>
+      <li>위치와 사진은 <b>이 휴대폰 안에만</b> 저장돼요. 어디로도 보내지 않아요. 지나온 길은 남기지 않아요.</li>
+      <li>🙅 친구 얼굴은 찍지 말고, 생물만 찍어요. 길 밖이나 물가로 들어가지 않아요.</li>
+    </ul>
+    <p class="dim">선생님과 약속한 현장 수업에서만 켜 주세요. 휴대폰이 위치·카메라를 물어보면 '허용'을 눌러요.</p>
+    <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">알겠어요, 켜기</button></div>`);
+  box.querySelector("#fieldYes").onclick = () => { lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart(); };
+});
+// 실제 촬영 → 줄여서 저장할 준비 → 무엇을 찍었는지 고르기
+const fieldCam = document.getElementById("fieldCam");
+function fieldShoot() { fieldCam.value = ""; fieldCam.click(); }
+async function fieldShrink(file) {
+  let bmp = null; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { bmp = await createImageBitmap(file); }
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
+}
+fieldCam.addEventListener("change", async () => {
+  const f = fieldCam.files && fieldCam.files[0]; if (!f) return;
+  let blob; try { blob = await fieldShrink(f); } catch (e) { toast("사진을 읽지 못했어요 · 다시 찍어 주세요", true); return; }
+  const pos = field.pos && Date.now() - field.pos.t < 120000 ? field.pos : null;
+  flash(true); SFX.shutter();
+  fieldPick(blob, pos);
+});
+function fieldPick(blob, pos) {
+  const url = URL.createObjectURL(blob), act = new Set(SPECIES.filter((x) => activeIn(x, save.month)).map((x) => x.id));
+  const list = SPECIES.slice().sort((a, b) => (act.has(b.id) - act.has(a.id)) || a.name.localeCompare(b.name, "ko"));
+  const btn = (x) => `<button data-sp="${x.id}">${x.stk ? `<img src="stickers/${x.id}.webp" alt="" loading="lazy">` : ""}${esc(x.name)}</button>`;
+  openModal(`<h2>📸 무엇을 찍었나요?</h2>
+    <img class="fphoto" src="${url}" alt="찍은 사진">
+    <p class="dim" style="margin-top:6px">${pos ? `📍 찍은 자리에 핀을 꽂아요 (오차 약 ${Math.round(pos.acc)}m)` : "📍 위치를 아직 못 찾아서 핀 없이 저장해요"}</p>
+    <input id="fpSearch" placeholder="이름으로 찾기 (예: 왜가리)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;margin-top:6px;font-size:15px">
+    <div class="fpick"><button class="unk" data-sp="0"><span style="font-size:30px">❓</span>모르겠어요</button>${list.map(btn).join("")}</div>
+    <div class="btnrow"><button class="btn" id="fpCancel">저장 안 하기</button></div>`);
+  const grid = box.querySelector(".fpick");
+  box.querySelector("#fpSearch").oninput = (e) => { const q = e.target.value.trim(); grid.querySelectorAll("[data-sp]").forEach((b) => { b.style.display = !q || b.dataset.sp === "0" || b.textContent.includes(q) ? "" : "none"; }); };
+  box.querySelector("#fpCancel").onclick = () => { URL.revokeObjectURL(url); closeModal(); };
+  grid.onclick = async (e) => {
+    const b = e.target.closest("[data-sp]"); if (!b) return;
+    const sp = +b.dataset.sp || null;
+    const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
+    try { await fdbDo("readwrite", (st) => st.put(rec)); }
+    catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
+    URL.revokeObjectURL(url);
+    const fresh = sp && !field.real.has(sp);
+    field.pins.push(rec); if (sp) field.real.add(sp);
+    closeModal(); SFX.register();
+    const nm = sp ? SPECIES.find((x) => x.id === sp).name : "이름 모를 생물";
+    toast(`📍 ${nm} 사진을 ${rec.lat !== null ? "핀으로 꽂았어요" : "저장했어요"}${fresh ? " · 도감에 '실제로 만났어요'!" : ""}`);
+    if (fresh) buddySay(`진짜 ${nm}${josa(nm, "을", "를")} 만났구나! 게임에서 본 모습이랑 비교해 봐!`);
+  };
+}
+function fieldWhen(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
+function fieldName(rec) { const s = rec.sp && SPECIES.find((x) => x.id === rec.sp); return s ? s.name : "이름 모를 생물"; }
+function openFieldPhoto(id, back) {
+  const rec = field.pins.find((r) => r.id === id); if (!rec) return;
+  const zi = rec.zone ? zoneIndex(rec.zone) : -1;
+  openModal(`<h2>📍 ${esc(fieldName(rec))}</h2>
+    <img class="fphoto" src="${fieldUrl(rec)}" alt="">
+    <p class="dim" style="margin-top:6px">${fieldWhen(rec.t)} · ${rec.lat !== null ? `${zi >= 0 ? ZONES[zi].icon + " " + ZONES[zi].label + " 구역" : "공원 밖"} · 오차 약 ${Math.round(rec.acc)}m` : "위치 없음"}</p>
+    <div class="btnrow"><button class="btn" id="fpDel">이 사진 지우기</button>${rec.lat !== null && zi >= 0 ? '<button class="btn" id="fpGo">지도에서 그 자리로</button>' : ""}<button class="btn primary" id="fpBack">${back ? "돌아가기" : "닫기"}</button></div>`);
+  box.querySelector("#fpBack").onclick = () => (back ? back() : closeModal());
+  const go = box.querySelector("#fpGo"); if (go) go.onclick = () => { closeModal(); fieldGo(rec.lat, rec.lon); };
+  box.querySelector("#fpDel").onclick = async (e) => {
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "정말 지울까요? 한 번 더"; return; }
+    await fdbDo("readwrite", (st) => st.delete(rec.id)).catch(() => {});
+    await fieldLoad(); back ? back() : closeModal(); toast("사진을 지웠어요");
+  };
+}
+function openFieldRecords() {
+  const list = field.pins.slice().reverse();
+  openModal(`<h2>📍 내 현장 기록 <span class="dim">${list.length}장 · ${field.real.size}종</span></h2>
+    <p class="dim">현장 모드에서 찍은 실제 사진이에요. 이 휴대폰에만 저장돼 있어요.</p>
+    ${list.length ? `<div class="fthumbs">${list.map((r) => `<button data-f="${r.id}"><img src="${fieldUrl(r)}" alt=""><span>${r.lat !== null ? "📍" : ""}${esc(fieldName(r))} · ${fieldWhen(r.t)}</span></button>`).join("")}</div>` : "<p>아직 없어요. 오른쪽 '현장 모드' 버튼을 켜고 공원에서 찍어 보세요!</p>"}
+    <div class="btnrow">${list.length ? '<button class="btn" id="frClear">모두 지우기</button>' : ""}<button class="btn primary" data-close>닫기</button></div>`);
+  box.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => openFieldPhoto(b.dataset.f, openFieldRecords));
+  const cl = box.querySelector("#frClear");
+  if (cl) cl.onclick = async (e) => {
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "정말 모두 지울까요? 한 번 더"; return; }
+    for (const r of field.pins) await fdbDo("readwrite", (st) => st.delete(r.id)).catch(() => {});
+    await fieldLoad(); openFieldRecords();
+  };
+}
+function fieldDexThumbs(id, el) {
+  const mine = field.pins.filter((r) => r.sp === id); if (!mine.length) return;
+  const d = document.createElement("div"); d.className = "panel"; d.style.cssText = "padding:10px 12px;margin-bottom:12px;background:rgba(47,127,208,.15)";
+  d.innerHTML = `<b>📍 내가 공원에서 찍은 사진 ${mine.length}장</b><div class="fthumbs" style="margin-top:8px">${mine.map((r) => `<button data-f="${r.id}"><img src="${fieldUrl(r)}" alt=""><span>${fieldWhen(r.t)}</span></button>`).join("")}</div>`;
+  el.appendChild(d);
+  d.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => openFieldPhoto(b.dataset.f, () => { openDex(); setTimeout(() => showDexDetail(id), 0); }));
+}
+// 지도 그리기: 이 구역 안의 핀(빨강)과 실제 내 위치(파랑)
+function fieldHere() {
+  const out = [];
+  for (const r of field.pins) if (r.lat !== null && fieldZoneOf(r.lat, r.lon) === ZI) { const [x, y] = cellIn(ZONES[ZI], r.lat, r.lon); out.push({ x, y, rec: r }); }
+  return out;
+}
+function pinShape(g, x, y, s, col) {
+  g.fillStyle = col; g.strokeStyle = "#fff"; g.lineWidth = Math.max(1, s / 5);
+  g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - s * 0.9, y - s * 1.1, x - s * 0.8, y - s * 2, x, y - s * 2); g.bezierCurveTo(x + s * 0.8, y - s * 2, x + s * 0.9, y - s * 1.1, x, y); g.fill(); g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - s * 1.35, s * 0.32, 0, Math.PI * 2); g.fill();
+}
+function fieldGpsCell() { if (!field.on || !field.pos || fieldZoneOf(field.pos.lat, field.pos.lon) !== ZI) return null; return cellIn(ZONES[ZI], field.pos.lat, field.pos.lon); }
+function fieldDrawMini(g, W, k, px, py) {
+  for (const q of fieldHere()) { const x = W / 2 + (q.x - px) * k, y = W / 2 + (q.y - py) * k; if (x > 0 && y > 0 && x < W && y < W) pinShape(g, x, y, 7, "#e5484d"); }
+  const c = fieldGpsCell(); if (!c) return;
+  const x = W / 2 + (c[0] - px) * k, y = W / 2 + (c[1] - py) * k, r = Math.max(4, field.pos.acc / (MAP.cell_m || 5) * k);
+  g.fillStyle = "rgba(47,127,208,.18)"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2f7fd0"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+}
+function fieldDrawFull(g, sc) {
+  const pins = fieldHere();
+  for (const q of pins) pinShape(g, q.x * sc, q.y * sc, 17, "#e5484d");
+  const c = fieldGpsCell();
+  if (c) { g.fillStyle = "rgba(47,127,208,.2)"; g.beginPath(); g.arc(c[0] * sc, c[1] * sc, Math.max(8, field.pos.acc / (MAP.cell_m || 5) * sc), 0, Math.PI * 2); g.fill(); g.fillStyle = "#2f7fd0"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(c[0] * sc, c[1] * sc, 8, 0, Math.PI * 2); g.fill(); g.stroke(); }
+  return pins;
+}
+function fieldDrawWorld() { // 게임 화면 속 핀(통통 튀는 빨간 핀)
+  if (!field.pins.length) return;
+  for (const q of fieldHere()) pinShape(ctx, q.x * T, q.y * T - Math.abs(Math.sin(now * 2 + q.x)) * 2, 6, "#e5484d");
+}
+fieldLoad();
+
 // ───────────── 인터넷 없이 쓰기(공원에서 데이터가 약할 때) ─────────────
 // sw.js가 게임 화면·사진·스티커·소리를 휴대폰에 저장해 둠. 학생 기록은 원래부터 휴대폰(localStorage)에만 있음
 const OFFLINE_OK = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
@@ -3126,7 +3339,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, get CLASS() { return CLASS; }, get zi() { return ZI; }, get rows() { return ROWS; }, goZone, spawnAll, openTeacher, shoot, openPhoto, openDex, canStand, soloCard };
+window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, get CLASS() { return CLASS; }, get zi() { return ZI; }, get rows() { return ROWS; }, goZone, spawnAll, openTeacher, shoot, openPhoto, openDex, canStand, soloCard, get field() { return field; } };
 </script>
 </body>
 </html>
