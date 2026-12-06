@@ -79,6 +79,19 @@ if snd_dir.is_dir():
             sounds[int(f.stem)] = "sounds/" + f.name
 html = html.replace("/*__SOUNDS__*/{}", json.dumps(sounds))
 
+# 배경 음악: music/<spring|summer|autumn|winter|evening|bgm>.mp3 (수노 등으로 선생님이 만든 곡). 출처는 music/credits.txt에 적기
+music = {}
+mu_dir = root / "music"
+if mu_dir.is_dir():
+    (out_path.parent / "music").mkdir(parents=True, exist_ok=True)
+    for f in sorted(mu_dir.glob("*.mp3")):
+        if f.stem in ("spring", "summer", "autumn", "winter", "evening", "bgm"):
+            if f.resolve() != (out_path.parent / "music" / f.name).resolve():
+                shutil.copy(f, out_path.parent / "music" / f.name)
+            music[f.stem] = "music/" + f.name
+html = html.replace("/*__MUSIC__*/{}", json.dumps(music))
+print("music:", music)
+
 # 선생님 사진: photos/<생물 번호>.jpg(.png/.webp) 와 photos/credits.json {"번호": "찍은 사람·날짜"}
 photos = {}
 ph_dir = root / "photos"
@@ -96,7 +109,7 @@ if ph_dir.is_dir():
                 c = {"credit": c}
             photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": c.get("credit", "선생님 촬영"), "page": c.get("page")}
 html = html.replace("/*__PHOTOS__*/{}", json.dumps(photos, ensure_ascii=False))
-_mb = sum(f.stat().st_size for d in ("photos", "stickers", "sounds") if (out_path.parent / d).is_dir() for f in (out_path.parent / d).glob("*") if f.suffix != ".json")
+_mb = sum(f.stat().st_size for d in ("photos", "stickers", "sounds", "music") if (out_path.parent / d).is_dir() for f in (out_path.parent / d).glob("*") if f.suffix != ".json")
 html = html.replace("/*__OFFLINE_MB__*/0", str(max(1, round(_mb / 1048576))))
 print("photos:", len(photos))
 print("sounds:", sounds)
@@ -107,7 +120,7 @@ import hashlib
 sw = root / "src" / "sw.js"
 if sw.exists():
     h = hashlib.sha1()
-    for d in ("photos", "stickers", "sounds"):
+    for d in ("photos", "stickers", "sounds", "music"):
         for f in sorted((out_path.parent / d).glob("*")) if (out_path.parent / d).is_dir() else []:
             h.update(f"{d}/{f.name}:{f.stat().st_size}".encode())
     (out_path.parent / "sw.js").write_text(sw.read_text(encoding="utf-8").replace("__ASSETS_VER__", h.hexdigest()[:10]), encoding="utf-8")

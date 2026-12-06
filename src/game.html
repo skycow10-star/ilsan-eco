@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>일산호수공원 생태 탐험 · 습지 구역</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="theme-color" content="#1d3a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="생태탐험">
 <style>
   :root {
     --panel: rgba(24, 48, 34, 0.92);
@@ -47,7 +54,16 @@
   #menu .mtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
   #menu .mtiles button { flex-direction: column; justify-content: center; gap: 2px; background: rgba(255,255,255,.07); padding: 10px 4px; font-size: 13px; text-align: center; }
   #menu .mtiles button:hover { background: rgba(255,255,255,.14); }
-  #menu .mtiles i { font-style: normal; font-size: 22px; line-height: 1.1; }
+  #menu .mtiles i { font-style: normal; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 3px; background: var(--tc, #4caf50); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  #menu .mtiles i .ic { width: 24px; height: 24px; --fa: .28; }
+  #menu .t-dex { --tc: #3f9b5b; } #menu .t-mission { --tc: #e0794a; } #menu .t-solo { --tc: #4a8fd4; } #menu .t-record { --tc: #d9a628; }
+  .ic { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --fa: .2; }
+  .ic .f { fill: currentColor; stroke: none; opacity: var(--fa); }
+  #menu > button .ic, #menu .mteach .ic, #menu .mfoot .ic { color: #b9dcbf; }
+  #menu .mteach summary { display: flex; align-items: center; gap: 6px; }
+  #menuBtn { display: flex; align-items: center; gap: 6px; } #menuBtn .ic { width: 18px; height: 18px; }
+  #missionBtn { display: flex; } #missionBtn, #soloBtn { align-items: center; justify-content: center; gap: 6px; } #missionBtn .ic, #soloBtn .ic { width: 17px; height: 17px; }
+  #missionBtn.done .ic { color: #ffd34d; }
   #menu .msec { font-size: 11px; font-weight: 800; color: var(--ink-dim); letter-spacing: .05em; margin: 8px 10px 2px; }
   #menu .tg .sw { margin-left: auto; width: 34px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.18); position: relative; flex: none; transition: background .15s; }
   #menu .tg .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
@@ -251,32 +267,34 @@
 <div id="atm"></div>
 <div id="hud" class="panel"></div>
 <div id="chips"></div>
-<button id="menuBtn" class="panel">☰ 메뉴</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dex" viewBox="0 0 24 24"><path class="f" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-solo" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13.5" r="7.5"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.3-1.3"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><path class="f" d="M12 9.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z"/><path d="M7 2.5l3 6M17 2.5l-3 6"/><circle cx="12" cy="14.5" r="6.5"/></symbol><symbol id="i-month" viewBox="0 0 24 24"><rect class="f" x="3" y="5" width="18" height="16" rx="3"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13c2.5 0 3.5 1.5 3.5 3.5-2.5 0-3.5-1.5-3.5-3.5zM12 13v5"/></symbol><symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2zM9.5 4.6a3 3 0 015 0"/><rect x="9" y="13" width="6" height="4" rx="1"/></symbol><symbol id="i-sendres" viewBox="0 0 24 24"><path class="f" d="M21 3L3 10.5l7 3 3 7.5z"/><path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/></symbol><symbol id="i-classres" viewBox="0 0 24 24"><rect class="f" x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol><symbol id="i-offline" viewBox="0 0 24 24"><rect class="f" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></symbol><symbol id="i-mini" viewBox="0 0 24 24"><path class="f" d="M9 3.5l6 3v14l-6-3z"/><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4zM16.5 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><circle class="f" cx="6.5" cy="18" r="2.8"/><circle class="f" cx="17.5" cy="16" r="2.8"/><path d="M9.3 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/><path d="M9.3 9l11-2"/></symbol><symbol id="i-buddy" viewBox="0 0 24 24"><path class="f" d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><path d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><path d="M9 15.5c2 1.3 4 1.3 6 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol><symbol id="i-tutorial" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol><symbol id="i-teacher" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path class="f" d="M3 13h5l1 3h6l1-3h5v6a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 13l3-8h12l3 8v6a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-teach" viewBox="0 0 24 24"><path class="f" d="M2 9l10-5 10 5-10 5z"/><path d="M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6"/></symbol><symbol id="i-who" viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-6.5 8-6.5s8 2.1 8 6.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006.6 7M4.5 3v4.5H9"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
+<button id="menuBtn" class="panel"><svg class="ic"><use href="#i-menu"/></svg>메뉴</button>
 <div id="menu" class="panel">
   <div class="mtiles">
-    <button data-act="dex"><i>📖</i>생물 도감</button>
-    <button data-act="mission"><i>🎯</i>오늘의 미션</button>
-    <button data-act="solo" id="menuSolo"><i>⏱️</i>혼자 도전</button>
-    <button data-act="record"><i>🏅</i>탐험 기록</button>
+    <button data-act="dex" class="t-dex"><i><svg class="ic"><use href="#i-dex"/></svg></i>생물 도감</button>
+    <button data-act="mission" class="t-mission"><i><svg class="ic"><use href="#i-mission"/></svg></i>오늘의 미션</button>
+    <button data-act="solo" id="menuSolo" class="t-solo"><i><svg class="ic"><use href="#i-solo"/></svg></i>혼자 도전</button>
+    <button data-act="record" class="t-record"><i><svg class="ic"><use href="#i-record"/></svg></i>탐험 기록</button>
   </div>
   <div class="msec">탐험</div>
-  <button data-act="month">🗓️ 계절·시간 바꾸기</button>
-  <button data-act="dress">🎒 탐험가 꾸미기</button>
-  <button data-act="sendres">📮 선생님께 결과 보내기</button>
-  <button data-act="classres" id="classResBtn" style="display:none">📋 수업 결과 보기</button>
+  <button data-act="month"><svg class="ic"><use href="#i-month"/></svg>계절·시간 바꾸기</button>
+  <button data-act="dress"><svg class="ic"><use href="#i-dress"/></svg>탐험가 꾸미기</button>
+  <button data-act="sendres"><svg class="ic"><use href="#i-sendres"/></svg>선생님께 결과 보내기</button>
+  <button data-act="classres" id="classResBtn" style="display:none"><svg class="ic"><use href="#i-classres"/></svg>수업 결과 보기</button>
   <div class="msec">설정</div>
-  <button data-act="offline">📶 인터넷 없이 쓰기 준비</button>
-  <button data-act="mini" class="tg">🗺️ 작은 지도<span class="sw"></span></button>
-  <button data-act="sound" class="tg">🔊 소리<span class="sw"></span></button>
-  <button data-act="buddy" class="tg">🐸 안내 친구 맹이<span class="sw"></span></button>
+  <button data-act="offline"><svg class="ic"><use href="#i-offline"/></svg>인터넷 없이 쓰기 준비</button>
+  <button data-act="mini" class="tg"><svg class="ic"><use href="#i-mini"/></svg>작은 지도<span class="sw"></span></button>
+  <button data-act="sound" class="tg"><svg class="ic"><use href="#i-sound"/></svg>소리<span class="sw"></span></button>
+  <button data-act="music" class="tg" id="musicTg"><svg class="ic"><use href="#i-music"/></svg>배경 음악<span class="sw"></span></button>
+  <button data-act="buddy" class="tg"><svg class="ic"><use href="#i-buddy"/></svg>안내 친구 맹이<span class="sw"></span></button>
   <div class="msec">도움말</div>
-  <button data-act="help">❓ 탐험 약속·조작법</button>
-  <button data-act="tutorial">🐦 튜토리얼 다시 보기</button>
-  <details class="mteach"><summary>🧑‍🏫 선생님 메뉴</summary>
-    <button data-act="teacher">🔗 수업 링크 만들기</button>
-    <button data-act="inbox">📥 모은 결과 보기</button>
+  <button data-act="help"><svg class="ic"><use href="#i-help"/></svg>탐험 약속·조작법</button>
+  <button data-act="tutorial"><svg class="ic"><use href="#i-tutorial"/></svg>튜토리얼 다시 보기</button>
+  <details class="mteach"><summary><svg class="ic"><use href="#i-teach"/></svg>선생님 메뉴</summary>
+    <button data-act="teacher"><svg class="ic"><use href="#i-teacher"/></svg>수업 링크 만들기</button>
+    <button data-act="inbox"><svg class="ic"><use href="#i-inbox"/></svg>모은 결과 보기</button>
   </details>
-  <div class="mfoot"><button data-act="who">🙋 탐험가 바꾸기</button><button data-act="reset">↺ 처음부터</button></div>
+  <div class="mfoot"><button data-act="who"><svg class="ic"><use href="#i-who"/></svg>탐험가 바꾸기</button><button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>처음부터</button></div>
 </div>
 <div id="joy"><div class="knob"></div></div>
 <div id="actions">
@@ -285,8 +303,8 @@
   <button id="shootBtn" class="rbtn"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M8 3l2-3h6l2 3h5a3 3 0 013 3v13a3 3 0 01-3 3H3a3 3 0 01-3-3V6a3 3 0 013-3h5z" fill="currentColor"/><circle cx="13" cy="12" r="5.5" fill="#f3e3b3"/><circle cx="13" cy="12" r="3.5" fill="currentColor"/></svg>촬영<span class="keyhint">Space</span></button>
 </div>
 <canvas id="mini" title="눌러서 전체 지도 보기"></canvas><div id="miniHint">눌러서 전체 지도</div>
-<button id="missionBtn">🎯 오늘의 미션</button>
-<button id="soloBtn">⏱️ 혼자 도전</button>
+<button id="missionBtn"><svg class="ic"><use href="#i-mission"/></svg><span>오늘의 미션</span></button>
+<button id="soloBtn"><svg class="ic"><use href="#i-solo"/></svg><span>혼자 도전</span></button>
 <div id="tut" class="panel"><canvas id="tutFace" width="12" height="12"></canvas><div class="tmain"><div class="thead"><span class="tname">반짝이 박사</span><span class="tdots" id="tutStep"></span><button id="tutSkip">건너뛰기</button></div><p id="tutText"></p><div class="tbtns"><span class="todo" id="tutTodo"></span><button id="tutNext" class="go">다음 ▶</button></div></div></div>
 <div id="toast" class="panel"></div>
 <div id="flash"></div>
@@ -298,6 +316,7 @@ const ZONES = /*__ZONES__*/[];                 // 구역들: {key, label, icon, 
 let ZI = 0, MAP = ZONES[0].map;
 const SPECIES = /*__SPECIES__*/[];
 const SOUND_FILES = /*__SOUNDS__*/{};
+const MUSIC_FILES = /*__MUSIC__*/{};       // 배경 음악(music/spring·summer·autumn·winter·evening·bgm.mp3, 선생님이 만든 곡이 있을 때만)
 const OFFLINE_MB = /*__OFFLINE_MB__*/0;     // 인터넷 없이 쓰기로 받을 파일 크기(빌드가 채움)
 const INAT = /*__INAT__*/{}; // 아이내추럴리스트 일산호수공원 관찰 기록 (날짜·지도 범위). 생물마다 sp.inat = [건수, 분류군 번호]
 function inatRow(sp) { // 도감·사진 화면: 진짜 공원에서 사람들이 남긴 관찰 기록 수
@@ -1489,14 +1508,15 @@ function toggleSneak() { sneaking = !sneaking; sneakBtn.classList.toggle("on", s
 const menu = document.getElementById("menu");
 function menuSync() {
   const tg = (a, on) => { const b = menu.querySelector(`[data-act="${a}"]`); if (b) b.classList.toggle("on", !!on); };
-  tg("mini", save.mini !== false); tg("sound", save.audio !== false); tg("buddy", buddyOn());
+  tg("mini", save.mini !== false); tg("sound", save.audio !== false); tg("buddy", buddyOn()); tg("music", save.music !== false);
+  document.getElementById("musicTg").style.display = Object.keys(MUSIC_FILES).length ? "" : "none";
   document.getElementById("menuSolo").style.display = CLASS ? "none" : "";
 }
 document.getElementById("menuBtn").addEventListener("click", () => { menuSync(); menu.classList.toggle("open"); });
 document.addEventListener("pointerdown", (e) => { if (menu.classList.contains("open") && !e.target.closest("#menu, #menuBtn")) menu.classList.remove("open"); });
 menu.addEventListener("click", (e) => {
   const act = e.target.closest("button")?.dataset.act; if (!act) return;
-  if (!["mini", "sound", "buddy"].includes(act)) menu.classList.remove("open");
+  if (!["mini", "sound", "buddy", "music"].includes(act)) menu.classList.remove("open");
   if (act === "dex") openDex(); if (act === "month") openMonth(); if (act === "help") openHelp(); if (act === "reset") openReset();
   if (act === "record") openRecord();
   if (act === "mission") openMissions();
@@ -1511,6 +1531,7 @@ menu.addEventListener("click", (e) => {
   if (act === "inbox") openInbox();
   if (act === "sendres") { if (CLASS && session()) openClassResult(); else { openModal(`<h2>📮 선생님께 결과 보내기</h2><p><b>${esc(profile || "")}</b> · 도감 <b>${dexCount()}</b>종 · 관찰 완료 ${obsCount()} · 지킴이 점수 ${save.score}</p>${resultQRBlock()}<div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); makeQR(resultURL(), box.querySelector("#resQR")); } }
   if (act === "buddy") { save.buddy = !buddyOn(); persist(); buddy.placed = false; toast(buddyOn() ? "맹이가 따라와요 🐸" : "맹이는 쉬고 있을게요"); }
+  if (act === "music") { save.music = save.music === false; persist(); sfxInit(); }
   if (act === "sound") { save.audio = !save.audio; persist(); sfxInit(); toast(save.audio ? "소리를 켰어요 🔊" : "소리를 껐어요 🔇"); }
   menuSync();
 });
@@ -1619,9 +1640,18 @@ function findTarget() {
 }
 let target = null;
 
+// 찍는 느낌: 누르면 0.38초 동안 초점 맞추기(삑삑 + 테두리가 조여듦) → 찰칵(화면 깜빡 + 기계식 셔터 소리)
+let focusing = null;
 function shoot() {
+  if (modalOpen() || focusing) return;
+  focusing = { t0: performance.now(), c: findTarget() };
+  SFX.focus();
+  setTimeout(fireShutter, 380);
+}
+function fireShutter() {
+  focusing = null;
   if (modalOpen()) return;
-  flash(); SFX.shutter();
+  flash(true); SFX.shutter();
   const c = findTarget();
   if (!c) { toast("찍을 생물이 없어요 · 생물 쪽을 바라보고 가까이 가요", true); return; }
   const d = Math.hypot(c.x - player.x, c.y - player.y);
@@ -1641,6 +1671,7 @@ function shoot() {
   if (isNew) SFX.register();
   if (isNew) buddySay(`우와, ${c.sp.name}! 도감 ${dexCount()}번째 친구야!`);
   openPhoto(c.sp, stars, isNew, d, beh);
+  if (box.animate) box.animate([{ transform: "scale(.9) rotate(-2deg)", filter: "brightness(2.4)" }, { transform: "none", filter: "none" }], { duration: 500, easing: "cubic-bezier(.2,.8,.3,1.2)" });
 }
 
 // ───────────────────────── 그리기 ─────────────────────────
@@ -1777,9 +1808,11 @@ function creatureDraw(c) {
 function brackets(c, t) {
   const img = c.isTree ? spTreeImg(c.sp) : SPR[c.sp.id], s = c.isTree ? 1 : c.sp.scale, w = img.width * s, h = img.height * s;
   let y = c.y - (c.airborne ? 10 : c.trunk ? 7 : c.perch ? 15 : 0);
-  const pad = 3 + Math.sin(t * 6) * 1, x0 = c.x - w / 2 - pad, x1 = c.x + w / 2 + pad, y0 = y - h - pad, y1 = y + pad, L = 4;
+  const fk = focusing && focusing.c === c ? Math.min(1, (performance.now() - focusing.t0) / 330) : -1;
+  const pad = fk >= 0 ? 3 + (1 - fk) * 14 : 3 + Math.sin(t * 6) * 1, x0 = c.x - w / 2 - pad, x1 = c.x + w / 2 + pad, y0 = y - h - pad, y1 = y + pad, L = 4;
   ctx.lineWidth = 1.5;
-  for (const [col, off] of [["rgba(0,0,0,.45)", 0.75], ["#ffffff", 0]]) {
+  if (fk >= 0) ctx.lineWidth = 2;
+  for (const [col, off] of [["rgba(0,0,0,.45)", 0.75], [fk >= 1 ? "#7cf08a" : fk >= 0 ? "#ffd34d" : "#ffffff", 0]]) {
     ctx.strokeStyle = col; ctx.beginPath();
     const a = off;
     ctx.moveTo(x0 + a, y0 + L + a); ctx.lineTo(x0 + a, y0 + a); ctx.lineTo(x0 + L + a, y0 + a);
@@ -2049,8 +2082,8 @@ function soloUi() {
   const soloBtn = document.getElementById("soloBtn");
   if (!profile || CLASS || tut || !save.tutDone) { soloBtn.style.display = "none"; return; }
   const run = save.solo && !save.solo.ended;
-  soloBtn.style.display = "block"; soloBtn.classList.toggle("run", !!run);
-  soloBtn.textContent = run ? "⏱️ 도전 중" : "⏱️ 혼자 도전";
+  soloBtn.style.display = "flex"; soloBtn.classList.toggle("run", !!run);
+  soloBtn.lastChild.textContent = run ? "도전 중" : "혼자 도전";
 }
 document.getElementById("soloBtn").onclick = openSolo;
 function updateHud() {
@@ -2107,7 +2140,12 @@ let toastTimer = 0;
 const toastEl = document.getElementById("toast");
 function toast(msg, warn) { toastEl.textContent = msg; toastEl.style.background = warn ? "#7a3a26" : ""; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600); }
 const flashEl = document.getElementById("flash");
-function flash() { flashEl.style.transition = "none"; flashEl.style.opacity = 0.7; requestAnimationFrame(() => { flashEl.style.transition = "opacity .35s"; flashEl.style.opacity = 0; }); }
+// 찰칵: 셔터 막이 닫히듯 잠깐 어두워졌다가 하얗게 번쩍
+function flash(shutter) {
+  flashEl.style.transition = "none";
+  if (shutter) { flashEl.style.background = "#000"; flashEl.style.opacity = 0.85; setTimeout(() => { flashEl.style.background = "#fff"; flashEl.style.opacity = 0.75; requestAnimationFrame(() => { flashEl.style.transition = "opacity .4s"; flashEl.style.opacity = 0; }); }, 70); return; }
+  flashEl.style.opacity = 0.7; requestAnimationFrame(() => { flashEl.style.transition = "opacity .35s"; flashEl.style.opacity = 0; });
+}
 
 // ───────────────────────── 창(모달) ─────────────────────────
 const modal = document.getElementById("modal"), box = document.getElementById("modalBox");
@@ -2701,7 +2739,13 @@ function noise(dur, vol = 0.3, freq = 1000, type = "bandpass", when = 0) {
   src.connect(f); f.connect(gn); gn.connect(sctx.destination); src.start(t0, rand()); src.stop(t0 + dur + 0.02);
 }
 const SFX = {
-  shutter() { noise(0.04, 0.5, 4000, "highpass"); noise(0.05, 0.35, 1500, "bandpass", 0.06); },
+  // 기계식 카메라: 셔터 열림 '찰' + 거울 '턱' + 닫힘 '칵' + 필름 감는 '드르륵'
+  shutter() {
+    noise(0.012, 0.7, 6000, "highpass"); noise(0.03, 0.4, 2600, "bandpass"); tone(150, 0.07, "sine", 0.3, 0, 70);
+    noise(0.014, 0.6, 5000, "highpass", 0.075); noise(0.045, 0.35, 1800, "bandpass", 0.075); tone(3200, 0.02, "square", 0.04, 0.078);
+    for (let i = 0; i < 7; i++) noise(0.018, 0.09, 900 + (i % 2) * 300, "bandpass", 0.2 + i * 0.028);
+  },
+  focus() { tone(2350, 0.045, "square", 0.045); tone(2350, 0.045, "square", 0.045, 0.085); },
   register() { [523, 659, 784, 1047].forEach((fq, i) => tone(fq, 0.22, "triangle", 0.18, 0.12 + i * 0.09)); },
   correct() { tone(660, 0.12, "sine", 0.25); tone(990, 0.25, "sine", 0.25, 0.1); },
   wrong() { tone(260, 0.25, "square", 0.06, 0, 180); },
@@ -2715,7 +2759,30 @@ const SFX = {
   drum(pan, vol) { for (let i = 0; i < 9; i++) noise(0.03, vol * 1.6, 700, "lowpass", i * 0.055); },
   croak(pan, vol, big) { for (let i = 0; i < (big ? 2 : 4); i++) tone(big ? 90 : 520, big ? 0.35 : 0.07, big ? "sawtooth" : "square", vol * (big ? 0.8 : 0.4), i * (big ? 0.45 : 0.12), big ? 70 : 440, pan); },
 };
+// 배경 음악: 계절(저녁이면 evening)에 맞는 곡 → 없으면 bgm. 창이 열리면 작게. 파일은 fetch로 받아(인터넷 없이 쓰기 저장본과 같이) 재생
+const music = { el: null, key: null, urls: {} };
+function musicPick() {
+  const se = { "봄": "spring", "여름": "summer", "가을": "autumn", "겨울": "winter" }[seasonOf(save.month)];
+  for (const k of [save.tod === "저녁" ? "evening" : null, se, "bgm"]) if (k && MUSIC_FILES[k]) return k;
+  return Object.keys(MUSIC_FILES)[0] || null;
+}
+function musicTick() {
+  const on = sctx && save && save.audio !== false && save.music !== false && !document.hidden;
+  const k = on ? musicPick() : null;
+  if (!k) { if (music.el && !music.el.paused) music.el.pause(); return; }
+  if (music.key !== k) {
+    music.key = k; if (music.el) music.el.pause();
+    const el = music.el = new Audio(); el.loop = true; el.volume = 0;
+    const go = (u) => { if (music.key !== k) return; el.src = u; el.play().catch(() => {}); };
+    if (music.urls[k]) go(music.urls[k]);
+    else fetch(MUSIC_FILES[k]).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => { music.urls[k] = URL.createObjectURL(b); go(music.urls[k]); }).catch(() => {});
+  }
+  const el = music.el; if (!el.src) return;
+  if (el.paused) el.play().catch(() => {});
+  const want = modalOpen() ? 0.12 : 0.32; el.volume = Math.max(0, Math.min(1, el.volume + (want - el.volume) * 0.04));
+}
 function ambientTick() {
+  musicTick();
   if (!sctx || !ambGain) return;
   const near = save.audio !== false && !modalOpen() && nearChars(Math.floor(player.x / T), Math.floor(player.y / T), "DWs", 3);
   ambGain.gain.setTargetAtTime(near ? 0.035 : 0.0, sctx.currentTime, 0.6);
@@ -2800,7 +2867,7 @@ function missionUi() {
   const m = save && save.mission; if (!m || !profile) { missionBtn.style.display = "none"; return; }
   missionBtn.style.display = "";
   const n = m.done.filter(Boolean).length;
-  missionBtn.textContent = m.all ? "🏅 미션 완료!" : `🎯 미션 ${n}/${m.items.length}`;
+  missionBtn.lastChild.textContent = m.all ? "미션 완료!" : `미션 ${n}/${m.items.length}`; missionBtn.classList.toggle("done", !!m.all);
   missionBtn.classList.toggle("alldone", !!m.all);
 }
 missionBtn.onclick = openMissions;
@@ -2975,7 +3042,7 @@ function openInbox() {
 const OFFLINE_OK = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
 if (OFFLINE_OK) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 function offlineList() {
-  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES)];
+  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES), ...Object.values(MUSIC_FILES)];
   return { local: l, qr: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" };
 }
 async function offlineHave() {

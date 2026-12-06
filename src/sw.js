@@ -1,5 +1,5 @@
 // 인터넷 없이 쓰기(서비스 워커). tools/build.py가 __ASSETS_VER__를 그림·사진·소리 파일 목록으로 채워 루트 sw.js로 복사함.
-// 게임 화면(index.html)은 인터넷이 되면 늘 새로 받고(3초 안에 안 오면 저장본), 사진·스티커·소리는 한 번 받으면 저장본을 씀.
+// 게임 화면(index.html)은 인터넷이 되면 늘 새로 받고(3초 안에 안 오면 저장본), 사진·스티커·소리·음악은 한 번 받으면 저장본을 씀.
 const PAGE = "ilsan-page";
 const ASSETS = "ilsan-assets-__ASSETS_VER__";
 const QR = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
@@ -29,6 +29,6 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === location.origin) {
     const path = u.pathname.slice(new URL(self.registration.scope).pathname.length);
     if (req.mode === "navigate" || path === "" || path === "index.html") { e.respondWith(pageFirst(req)); return; }
-    if (/^(photos|stickers|sounds)\//.test(path)) { e.respondWith(assetFirst(req)); return; }
+    if (/^(photos|stickers|sounds|music)\//.test(path)) { e.respondWith(assetFirst(req)); return; }
   } else if (req.url === QR) { e.respondWith(assetFirst(req)); }
 });
