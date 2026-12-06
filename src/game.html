@@ -76,6 +76,12 @@
   .looks button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; border-radius: 14px; padding: 8px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
   .looks button.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
   .looks img { width: 48px; height: 72px; image-rendering: pixelated; }
+  .dressprev { display: flex; justify-content: center; gap: 18px; padding: 10px; margin: 6px 0 8px; border-radius: 14px; background: #8fb870; }
+  .dressprev img { width: 64px; height: 96px; image-rendering: pixelated; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .swatches .sw { display: flex; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 999px; padding: 6px 12px 6px 6px; font-weight: 800; font-size: 13px; background: rgba(255,255,255,.1); color: inherit; }
+  .swatches .sw i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(0,0,0,.35); }
+  .swatches .sw.on { border-color: #f3d27a; background: rgba(243,210,122,.18); }
   .profiles button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800; background: rgba(255,255,255,.1); }
   .nameinput { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--ink); margin-top: 6px; }
   .nameinput:focus { outline: none; border-color: var(--cream); }
@@ -212,7 +218,9 @@
   <button data-act="classres" id="classResBtn" style="display:none">📋 수업 결과 보기</button>
   <button data-act="teacher">🧑‍🏫 수업 링크 만들기 (선생님)</button>
   <button data-act="mini">🗺️ 작은 지도 켜기/끄기</button>
+  <button data-act="dress">🎒 탐험가 꾸미기</button>
   <button data-act="sound">🔊 소리 켜기/끄기</button>
+  <button data-act="buddy">🐸 안내 친구 맹이 데려가기/두고 가기</button>
   <button data-act="who">🙋 탐험가 바꾸기</button>
   <button data-act="reset">↺ 처음부터 하기</button>
 </div>
@@ -385,9 +393,71 @@ const HERO_PAL = {
 };
 HERO_PAL.g = Object.assign({}, HERO_PAL.b, { B: "#d86a6a", h: "#4a2e24", H: "#2e1c16", v: "#4a8a8a", V: "#346a6a" });
 const HERO = {"b":{"down":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.",".offffffffffffo.",".offweffffweffo.",".offeeffffeeffo.",".ofcffffffffcfo.",".oFffffnnffffFo.","..oFFffffffFFo..","..ovvssssssvvo..",".ovvvsmmmmsvvvo.","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.",".offffffffffffo.",".offweffffweffo.",".offeeffffeeffo.",".ofcffffffffcfo.",".oFffffnnffffFo.","..oFFffffffFFo..","..ovvssssssvvo..",".ovvvsmmmmsvvvo.","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..obbbo..","..obbbo..ooooo..","..ooooo........."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.",".offffffffffffo.",".offweffffweffo.",".offeeffffeeffo.",".ofcffffffffcfo.",".oFffffnnffffFo.","..oFFffffffFFo..","..ovvssssssvvo..",".ovvvsmmmmsvvvo.","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.",".offffffffffffo.",".offweffffweffo.",".offeeffffeeffo.",".ofcffffffffcfo.",".oFffffnnffffFo.","..oFFffffffFFo..","..ovvssssssvvo..",".ovvvsmmmmsvvvo.","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..obbbo..oPppo..","..ooooo..obbbo..",".........ooooo.."]],"up":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHHHHHHHHHHHHo.","..oFffffffffFo..","...offffffffo...","..ovvggggggvvo..",".ovvGggggggGvvo.","ofvvGggggggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHHHHHHHHHHHHo.","..oFffffffffFo..","...offffffffo...","..ovvggggggvvo..",".ovvGggggggGvvo.","ofvvGggggggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..obbbo..oPppo..","..ooooo..obbbo..",".........ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHHHHHHHHHHHHo.","..oFffffffffFo..","...offffffffo...","..ovvggggggvvo..",".ovvGggggggGvvo.","ofvvGggggggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHHHHHHHHHHHHo.","..oFffffffffFo..","...offffffffo...","..ovvggggggvvo..",".ovvGggggggGvvo.","ofvvGggggggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..obbbo..","..obbbo..ooooo..","..ooooo........."]],"side":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhho..",".ofweffffhHhho..",".ofeefffffHhho..","..ofcfffffhho...","..oFffnffFho....","...oFFffFFo.....","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....",".....oppPpo.....",".....obbbbo.....",".....oooooo....."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhho..",".ofweffffhHhho..",".ofeefffffHhho..","..ofcfffffhho...","..oFffnffFho....","...oFFffFFo.....","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....","....oppo.oPpo...","...obbbo.obbo...","...ooooo.oooo..."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhho..",".ofweffffhHhho..",".ofeefffffHhho..","..ofcfffffhho...","..oFffnffFho....","...oFFffFFo.....","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....",".....oppPpo.....",".....obbbbo.....",".....oooooo....."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhho..",".ofweffffhHhho..",".ofeefffffHhho..","..ofcfffffhho...","..oFffnffFho....","...oFFffFFo.....","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....","....oppo.oPpo...","...obbbo.obbo...","...ooooo.oooo..."]]},"g":{"down":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.","ohffffffffffffho","ohffweffffweffho","ohffeeffffeeffho","ohfcffffffffcfho","ohFffffnnffffFho","ohhFFffffffFFhho","ohhvvssssssvvhho","oHvvvsmmmmsvvvHo","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.","ohffffffffffffho","ohffweffffweffho","ohffeeffffeeffho","ohfcffffffffcfho","ohFffffnnffffFho","ohhFFffffffFFhho","ohhvvssssssvvhho","oHvvvsmmmmsvvvHo","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..obbbo..","..obbbo..ooooo..","..ooooo........."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.","ohffffffffffffho","ohffweffffweffho","ohffeeffffeeffho","ohfcffffffffcfho","ohFffffnnffffFho","ohhFFffffffFFhho","ohhvvssssssvvhho","oHvvvsmmmmsvvvHo","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohfffhhhhfffho.","ohffffffffffffho","ohffweffffweffho","ohffeeffffeeffho","ohfcffffffffcfho","ohFffffnnffffFho","ohhFFffffffFFhho","ohhvvssssssvvhho","oHvvvsmmmmsvvvHo","ofvvvmMMmmvvvVfo","ofvvvmmmmmvvvVfo",".oVvvvvvvvvvvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..obbbo..oPppo..","..ooooo..obbbo..",".........ooooo.."]],"up":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHhhhhhhhhhhHo.","..oHhhhhhhhhHo..","..oHHhhhhhhHHo..","..ovvHhhhhHvvo..",".ovvGgHhhHgGvvo.","ofvvGggHHggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHhhhhhhhhhhHo.","..oHhhhhhhhhHo..","..oHHhhhhhhHHo..","..ovvHhhhhHvvo..",".ovvGgHhhHgGvvo.","ofvvGggHHggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..obbbo..oPppo..","..ooooo..obbbo..",".........ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHhhhhhhhhhhHo.","..oHhhhhhhhhHo..","..oHHhhhhhhHHo..","..ovvHhhhhHvvo..",".ovvGgHhhHgGvvo.","ofvvGggHHggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..oPppo..","..obbbo..obbbo..","..ooooo..ooooo.."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo",".ohhhhhhhhhhhho.",".ohhhhhhhhhhhho.",".oHhhhhhhhhhhHo.",".oHhhhhhhhhhhHo.",".oHHhhhhhhhhHHo.",".oHhhhhhhhhhhHo.","..oHhhhhhhhhHo..","..oHHhhhhhhHHo..","..ovvHhhhhHvvo..",".ovvGgHhhHgGvvo.","ofvvGggHHggGvVfo","ofvvGgGGGGgGvVfo",".oVvGGGGGGGGvVo.","..oVVVVVVVVVVo..","..oppppppppppo..","..oppPo..obbbo..","..obbbo..ooooo..","..ooooo........."]],"side":[["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhhho.",".ofweffffhHhhho.",".ofeefffffHhhho.","..ofcfffffhhhHo.","..oFffnffFhhHo..","...oFFffFFHHo...","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....",".....oppPpo.....",".....obbbbo.....",".....oooooo....."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhhho.",".ofweffffhHhhho.",".ofeefffffHhhho.","..ofcfffffhhhHo.","..oFffnffFhhHo..","...oFFffFFHHo...","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....","....oppo.oPpo...","...obbbo.obbo...","...ooooo.oooo..."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhhho.",".ofweffffhHhhho.",".ofeefffffHhhho.","..ofcfffffhhhHo.","..oFffnffFhhHo..","...oFFffFFHHo...","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....",".....oppPpo.....",".....obbbbo.....",".....oooooo....."],["....oooooooo....","...otttttttto...","...otttttttto...","...oBBBBBBBBo...",".oottttttttttoo.","oTTTTTTTTTTTTTTo","..ohhhhhhhhhho..","..offfhhhhhhho..",".offffffhhhhhho.",".ofweffffhHhhho.",".ofeefffffHhhho.","..ofcfffffhhhHo.","..oFffnffFhhHo..","...oFFffFFHHo...","....ovvssvvgo...","...ommvvvvvggo..","...oMmvvvvVggo..","...ofvvvvvVGGo..","....oVVVVVVGo...","....oVVVVVVo....",".....opppppo....","....oppo.oPpo...","...obbbo.obbo...","...ooooo.oooo..."]]}};
-const PSPR = {};
-for (const g of ["b", "g"]) { PSPR[g] = {}; for (const d of ["down", "up", "side"]) PSPR[g][d] = HERO[g][d].map((rows) => makeSprite(rows, HERO_PAL[g])); }
+// 탐험가 꾸미기: 모자·조끼·머리 색 (탐험가마다 저장)
+const HERO_OPTS = {
+  hat: [["밀짚", "#e8cf86", "#b8964e"], ["하늘", "#8ec8e8", "#5a94b8"], ["빨강", "#e06a5a", "#a84438"], ["초록", "#7ab86a", "#4a8a44"], ["노랑", "#f2d04a", "#c0a030"], ["하양", "#f2f0ea", "#c0bcb0"]],
+  vest: [["초록", "#4f8a5a", "#3a6a44"], ["청록", "#4a8a8a", "#346a6a"], ["주황", "#e0874a", "#b0602e"], ["남색", "#4a5a9a", "#36427a"], ["보라", "#8a6ab0", "#6a4e8a"], ["빨강", "#c8504a", "#983a36"]],
+  hair: [["검정", "#2e2424", "#181212"], ["갈색", "#4a2e24", "#2e1c16"], ["밤색", "#6a4228", "#4a2c18"], ["노랑", "#c8a050", "#9a7838"]],
+};
 const heroLook = () => (save && save.look === "g" ? "g" : "b");
+function heroCfg(look = heroLook()) {
+  const pick = (k, def) => { const v = save && save[k]; return Number.isInteger(v) && v >= 0 && v < HERO_OPTS[k.slice(4).toLowerCase()].length ? v : def; };
+  return { look, hat: pick("heroHat", 0), vest: pick("heroVest", look === "g" ? 1 : 0), hair: pick("heroHair", look === "g" ? 1 : 0) };
+}
+const HERO_CACHE = {};
+function heroFrames(cfg) {
+  const key = [cfg.look, cfg.hat, cfg.vest, cfg.hair].join(); if (HERO_CACHE[key]) return HERO_CACHE[key];
+  const [, t, T2] = HERO_OPTS.hat[cfg.hat], [, v, V] = HERO_OPTS.vest[cfg.vest], [, h, H] = HERO_OPTS.hair[cfg.hair];
+  const pal = Object.assign({}, HERO_PAL[cfg.look], { t, T: T2, v, V, h, H }), out = {};
+  for (const d of ["down", "up", "side"]) out[d] = HERO[cfg.look][d].map((rows) => makeSprite(rows, pal));
+  return (HERO_CACHE[key] = out);
+}
+
+// 안내 친구 맹이(맹꽁이): 탐험가를 졸졸 따라다니며, 못 찍은 생물이 가까우면 '!'로, 오래 멈춰 있으면 방향 힌트로 알려 준다
+const BUDDY_PAL = { o: "#2a2a1a", a: "#b8a050", A: "#8a7838", d: "#5a4a28", y: "#e8dca0", w: "#ffffff", k: "#1a1a12" };
+const BUDDY_ROWS = {"sit": ["..............", "..oo......oo..", ".owwo....owwo.", ".owko....okwo.", "oaaaaaaaaaaaao", "oaadaaaaaadaao", "oaaoaaaaaaoaao", "oaaaooooooaaao", "oAyyyyyyyyyyAo", "oAAyyyyyyyyAAo", ".oAAAAAAAAAAo.", "oAAo......oAAo", "ooo........ooo"], "hop": ["..oo......oo..", ".owwo....owwo.", ".owko....okwo.", "oaaaaaaaaaaaao", "oaadaaaaaadaao", "oaaoaaaaaaoaao", "oaaaooooooaaao", "oAyyyyyyyyyyAo", "oAAyyyyyyyyAAo", ".oAAAAAAAAAAo.", ".oAo......oAo.", ".oAAo....oAAo.", ".ooo......ooo."]};
+const BSPR = { sit: makeSprite(BUDDY_ROWS.sit, BUDDY_PAL), hop: makeSprite(BUDDY_ROWS.hop, BUDDY_PAL) };
+const buddy = { x: 0, y: 0, ph: 0, flip: false, say: "", sayT: 0, idle: 0, alert: false, placed: false };
+function buddyOn() { return !save || save.buddy !== false; }
+function buddySay(t, sec = 3.2) { buddy.say = t; buddy.sayT = sec; }
+function dirWord(dx, dy) {
+  const a = Math.atan2(dy, dx) * 180 / Math.PI, w = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "왼쪽", "왼쪽 위", "위쪽", "오른쪽 위"];
+  return w[(Math.round(a / 45) + 8) % 8];
+}
+function buddyUpdate(dt) {
+  if (!buddyOn()) return;
+  const tx = player.x - player.fx * 14, ty = player.y - player.fy * 8 + 3, dx = tx - buddy.x, dy = ty - buddy.y, d = Math.hypot(dx, dy);
+  if (!buddy.placed || d > 140) { buddy.x = tx; buddy.y = ty; buddy.placed = true; }
+  else if (d > 6) { const sp = Math.min(d, Math.max(50, d * 3) * dt); buddy.x += dx / d * sp; buddy.y += dy / d * sp; buddy.ph += dt * 9; if (Math.abs(dx) > 1) buddy.flip = dx > 0; }
+  else buddy.ph = 0;
+  buddy.alert = creatures.some((c) => c.state === "idle" && !c.isTree && !save.dex[c.sp.id] && Math.hypot(c.x - player.x, c.y - player.y) <= visR(c) * 0.9);
+  if (buddy.sayT > 0) buddy.sayT -= dt;
+  buddy.idle = player.moving || modalOpen() || tut ? 0 : buddy.idle + dt;
+  if (buddy.idle > 14) { // 한참 멈춰 있으면 아직 못 찍은 가장 가까운 생물 쪽을 알려 준다
+    buddy.idle = -12;
+    let best = null, bd = 1e9;
+    for (const c of creatures) { if (c.state !== "idle" || save.dex[c.sp.id]) continue; const dd = Math.hypot(c.x - player.x, c.y - player.y); if (dd < bd) { bd = dd; best = c; } }
+    if (best) buddySay(bd <= visR(best) ? "쉿! 바로 근처에 있어. 살금살금 다가가 봐" : `${dirWord(best.x - player.x, best.y - player.y)}에 아직 못 만난 친구가 있어! (${Math.max(1, Math.round(bd / T))}걸음쯤)`, 4.5);
+    else buddySay("이 구역 친구들은 다 만났어! 다른 구역이나 다른 달에도 가 보자", 4.5);
+  }
+}
+function buddyDraw() {
+  if (!buddyOn() || !buddy.placed) return;
+  const hop = buddy.ph > 0 ? Math.abs(Math.sin(buddy.ph)) : 0, x = Math.round(buddy.x), y = Math.round(buddy.y - hop * 4);
+  shadow(buddy.x, buddy.y, 5, 1.6, 0.25);
+  drawImg(hop > 0.3 ? BSPR.hop : BSPR.sit, x, y, 1, buddy.flip);
+  if (buddy.alert && buddy.sayT <= 0) { const by = y - 17 + Math.sin(now * 6) * 1.2; ctx.fillStyle = "#fff6cc"; ctx.fillRect(x - 3, by - 7, 7, 9); ctx.fillStyle = "#2a2a1a"; ctx.fillRect(x - 3, by - 8, 7, 1); ctx.fillRect(x - 4, by - 7, 1, 9); ctx.fillRect(x + 4, by - 7, 1, 9); ctx.fillRect(x - 3, by + 2, 7, 1); ctx.fillStyle = "#e0602a"; ctx.fillRect(x, by - 6, 1, 5); ctx.fillRect(x, by, 1, 1); }
+}
+function buddyBubble() { // 말풍선은 화면 글씨로 또렷하게
+  if (!buddyOn() || buddy.sayT <= 0 || !buddy.placed) return;
+  const sx = (buddy.x - camX) * Z, sy = (buddy.y - camY - 18) * Z, fs = Math.max(12, Math.round(5.2 * Z));
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = `800 ${fs}px "Pretendard", "Malgun Gothic", sans-serif`;
+  const w = Math.min(cv.width * 0.8, ctx.measureText(buddy.say).width + fs * 1.2), h = fs * 1.9, bx = Math.max(6, Math.min(cv.width - w - 6, sx - w / 2)), byy = Math.max(6, sy - h);
+  ctx.globalAlpha = Math.min(1, buddy.sayT * 2); ctx.fillStyle = "rgba(255,250,228,.96)"; ctx.strokeStyle = "#3a3a24"; ctx.lineWidth = Math.max(2, Z * 0.6);
+  roundRect(bx, byy, w, h, fs * 0.6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx - fs * 0.4, byy + h - 1); ctx.lineTo(sx, byy + h + fs * 0.6); ctx.lineTo(sx + fs * 0.4, byy + h - 1); ctx.fill();
+  ctx.fillStyle = "#2a2a1a"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(buddy.say, bx + fs * 0.6, byy + h / 2, w - fs * 1.2); ctx.restore();
+}
 
 // 나무 스프라이트(절차 생성)
 const TREE_TONES = {
@@ -677,6 +747,14 @@ const TREE_STYLE = {
   "모과나무": { crown: "small", leaf: ["#8ac860", "#4a8a3a", "#c8a030"], bark: "#9a8a60", mottle: true, flower: { m: [4], col: ["#f8b8c8", "#f4a0b8"], dens: 0.35 }, fruit: { m: [9, 10], col: "#e8d030", n: 6 } },
   "감나무": { crown: "round", leaf: ["#9ad070", "#3f7a34", "#d8702a"], bark: "#4a3a30", fruit: { m: [10, 11], col: "#f07a1a", n: 12 } },
   "계수나무": { crown: "oval", leaf: ["#a0d070", "#6aa84a", "#f0c040"], bark: "#6a5040" },
+  "낙우송": { crown: "cone", leaf: ["#9ad070", "#4a8a4a", "#b8582a"], bark: "#9a5a3a", knees: true },
+  "버드나무": { crown: "oval", leaf: ["#b8e070", "#7ab84a", "#d8c860"], bark: "#6a5a40", flower: { m: [5], col: ["#ffffff", "#f4f4f0"], dens: 0.35 } },
+  "오리나무": { crown: "oval", leaf: ["#9ac860", "#4a8a3a", "#a8903a"], bark: "#5a5048", fruit: { m: [10, 11, 12, 1, 2, 3], col: "#5a3a2a", n: 10, hang: true } },
+  "물푸레나무": { crown: "round", leaf: ["#9ad070", "#4f8f3e", "#c8a840"], bark: "#7a8078" },
+  "매실나무": { crown: "small", leaf: ["#8ac860", "#4a8a3a", "#c8903a"], bark: "#3a2e2a", flower: { m: [3], col: ["#fbf0f2", "#ffffff", "#f4c8d4"], full: true, bare: true }, fruit: { m: [6], col: "#a8d040", n: 9 } },
+  "수수꽃다리": { crown: "small", leaf: ["#8ac860", "#4a8a3a", "#a8a040"], bark: "#7a7068", flower: { m: [4, 5], col: ["#c8a0e0", "#e0c8f0"], dens: 0.7 } },
+  "층층나무": { crown: "layer", leaf: ["#9ad070", "#4a8a3a", "#c8503a"], bark: "#7a6a5a", flower: { m: [5, 6], col: ["#fffff0", "#f0f0d8"], dens: 0.5 }, fruit: { m: [9, 10], col: "#2a2a3a", n: 10 } },
+  "팥배나무": { crown: "round", leaf: ["#9ac860", "#4a8a3a", "#c8782a"], bark: "#6a6058", flower: { m: [5], col: ["#ffffff", "#f4f0e8"], dens: 0.45 }, fruit: { m: [9, 10, 11, 12], col: "#d8282a", n: 14 } },
 };
 const isTreeSp = (sp) => !!TREE_STYLE[sp.name];
 function shadeHex(hex, f) {
@@ -690,6 +768,7 @@ const CROWN = {
   wide: { blobs: [[20, 18, 10], [8, 21, 8], [32, 21, 8], [13, 12, 8], [27, 12, 8], [3, 24, 4], [37, 24, 4]], top: 27 },
   small: { blobs: [[20, 26, 10], [12, 28, 7], [28, 28, 7], [20, 18, 8]], top: 34 },
   weep: { blobs: [[20, 13, 10], [10, 16, 7], [30, 16, 7], [20, 6, 7]], top: 24 },
+  layer: { blobs: [[17,  4,  3.24],  [23,  4,  3.24],  [8,  15,  3.24],  [14,  14,  3.24],  [20,  14,  3.24],  [26,  14,  3.24],  [32,  15,  3.24],  [7,  25,  3.6],  [13,  25,  3.6],  [19,  25,  3.6],  [25,  25,  3.6],  [31,  25,  3.6],  [17,  6,  4.5],  [23,  6,  4.5],  [8,  17,  4.5],  [14,  16,  4.5],  [20,  16,  4.5],  [26,  16,  4.5],  [32,  17,  4.5],  [1,  28,  4.5],  [7,  27,  5],  [13,  27,  5],  [19,  27,  5],  [25,  27,  5],  [31,  27,  5],  [37,  28,  4.5]], top: 32 }, // 층층나무: 위 덩어리를 먼저 둬서 층마다 두툼하게
 };
 const SPTREE_CACHE = {};
 function spTreeImg(sp, month = save.month) { return STYLE2 ? spTreeImg2(sp, month) : spTreeImg1(sp, month); }
@@ -794,13 +873,17 @@ function spTreeImg2(sp, month) {
     g.fillStyle = col; g.fillRect(x, y, 1, 1);
   }
   g.fillStyle = shadeHex(st.bark, -0.3); g.fillRect(tx - 1, H - 2, 1, 1); g.fillRect(tx + tw, H - 2, 1, 1); g.fillRect(tx - 2, H - 1, 2, 1); g.fillRect(tx + tw, H - 1, 2, 1);
+  if (st.knees) for (const [kx, kh] of [[tx - 9, 3], [tx - 5, 2], [tx + tw + 3, 3], [tx + tw + 8, 2], [tx - 13, 1]]) { // 낙우송 무릎뿌리
+    g.fillStyle = shadeHex(st.bark, -0.25); g.fillRect(kx, H - 1 - kh, 3, kh + 1); g.fillStyle = shadeHex(st.bark, 0.2); g.fillRect(kx, H - 1 - kh, 1, kh); g.fillRect(kx + 1, H - 2 - kh, 1, 1);
+  }
   if (bare) { // 겨울·이른 봄: 덩어리 자리마다 굵은 가지와 잔가지, 3월엔 겨울눈
     const b = st.birch ? "#d8d8d0" : shadeHex(st.bark, -0.1), b2 = shadeHex(st.bark, -0.3);
     const line = (x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) { g.fillStyle = c; g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), w, 1); } };
     const tips = [];
     if (st.crown === "cone") { line(CX0, 2, CX0, top, b, 2); for (let y = 6; y < top; y += 4) { const w = (y + 1) * 0.3 * S; line(CX0, y, CX0 - w, y + 3, b2); line(CX0 + 1, y, CX0 + 1 + w, y + 3, b2); tips.push([CX0 - w, y + 3], [CX0 + w, y + 3]); } }
     else cl.forEach(([cx, cy, r], i) => { const ex = Math.round(cx), ey = Math.round(cy - r * 0.5); line(CX0, top - 4, ex, ey, b, r > 8 ? 2 : 1); for (let k = 0; k < 2; k++) { const tx2 = ex + (R(i * 5 + k) - 0.5) * r * 1.2, ty2 = ey - 2 - R(i * 5 + k + 2) * r * 0.6; line(ex, ey, tx2, ty2, b2); tips.push([tx2, ty2]); } });
-    if (month === 3) for (const [x, y] of tips) { g.fillStyle = sp.name === "목련" ? "#d8d0b0" : "#a8c870"; g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); }
+    if (fl && fl.bare) cl.forEach(([cx, cy, r], i) => { for (let k = 0; k < 14; k++) { const a2 = R(i * 31 + k) * Math.PI * 2, d = Math.sqrt(R(i * 37 + k)) * r * 0.85, x = Math.round(cx + Math.cos(a2) * d), y = Math.round(cy - r * 0.3 + Math.sin(a2) * d * 0.8); g.fillStyle = fl.col[2]; g.fillRect(x, y + 1, 2, 1); g.fillStyle = fl.col[k % 2]; g.fillRect(x, y, 2, 1); } }); // 잎보다 먼저 핀 꽃(매화)
+    else     if (month === 3) for (const [x, y] of tips) { g.fillStyle = sp.name === "목련" ? "#d8d0b0" : "#a8c870"; g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); }
     if (month === 12 || month === 1) for (const [x, y] of tips) if (hash2(x, y, seed) < 0.5) { g.fillStyle = "#ffffff"; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); }
     const fr0 = st.fruit && st.fruit.m.includes(month) ? st.fruit : sp.name === "감나무" && month === 12 ? { col: "#e8601a", n: 3 } : null; // 감나무 까치밥
     if (fr0) for (let i = 0; i < Math.min(fr0.n, tips.length); i++) { const [x, y] = tips[Math.floor(R(200 + i) * tips.length)]; if (fr0.hang) { g.fillStyle = "#8a7a5a"; g.fillRect(Math.round(x), Math.round(y), 1, 1); } g.fillStyle = fr0.col; g.fillRect(Math.round(x) - 1, Math.round(y) + 1, 3, 3); }
@@ -1350,6 +1433,8 @@ menu.addEventListener("click", (e) => {
   if (act === "teacher") openTeacher();
   if (act === "classres") openClassResult();
   if (act === "mini") { save.mini = !save.mini; persist(); miniEl.classList.toggle("on", save.mini); }
+  if (act === "dress") openDress();
+  if (act === "buddy") { save.buddy = !buddyOn(); persist(); buddy.placed = false; toast(buddyOn() ? "맹이가 따라와요 🐸" : "맹이는 쉬고 있을게요"); }
   if (act === "sound") { save.audio = !save.audio; persist(); sfxInit(); toast(save.audio ? "소리를 켰어요 🔊" : "소리를 껐어요 🔇"); }
 });
 
@@ -1385,6 +1470,7 @@ function update(dt) {
   player.onFlower = onFlower;
   if (player.moving) edgeCheck();
   updateSounds(dt);
+  buddyUpdate(dt);
 
   // 생물
   for (const c of creatures) {
@@ -1476,6 +1562,7 @@ function shoot() {
   if (newSeason) setTimeout(() => toast(`약속 ⑤ 계절마다 다시 · ${c.sp.name}의 ${se} 모습도 기록했어요!`), 300);
   if (!c.tut && c.sp.diff >= 4 && d < 3.5 * T) scare(c);
   if (isNew) SFX.register();
+  if (isNew) buddySay(`우와, ${c.sp.name}! 도감 ${dexCount()}번째 친구야!`);
   openPhoto(c.sp, stars, isNew, d, beh);
 }
 
@@ -1669,6 +1756,7 @@ function render() {
   for (const p of props) if (p.x > camX - 24 && p.x < camX + vw + 24 && p.y > camY - 8 && p.y < camY + vh + 40) list.push({ y: p.y, p });
   for (const c of creatures) if (c.state !== "gone") list.push({ y: c.perch ? c.y + 0.5 : c.y, c });
   list.push({ y: player.y, player: true });
+  if (buddyOn()) list.push({ y: buddy.y, buddy: true });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     if (it.p) {
@@ -1680,9 +1768,10 @@ function render() {
     } else if (it.c) {
       const c = it.c, d = Math.hypot(c.x - player.x, c.y - player.y);
       if (c.state === "flee" || d <= visR(c) || c.isTree) creatureDraw(c);
-    } else {
+    } else if (it.buddy) buddyDraw();
+    else {
       shadow(player.x, player.y, 7, 2.4, 0.3);
-      const frames = PSPR[heroLook()][player.dir], fr = player.moving ? frames[Math.floor(player.step) % 4] : frames[0];
+      const frames = heroFrames(heroCfg())[player.dir], fr = player.moving ? frames[Math.floor(player.step) % 4] : frames[0];
       drawImg(fr, Math.round(player.x), Math.round(player.y + (player.moving && Math.floor(player.step) % 2 ? -1 : 0)) + (sneaking ? 1 : 0), 1, player.flip);
     }
   }
@@ -1763,6 +1852,7 @@ function render() {
     ctx.fillStyle = "#f6efd9"; ctx.fillText(p.text, sx, sy + 1);
     ctx.globalAlpha = 1;
   }
+  buddyBubble(); // 맹이 말풍선은 맨 위에
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -2124,9 +2214,27 @@ function openRecord() {
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${save.flowerSteps}번</span><span>②③ 놀라게 한 생물</span><span>${save.scared}마리</span></div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
 }
-function heroPic(g) { // 고르기 화면용 큰 탐험가 그림
-  const src = PSPR[g].down[0], c = document.createElement("canvas"); c.width = src.width * 4; c.height = src.height * 4;
+function heroPic(cfg, dir = "down") { // 고르기 화면용 큰 탐험가 그림
+  const src = heroFrames(typeof cfg === "string" ? heroCfg(cfg) : cfg)[dir][0], c = document.createElement("canvas"); c.width = src.width * 4; c.height = src.height * 4;
   const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL();
+}
+function openDress() { // 탐험가 꾸미기
+  const draw = () => {
+    const c = heroCfg();
+    box.querySelector("#dressPrev").innerHTML = ["down", "side", "up"].map((d) => `<img src="${heroPic(c, d)}" alt="">`).join("");
+    box.querySelectorAll(".sw").forEach((b) => b.classList.toggle("on", c[b.dataset.k] === +b.dataset.i));
+    box.querySelectorAll(".looks button").forEach((b) => b.classList.toggle("on", c.look === b.dataset.look));
+  };
+  const row = (k, label) => `<h3>${label}</h3><div class="swatches">${HERO_OPTS[k].map(([n, c], i) => `<button class="sw" data-k="${k}" data-i="${i}" title="${n}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>`;
+  openModal(`
+    <h2>🎒 탐험가 꾸미기</h2>
+    <div id="dressPrev" class="dressprev"></div>
+    <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}"><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
+    ${row("hat", "모자")}${row("vest", "조끼")}${row("hair", "머리")}
+    <div class="btnrow"><button class="btn primary" data-close>다 꾸몄어요</button></div>`);
+  box.querySelectorAll(".sw").forEach((b) => b.onclick = () => { save["hero" + b.dataset.k[0].toUpperCase() + b.dataset.k.slice(1)] = +b.dataset.i; persist(); draw(); });
+  box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { const cur = heroCfg(); save.look = b.dataset.look; if (save.heroVest === undefined) save.heroVest = cur.vest; if (save.heroHair === undefined) save.heroHair = cur.hair; persist(); draw(); });
+  draw();
 }
 function openWho(first) {
   const list = profileList();
@@ -2137,6 +2245,7 @@ function openWho(first) {
     <input id="whoName" class="nameinput" maxlength="20" placeholder="예: 3-2 15번" autocomplete="off">
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
+    <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
     ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
   const inp = box.querySelector("#whoName");

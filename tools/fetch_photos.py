@@ -32,6 +32,8 @@ FILES = {
     93: "Aegithalos caudatus magnus, Hongneung Arboretum, Seoul, South Korea 1.jpg",  # 오목눈이: 한국 아종
     96: "Graphosoma rubrolineatum 070708a.JPG",  # 홍줄노린재
     98: "Teleogryllus emma Hyogo.jpg",        # 왕귀뚜라미
+    138: "Syringa oblata ssp. dilatata, Arnold Arboretum - IMG 5986.JPG",  # 수수꽃다리: 꽃 핀 모습
+    139: "Cornus-controversa-habitus.jpg",   # 층층나무: 원예 품종 대신 층층 모양 전체
 }
 
 
