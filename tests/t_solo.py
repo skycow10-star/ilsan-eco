@@ -37,7 +37,19 @@ with sync_playwright() as p:
         assert "도전 끝" in pg.inner_text("#modalBox h2")
         best = pg.evaluate("()=>window.__game.save.soloBest")
         print(tag, "best:", best)
-        pg.click("#soloAgain"); pg.wait_for_timeout(300)
+        # 자랑하기: 결과 그림 카드 + 공유(테스트 브라우저엔 공유 창이 없어 복사/글 창으로 넘어감)
+        card = pg.evaluate("()=>{const s=window.__game.save.solo,r=s.res;const got=r.got.map(id=>({id,name:''}));return window.__game.soloCard(s,r,got).toDataURL()}")
+        import base64; open(f"{OUT}/s_{tag}_card.png", "wb").write(base64.b64decode(card.split(",")[1]))
+        pg.click("#soloShare"); pg.wait_for_timeout(600)
+        pg.screenshot(path=f"{OUT}/s_{tag}_share.png")
+        print(tag, "share:", (pg.inner_text("#toast") if pg.query_selector("#toast") else "") or pg.inner_text("#modalBox h2"))
+        if pg.query_selector("#soloAgain") is None:
+            pg.evaluate("()=>{const x=document.querySelector('[data-close]'); if(x) x.click();}"); pg.wait_for_timeout(300)
+            pg.evaluate("()=>window.__game.save.solo&&0"); 
+        if pg.query_selector("#soloAgain") is None:
+            pg.click("#soloBtn"); pg.wait_for_timeout(300)
+        else:
+            pg.click("#soloAgain"); pg.wait_for_timeout(300)
         assert "최고" in pg.inner_text(".solopick")
         pg.close()
     b.close()

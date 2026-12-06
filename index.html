@@ -210,6 +210,7 @@
   .mclose { position: sticky; top: 0; float: right; z-index: 3; margin: -8px -8px 0 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
   .btn { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 800; background: rgba(255,255,255,.1); }
   .btn.primary { background: var(--cream); color: var(--cream-ink); }
+  .btn.share { width: 100%; background: #fee500; color: #3a1d1d; }
   .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #1d2a1d; }
   .rules { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
   .photo { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -1954,6 +1955,39 @@ function soloTick() { // 진행 중이면 남은 ms, 끝났는데 결과를 아�
   if (!modalOpen() && !tut) { s.shown = true; persist(); soloUi(); openSoloResult(true); }
   return 0;
 }
+// 결과 자랑하기: 휴대폰 공유 창(카카오톡 등)으로 결과 그림+글을 보냄. 이름은 넣지 않음
+function soloCard(s, r, got) {
+  const W = 720, H = 440, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), [, ic, nm] = soloRank(r.pts), F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  g.fillStyle = "#1d3a2a"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#24503a"; g.fillRect(0, H - 120, W, 120);
+  g.fillStyle = "#f3e3b3"; g.font = `800 24px ${F}`; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  g.fillText("🌾 일산호수공원 생태탐험", 36, 56);
+  g.fillStyle = "#cfe3d2"; g.font = `600 20px ${F}`; g.fillText(`⏱️ ${s.min}분 혼자 도전`, 36, 90);
+  g.fillStyle = "#ffffff"; g.font = `900 52px ${F}`; g.fillText(`${ic} ${nm}`, 36, 168);
+  g.fillStyle = "#ffd34d"; g.font = `900 40px ${F}`; g.fillText(`${r.pts}점`, 36, 222);
+  g.fillStyle = "#cfe3d2"; g.font = `700 20px ${F}`;
+  g.fillText(`📸 생물 ${got.length}종 · ✨ 새로 등록 ${r.fresh} · ❓ 관찰 ${r.obs} · 🎯 미션 ${r.mis}`, 36, 262);
+  g.imageSmoothingEnabled = false;
+  const show = got.slice(0, 9);
+  g.fillStyle = "rgba(255,255,255,.08)"; show.forEach((sp, k) => g.fillRect(30 + k * 74, H - 100, 70, 80));
+  show.forEach((sp, k) => { const img = SPR[sp.id]; if (!img) return; const sc = Math.max(2, Math.floor(68 / Math.max(img.width, img.height))), w = img.width * sc, h = img.height * sc, x = 30 + k * 74 + (70 - w) / 2, y = H - 98 + (76 - h) / 2; g.drawImage(img, x, y, w, h); });
+  if (!show.length) { g.fillStyle = "#cfe3d2"; g.font = `600 18px ${F}`; g.fillText("다음엔 더 많이 찾아볼 거예요!", 36, H - 52); }
+  g.fillStyle = "#f3e3b3"; g.font = `700 16px ${F}`; g.textAlign = "right"; g.fillText("너도 도전해 봐!", W - 30, 56);
+  return c;
+}
+async function soloShare(s, r, got) {
+  const [, ic, nm] = soloRank(r.pts);
+  const text = `🌾 일산호수공원 생태탐험 ⏱️${s.min}분 도전에서 ${ic} ${nm}(${r.pts}점)! 생물 ${got.length}종을 찾았어요.${got.length ? " (" + got.slice(0, 5).map((x) => x.name).join(", ") + (got.length > 5 ? " 등" : "") + ")" : ""} 너도 도전해 봐 👉 ${STUDENT_URL}`;
+  try {
+    const blob = await new Promise((ok) => soloCard(s, r, got).toBlob(ok, "image/png"));
+    const file = blob ? new File([blob], "생태탐험-도전결과.png", { type: "image/png" }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: "생태탐험 도전 결과" }); return; }
+    if (navigator.share) { await navigator.share({ text, title: "생태탐험 도전 결과", url: STUDENT_URL }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("📋 자랑 글을 복사했어요. 카카오톡 채팅창에 붙여 넣어 보내세요!"); }
+  catch (e) { openModal(`<h2>📤 친구에게 자랑하기</h2><p class="dim">아래 글을 길게 눌러 복사해서 카카오톡에 붙여 넣어 보내세요.</p><textarea readonly style="width:100%;height:120px;font-size:14px">${esc(text)}</textarea><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); }
+}
 function soloStop() { const s = save.solo; if (!s || s.ended) return; s.endsAt = Date.now(); persist(); closeModal(); soloTick(); }
 function openSolo() {
   if (CLASS) { toast("수업 링크로 들어오면 선생님이 정한 시간 동안 탐험해요"); return; }
@@ -1990,8 +2024,10 @@ function openSoloResult(justEnded) {
     ${r.scared ? `<p class="dim" style="margin-top:8px">😣 놀라게 한 생물 ${r.scared}마리 (−${r.scared}점) · 천천히 다가가면 덜 놀라요.</p>` : ""}
     <h3>이번 도전에서 찍은 생물</h3>
     <div class="resgrid">${got.length ? got.map(iconChip).join("") : '<span class="dim" style="padding:4px 10px">아직 없어요</span>'}</div>
+    <div class="btnrow"><button class="btn share" id="soloShare">📤 친구에게 자랑하기</button></div>
     <div class="btnrow"><button class="btn" id="soloAgain">한 번 더 도전</button><button class="btn primary" data-close>자유롭게 둘러보기</button></div>`);
   paintIcons();
+  box.querySelector("#soloShare").onclick = () => soloShare(s, r, got);
   box.querySelector("#soloAgain").onclick = () => { closeModal(); save.solo = null; persist(); openSolo(); };
 }
 function soloUi() {
@@ -2943,7 +2979,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, get CLASS() { return CLASS; }, get zi() { return ZI; }, get rows() { return ROWS; }, goZone, spawnAll, openTeacher, shoot, openPhoto, openDex, canStand };
+window.__game = { player, creatures: () => creatures, get save() { return save; }, get tut() { return tut; }, get CLASS() { return CLASS; }, get zi() { return ZI; }, get rows() { return ROWS; }, goZone, spawnAll, openTeacher, shoot, openPhoto, openDex, canStand, soloCard };
 </script>
 </body>
 </html>
