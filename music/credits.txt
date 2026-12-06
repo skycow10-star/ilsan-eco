@@ -1,0 +1,7 @@
+배경 음악: 선생님이 Suno(Pro 요금제)로 만든 연주곡. 2026-12-06.
+spring  - Ilsan eco bgm_spring  (suno.com/song/27f5e16c-97a2-4335-918e-08b165a856e3)
+summer  - Ilsan eco bgm_summer  (suno.com/song/b6916158-b46b-4ec1-8e78-af162ea91ef7)
+autumn  - Ilsan eco bgm_autumn  (suno.com/song/a3d5ee42-1102-4fdc-8571-1708bfe75448)
+winter  - Ilsan eco bgm_winter  (suno.com/song/2f1bedd6-980c-4408-889c-b1406013dfd5)
+evening - Ilsan eco bgm_evening (suno.com/song/02e7dfb5-d2e5-404f-9700-e57342a886f8)
+처리: 앞 1.2초·뒤 3.8초 페이드, 소리 크기 맞춤(loudnorm -20), 128kbps.

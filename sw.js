@@ -1,7 +1,7 @@
-// 인터넷 없이 쓰기(서비스 워커). tools/build.py가 44b82f80ef를 그림·사진·소리 파일 목록으로 채워 루트 sw.js로 복사함.
+// 인터넷 없이 쓰기(서비스 워커). tools/build.py가 a99c7abd0c를 그림·사진·소리 파일 목록으로 채워 루트 sw.js로 복사함.
 // 게임 화면(index.html)은 인터넷이 되면 늘 새로 받고(3초 안에 안 오면 저장본), 사진·스티커·소리·음악은 한 번 받으면 저장본을 씀.
 const PAGE = "ilsan-page";
-const ASSETS = "ilsan-assets-44b82f80ef";
+const ASSETS = "ilsan-assets-a99c7abd0c";
 const QR = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(PAGE).then((c) => c.addAll(["./"])).catch(() => {}).then(() => self.skipWaiting()));

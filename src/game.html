@@ -2774,7 +2774,8 @@ function musicTick() {
     music.key = k; if (music.el) music.el.pause();
     const el = music.el = new Audio(); el.loop = true; el.volume = 0;
     const go = (u) => { if (music.key !== k) return; el.src = u; el.play().catch(() => {}); };
-    if (music.urls[k]) go(music.urls[k]);
+    if (location.protocol === "file:") go(MUSIC_FILES[k]); // 파일로 열었을 때는 fetch가 안 되므로 바로 재생
+    else if (music.urls[k]) go(music.urls[k]);
     else fetch(MUSIC_FILES[k]).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => { music.urls[k] = URL.createObjectURL(b); go(music.urls[k]); }).catch(() => {});
   }
   const el = music.el; if (!el.src) return;
