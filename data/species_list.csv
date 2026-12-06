@@ -3,7 +3,7 @@
 2,습지,흰뺨검둥오리,Anas zonorhyncha,새,봄,낮,있음,확인됨
 3,습지,청개구리,Dryophytes japonicus,양서·파충류,봄,"저녁, 비 오기 전",있음,확인됨
 4,습지,노랑꽃창포,Iris pseudacorus,식물,봄,하루 종일,있음,확인됨
-5,습지,아시아실잠자리,Ischnura asiatica,곤충,봄,낮,없음,확인됨
+5,습지,아시아실잠자리,Ischnura asiatica,곤충,봄,낮,있음,확인됨
 6,습지,소금쟁이,Aquarius paludum,곤충,여름,낮,있음,확인됨
 7,습지,수련,Nymphaea tetragona,식물,여름,오전~낮 (꽃),있음,확인됨
 8,습지,연꽃,Nelumbo nucifera,식물,여름,이른 아침 (꽃),있음,확인됨
@@ -21,54 +21,83 @@
 20,습지,민물가마우지,Phalacrocorax carbo,새,겨울,낮,있음,확인됨
 21,습지,붉은귀거북,Trachemys scripta elegans,양서·파충류,여름,맑은 낮 (볕 쬐기),있음,확인됨
 22,습지,황소개구리,Lithobates catesbeianus,양서·파충류,여름,저녁,있음,확인됨
-23,습지,왕잠자리,Anax parthenope,곤충,여름,낮,있음,확인 필요
-24,습지,중대백로,Ardea alba,새,여름,낮,있음,확인 필요
-25,습지,해오라기,Nycticorax nycticorax,새,여름,저녁,있음,확인 필요
-26,습지,쇠물닭,Gallinula chloropus,새,여름,낮,있음,확인 필요
-27,습지,개개비,Acrocephalus orientalis,새,여름,아침,있음,확인 필요
-28,습지,개구리밥,Spirodela polyrhiza,식물,여름,하루 종일,있음,확인 필요
-29,습지,마름,Trapa japonica,식물,가을,하루 종일,있음,확인 필요
-30,습지,물억새,Miscanthus sacchariflorus,식물,가을,하루 종일,있음,확인 필요
-31,습지,쇠오리,Anas crecca,새,겨울,낮,있음,확인 필요
-32,습지,논병아리,Tachybaptus ruficollis,새,겨울,낮,있음,확인 필요
-33,습지,붉은머리오목눈이,Sinosuthora webbiana,새,겨울,낮,있음,확인 필요
-34,숲,오색딱따구리,Dendrocopos major,새,봄,낮,있음,확인 필요
-35,숲,쇠딱따구리,Yungipicus kizuki,새,겨울,낮,있음,확인 필요
-36,숲,박새,Parus minor,새,봄,낮,있음,확인 필요
-37,숲,곤줄박이,Sittiparus varius,새,가을,낮,있음,확인 필요
-38,숲,어치,Garrulus glandarius,새,가을,낮,있음,확인 필요
-39,숲,직박구리,Hypsipetes amaurotis,새,겨울,낮,있음,확인 필요
-40,숲,멧비둘기,Streptopelia orientalis,새,봄,낮,있음,확인 필요
-41,숲,청설모,Sciurus vulgaris,포유류,가을,낮,있음,확인 필요
-42,숲,참매미,Hyalessa fuscata,곤충,여름,낮,있음,확인 필요
-43,숲,말매미,Cryptotympana atrata,곤충,여름,낮,있음,확인 필요
-44,숲,무당거미,Trichonephila clavata,거미,가을,하루 종일,있음,확인 필요
-45,숲,상수리나무,Quercus acutissima,식물,가을,하루 종일,있음,확인 필요
-46,숲,소나무,Pinus densiflora,식물,겨울,하루 종일,있음,확인 필요
-47,숲,메타세쿼이아,Metasequoia glyptostroboides,식물,가을,하루 종일,있음,확인 필요
-48,꽃밭,배추흰나비,Pieris rapae,곤충,봄,낮,있음,확인 필요
-49,꽃밭,호랑나비,Papilio xuthus,곤충,여름,낮,있음,확인 필요
-50,꽃밭,네발나비,Polygonia c-aureum,곤충,가을,낮,있음,확인 필요
-51,꽃밭,꿀벌,Apis mellifera,곤충,봄,낮,있음,확인 필요
-52,꽃밭,꽃등에,Eristalis tenax,곤충,여름,낮,있음,확인 필요
-53,꽃밭,칠성무당벌레,Coccinella septempunctata,곤충,봄,낮,있음,확인 필요
-54,꽃밭,방아깨비,Acrida cinerea,곤충,가을,낮,있음,확인 필요
-55,꽃밭,왕사마귀,Tenodera sinensis,곤충,가을,낮,있음,확인 필요
-56,꽃밭,튤립,Tulipa gesneriana,식물,봄,하루 종일,있음,확인 필요
-57,꽃밭,장미,Rosa,식물,봄,하루 종일,있음,확인 필요
-58,꽃밭,수국,Hydrangea macrophylla,식물,여름,하루 종일,있음,확인 필요
-59,꽃밭,코스모스,Cosmos bipinnatus,식물,가을,하루 종일,있음,확인 필요
-60,꽃밭,해바라기,Helianthus annuus,식물,여름,하루 종일,있음,확인 필요
-61,꽃밭,민들레,Taraxacum officinale,식물,봄,하루 종일,있음,확인 필요
-62,꽃밭,토끼풀,Trifolium repens,식물,봄,하루 종일,있음,확인 필요
-63,광장,참새,Passer montanus,새,겨울,낮,있음,확인 필요
-64,광장,까치,Pica serica,새,봄,낮,있음,확인 필요
-65,광장,집비둘기,Columba livia,새,여름,낮,있음,확인 필요
-66,광장,딱새,Phoenicurus auroreus,새,겨울,낮,있음,확인 필요
-67,광장,곰개미,Formica japonica,곤충,여름,낮,있음,확인 필요
-68,광장,은행나무,Ginkgo biloba,식물,가을,하루 종일,있음,확인 필요
-69,광장,왕벚나무,Prunus × yedoensis,식물,봄,하루 종일,있음,확인 필요
-70,광장,개나리,Forsythia koreana,식물,봄,하루 종일,있음,확인 필요
-71,광장,산수유,Cornus officinalis,식물,봄,하루 종일,있음,확인 필요
-72,광장,철쭉,Rhododendron schlippenbachii,식물,봄,하루 종일,있음,확인 필요
-73,광장,강아지풀,Setaria viridis,식물,여름,하루 종일,있음,확인 필요
+23,습지,왕잠자리,Anax parthenope,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+24,습지,중대백로,Ardea alba,새,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+25,습지,해오라기,Nycticorax nycticorax,새,여름,저녁,있음,확정 (2026-12-06 선생님이 맡김)
+26,습지,쇠물닭,Gallinula chloropus,새,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+27,습지,개개비,Acrocephalus orientalis,새,여름,아침,있음,확정 (2026-12-06 선생님이 맡김)
+28,습지,개구리밥,Spirodela polyrhiza,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+29,습지,마름,Trapa japonica,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+30,습지,물억새,Miscanthus sacchariflorus,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+31,습지,쇠오리,Anas crecca,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+32,습지,논병아리,Tachybaptus ruficollis,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+33,습지,붉은머리오목눈이,Sinosuthora webbiana,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+34,숲,오색딱따구리,Dendrocopos major,새,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+35,숲,쇠딱따구리,Yungipicus kizuki,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+36,숲,박새,Parus minor,새,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+37,숲,곤줄박이,Sittiparus varius,새,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+38,숲,어치,Garrulus glandarius,새,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+39,숲,직박구리,Hypsipetes amaurotis,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+40,숲,멧비둘기,Streptopelia orientalis,새,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+41,숲,청설모,Sciurus vulgaris,포유류,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+42,숲,참매미,Hyalessa fuscata,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+43,숲,말매미,Cryptotympana atrata,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+44,숲,무당거미,Trichonephila clavata,거미,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+45,숲,상수리나무,Quercus acutissima,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+46,숲,소나무,Pinus densiflora,식물,겨울,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+47,숲,메타세쿼이아,Metasequoia glyptostroboides,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+48,꽃밭,배추흰나비,Pieris rapae,곤충,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+49,꽃밭,호랑나비,Papilio xuthus,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+50,꽃밭,네발나비,Polygonia c-aureum,곤충,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+51,꽃밭,꿀벌,Apis mellifera,곤충,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+52,꽃밭,꽃등에,Eristalis tenax,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+53,꽃밭,칠성무당벌레,Coccinella septempunctata,곤충,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+54,꽃밭,방아깨비,Acrida cinerea,곤충,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+55,꽃밭,왕사마귀,Tenodera sinensis,곤충,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+56,꽃밭,튤립,Tulipa gesneriana,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+57,꽃밭,장미,Rosa,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+58,꽃밭,수국,Hydrangea macrophylla,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+59,꽃밭,코스모스,Cosmos bipinnatus,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+60,꽃밭,해바라기,Helianthus annuus,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+61,꽃밭,민들레,Taraxacum officinale,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+62,꽃밭,토끼풀,Trifolium repens,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+63,광장,참새,Passer montanus,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+64,광장,까치,Pica serica,새,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+65,광장,집비둘기,Columba livia,새,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+66,광장,딱새,Phoenicurus auroreus,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+67,광장,곰개미,Formica japonica,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+68,광장,은행나무,Ginkgo biloba,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+69,광장,왕벚나무,Prunus × yedoensis,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+70,광장,개나리,Forsythia koreana,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+71,광장,산수유,Cornus officinalis,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+72,광장,철쭉,Rhododendron schlippenbachii,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+73,광장,강아지풀,Setaria viridis,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+74,광장,느티나무,Zelkova serrata,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+75,광장,이팝나무,Chionanthus retusus,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+76,광장,양버즘나무,Platanus occidentalis,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+77,광장,회화나무,Styphnolobium japonicum,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+78,광장,무궁화,Hibiscus syriacus,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+79,광장,계수나무,Cercidiphyllum japonicum,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+80,광장,쥐똥나무,Ligustrum obtusifolium,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+81,광장,회양목,Buxus sinica var. koreana,식물,겨울,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+82,광장,썩덩나무노린재,Halyomorpha halys,곤충,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+83,광장,큰부리까마귀,Corvus macrorhynchos,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+84,광장,질경이,Plantago asiatica,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+85,숲,단풍나무,Acer palmatum,식물,가을,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+86,숲,아까시나무,Robinia pseudoacacia,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+87,숲,풀색노린재,Nezara antennata,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+88,숲,애매미,Meimuna opalifera,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+89,숲,흰점박이꽃무지,Protaetia brevitarsis,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+90,숲,길앞잡이,Cicindela chinensis,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+91,숲,넓적사슴벌레,Dorcus titanus,곤충,여름,저녁,있음,확정 (2026-12-06 선생님이 맡김)
+92,숲,물까치,Cyanopica cyanus,새,가을,낮,있음,확정 (2026-12-06 선생님이 맡김)
+93,숲,오목눈이,Aegithalos caudatus,새,겨울,낮,있음,확정 (2026-12-06 선생님이 맡김)
+94,숲,애기똥풀,Chelidonium asiaticum,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+95,꽃밭,배롱나무,Lagerstroemia indica,식물,여름,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+96,꽃밭,홍줄노린재,Graphosoma rubrolineatum,곤충,여름,낮,있음,확정 (2026-12-06 선생님이 맡김)
+97,꽃밭,무당벌레,Harmonia axyridis,곤충,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+98,꽃밭,왕귀뚜라미,Teleogryllus emma,곤충,가을,저녁,있음,확정 (2026-12-06 선생님이 맡김)
+99,꽃밭,노랑나비,Colias erate,곤충,봄,낮,있음,확정 (2026-12-06 선생님이 맡김)
+100,꽃밭,제비꽃,Viola mandshurica,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+101,꽃밭,냉이,Capsella bursa-pastoris,식물,봄,하루 종일,있음,확정 (2026-12-06 선생님이 맡김)
+102,꽃밭,닭의장풀,Commelina communis,식물,여름,아침,있음,확정 (2026-12-06 선생님이 맡김)

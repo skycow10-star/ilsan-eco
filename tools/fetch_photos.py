@@ -25,6 +25,13 @@ FILES = {
     43: "Cryptotympana atrata.jpg",           # 말매미: 옛 도감 그림 대신 사진
     61: "Paardenbloem (Taraxacum officinale) 06.JPG",  # 민들레: 그림 대신 사진
     71: "Cornus officinalis 6.jpg",           # 산수유: 그림 대신 사진
+    79: "Cercidiphyllum japonicum 6zz.jpg",   # 계수나무: 하트 모양 잎
+    84: "Plantago asiatica-IMG 20180411 123151.jpg",  # 질경이
+    87: "98662700 Nezara antennata.png",      # 풀색노린재
+    90: "Japanese tiger beetle (Cicindela chinensis ssp. japonica) (20712070849).jpg",  # 길앞잡이
+    93: "Aegithalos caudatus magnus, Hongneung Arboretum, Seoul, South Korea 1.jpg",  # 오목눈이: 한국 아종
+    96: "Graphosoma rubrolineatum 070708a.JPG",  # 홍줄노린재
+    98: "Teleogryllus emma Hyogo.jpg",        # 왕귀뚜라미
 }
 
 
