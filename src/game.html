@@ -164,6 +164,9 @@
   #modal p { margin: 6px 0; line-height: 1.6; color: var(--ink); }
   #modal .dim { color: var(--ink-dim); font-size: 13px; }
   .btnrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  /* 긴 화면(사진·도감)에서도 아래 버튼과 닫기(✕)가 늘 보이게 */
+  #modal .box > .btnrow:last-child { position: sticky; bottom: -20px; z-index: 2; background: var(--panel-solid); margin: 12px -22px -20px; padding: 10px 22px 14px; box-shadow: 0 -10px 14px -8px rgba(0,0,0,.45); }
+  .mclose { position: sticky; top: 0; float: right; z-index: 3; margin: -8px -8px 0 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
   .btn { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 800; background: rgba(255,255,255,.1); }
   .btn.primary { background: var(--cream); color: var(--cream-ink); }
   .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #1d2a1d; }
@@ -1818,7 +1821,7 @@ function flash() { flashEl.style.transition = "none"; flashEl.style.opacity = 0.
 // ───────────────────────── 창(모달) ─────────────────────────
 const modal = document.getElementById("modal"), box = document.getElementById("modalBox");
 function modalOpen() { return modal.classList.contains("open"); }
-function openModal(html) { box.innerHTML = html; modal.classList.add("open"); keys.clear(); running = false; box.scrollTop = 0; }
+function openModal(html) { box.innerHTML = (profile ? '<button class="mclose" data-close aria-label="닫기">✕</button>' : "") + html; modal.classList.add("open"); keys.clear(); running = false; box.scrollTop = 0; }
 function closeModal() { modal.classList.remove("open"); }
 modal.addEventListener("click", (e) => { if (e.target === modal && profile) closeModal(); const a = e.target.closest("[data-close]"); if (a) closeModal(); });
 
