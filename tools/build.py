@@ -96,8 +96,19 @@ if ph_dir.is_dir():
                 c = {"credit": c}
             photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": c.get("credit", "선생님 촬영"), "page": c.get("page")}
 html = html.replace("/*__PHOTOS__*/{}", json.dumps(photos, ensure_ascii=False))
+_mb = sum(f.stat().st_size for d in ("photos", "stickers", "sounds") if (out_path.parent / d).is_dir() for f in (out_path.parent / d).glob("*") if f.suffix != ".json")
+html = html.replace("/*__OFFLINE_MB__*/0", str(max(1, round(_mb / 1048576))))
 print("photos:", len(photos))
 print("sounds:", sounds)
 out_path.parent.mkdir(parents=True, exist_ok=True)
 out_path.write_text(html, encoding="utf-8")
+# 인터넷 없이 쓰기: 그림·사진·소리 파일이 바뀌었을 때만 저장본 이름이 바뀌도록 파일 목록·크기로 버전을 만듦
+import hashlib
+sw = root / "src" / "sw.js"
+if sw.exists():
+    h = hashlib.sha1()
+    for d in ("photos", "stickers", "sounds"):
+        for f in sorted((out_path.parent / d).glob("*")) if (out_path.parent / d).is_dir() else []:
+            h.update(f"{d}/{f.name}:{f.stat().st_size}".encode())
+    (out_path.parent / "sw.js").write_text(sw.read_text(encoding="utf-8").replace("__ASSETS_VER__", h.hexdigest()[:10]), encoding="utf-8")
 print("wrote", out_path, len(html), "bytes")

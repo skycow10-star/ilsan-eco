@@ -186,6 +186,8 @@
   @media (max-height: 460px), (max-width: 600px) { #missionBtn { width: 96px; top: 182px; font-size: 12px; padding: 6px; } #soloBtn { width: 96px; top: 216px; font-size: 12px; padding: 6px; } }
   .mis { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .mis .ic { font-size: 20px; }
+  .obar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin: 10px 0 4px; }
+  .obar i { display: block; height: 100%; width: 0; background: #6ac86a; }
   .mis .bar { grid-column: 2 / 4; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
   .mis .bar i { display: block; height: 100%; background: #ffd34d; }
   .mis.done .bar i { background: #6ac86a; }
@@ -263,6 +265,7 @@
   <button data-act="sendres">📮 선생님께 결과 보내기</button>
   <button data-act="classres" id="classResBtn" style="display:none">📋 수업 결과 보기</button>
   <div class="msec">설정</div>
+  <button data-act="offline">📶 인터넷 없이 쓰기 준비</button>
   <button data-act="mini" class="tg">🗺️ 작은 지도<span class="sw"></span></button>
   <button data-act="sound" class="tg">🔊 소리<span class="sw"></span></button>
   <button data-act="buddy" class="tg">🐸 안내 친구 맹이<span class="sw"></span></button>
@@ -295,6 +298,7 @@ const ZONES = /*__ZONES__*/[];                 // 구역들: {key, label, icon, 
 let ZI = 0, MAP = ZONES[0].map;
 const SPECIES = /*__SPECIES__*/[];
 const SOUND_FILES = /*__SOUNDS__*/{};
+const OFFLINE_MB = /*__OFFLINE_MB__*/0;     // 인터넷 없이 쓰기로 받을 파일 크기(빌드가 채움)
 const INAT = /*__INAT__*/{}; // 아이내추럴리스트 일산호수공원 관찰 기록 (날짜·지도 범위). 생물마다 sp.inat = [건수, 분류군 번호]
 function inatRow(sp) { // 도감·사진 화면: 진짜 공원에서 사람들이 남긴 관찰 기록 수
   if (!sp.inat || !INAT.bbox) return "";
@@ -1271,11 +1275,21 @@ function setZone(i) {
 }
 function geoOf(px, py) { const g = MAP.geo; return [g.n - (py / T) * g.cell / g.my, g.w + (px / T) * g.cell / g.mx]; }
 function cellIn(zone, lat, lon) { const g = zone.map.geo; return [(lon - g.w) * g.mx / g.cell, (g.n - lat) * g.my / g.cell]; }
+// 시작점과 이어진 칸(나무에 둘러싸인 외딴 풀밭에 내려 갇히지 않게). 구역마다 한 번 계산
+const REACH = {};
+function reachMap() {
+  if (REACH[ZI]) return REACH[ZI];
+  const r = new Uint8Array(MW * MH), q = [MAP.start.x + MAP.start.y * MW]; r[q[0]] = 1;
+  while (q.length) { const k = q.pop(), x = k % MW, y = (k - x) / MW;
+    for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (a >= 0 && b >= 0 && a < MW && b < MH && !r[b * MW + a] && WALK.has(ROWS[b][a])) { r[b * MW + a] = 1; q.push(b * MW + a); } }
+  return (REACH[ZI] = r);
+}
 function nearestWalk(tx, ty, margin = 2) {
+  const reach = reachMap();
   let best = null, bd = 1e9;
   for (let y = Math.max(margin, Math.floor(ty) - 14); y <= Math.min(MH - 1 - margin, Math.floor(ty) + 14); y++)
     for (let x = Math.max(margin, Math.floor(tx) - 14); x <= Math.min(MW - 1 - margin, Math.floor(tx) + 14); x++) {
-      if (!WALK.has(ROWS[y][x]) || ROWS[y][x] === "l") continue;
+      if (!WALK.has(ROWS[y][x]) || ROWS[y][x] === "l" || !reach[y * MW + x]) continue;
       const d = (x + 0.5 - tx) ** 2 + (y + 0.5 - ty) ** 2; if (d < bd) { bd = d; best = [x, y]; }
     }
   return best;
@@ -1487,6 +1501,7 @@ menu.addEventListener("click", (e) => {
   if (act === "record") openRecord();
   if (act === "mission") openMissions();
   if (act === "solo") openSolo();
+  if (act === "offline") openOffline();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
@@ -2881,6 +2896,7 @@ function openTeacher() {
   openModal(`
     <h2>🧑‍🏫 수업 링크 만들기</h2>
     <p class="dim">학생들이 이 링크로 들어오면 선생님이 정한 계절·시간대로 고정되고, 제한 시간이 끝나면 결과 카드가 떠요.</p>
+    <p class="dim">📶 공원 현장 수업이라면, 가기 전에 학생 휴대폰에서 링크를 열고 메뉴 → '인터넷 없이 쓰기 준비'를 와이파이에서 눌러 두게 해 주세요.</p>
     <label class="field">반·수업 이름<input id="tLabel" maxlength="20" placeholder="예: 5학년 3반 생태수업"></label>
     <label class="field">계절(달)<select id="tMonth">${order.map((m) => `<option value="${m}" ${m === save.month ? "selected" : ""}>${m}월 · ${seasonOf(m)} (${SPECIES.filter((s) => activeIn(s, m)).length}종)</option>`).join("")}</select></label>
     <label class="field">시작 구역<select id="tZone">${ZONES.map((z) => `<option value="${z.key}" ${z.key === ZONES[ZI].key ? "selected" : ""}>${z.icon} ${z.label} 구역</option>`).join("")}</select></label>
@@ -2954,6 +2970,52 @@ function openInbox() {
   };
   box.querySelector("#inClear").onclick = (e) => { if (e.target.dataset.sure) { lsSet(INBOX_KEY, "[]"); openInbox(); } else { e.target.dataset.sure = 1; e.target.textContent = "정말 지울까요? 한 번 더 누르기"; } };
 }
+// ───────────── 인터넷 없이 쓰기(공원에서 데이터가 약할 때) ─────────────
+// sw.js가 게임 화면·사진·스티커·소리를 휴대폰에 저장해 둠. 학생 기록은 원래부터 휴대폰(localStorage)에만 있음
+const OFFLINE_OK = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
+if (OFFLINE_OK) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+function offlineList() {
+  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES)];
+  return { local: l, qr: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" };
+}
+async function offlineHave() {
+  const ks = (await caches.keys()).filter((k) => k.startsWith("ilsan-assets-")); if (!ks.length) return 0;
+  const c = await caches.open(ks[ks.length - 1]), { local } = offlineList(); let n = 0;
+  for (const u of local.slice(1)) if (await c.match(new URL(u, location.href).href)) n++;
+  return n;
+}
+async function openOffline() {
+  const total = offlineList().local.length - 1;
+  if (!OFFLINE_OK) { openModal(`<h2>📶 인터넷 없이 쓰기</h2><p>이 기능은 게임을 인터넷 주소(${esc(STUDENT_URL)})로 열었을 때만 쓸 수 있어요.</p><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); return; }
+  const have = await offlineHave().catch(() => 0), last = lsGet("ilsanOfflineAt");
+  openModal(`<h2>📶 인터넷 없이 쓰기 준비</h2>
+    <p>공원에서 데이터가 약해도 게임이 열리도록 사진·스티커를 이 기기에 저장해 둬요. <b>현장 가기 전, 와이파이에서</b> 한 번 눌러 주세요.</p>
+    <p class="dim">약 ${OFFLINE_MB}MB · 저장한 사진·그림 <b id="offN">${have}</b> / ${total}${last ? ` · 마지막 준비 ${esc(last)}` : ""}</p>
+    <div class="obar"><i id="offBar" style="width:${total ? have / total * 100 : 0}%"></i></div>
+    <p class="dim" id="offMsg">${have >= total ? "✅ 준비 끝! 인터넷이 없어도 게임을 열 수 있어요." : "아직 다 저장되지 않았어요."}</p>
+    <div class="btnrow"><button class="btn primary" id="offGo">${have >= total ? "🔄 다시 확인하기" : "⬇️ 지금 모두 받아 두기"}</button><button class="btn" data-close>닫기</button></div>`);
+  box.querySelector("#offGo").onclick = (e) => offlineFetchAll(e.target);
+}
+async function offlineFetchAll(btn) {
+  const msg = box.querySelector("#offMsg"), bar = box.querySelector("#offBar"), nEl = box.querySelector("#offN");
+  btn.disabled = true; msg.textContent = "받는 중이에요… 창을 닫지 말고 기다려 주세요.";
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(ok, 3000); });
+    if (!navigator.serviceWorker.controller) { msg.textContent = "준비가 덜 됐어요. 화면을 새로 고침한 뒤 다시 눌러 주세요."; btn.disabled = false; return; }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const { local, qr } = offlineList(); let done = 0, fail = 0; const todo = local.slice(1);
+    await fetch("./", { cache: "reload" }).catch(() => {});
+    await fetch(qr, { mode: "cors" }).catch(() => {});
+    let k = 0;
+    const worker = async () => { while (k < todo.length) { const u = todo[k++]; try { const r = await fetch(u); if (!r.ok) fail++; } catch (e) { fail++; } done++; bar.style.width = (done / todo.length * 100) + "%"; nEl.textContent = done - fail; } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (fail) { msg.textContent = `⚠️ ${fail}개를 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.`; }
+    else { const d = new Date(); lsSet("ilsanOfflineAt", `${d.getMonth() + 1}월 ${d.getDate()}일`); msg.textContent = "✅ 준비 끝! 이제 인터넷이 없어도 게임을 열 수 있어요."; }
+  } catch (e) { msg.textContent = "저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
+  btn.disabled = false; btn.textContent = "🔄 다시 확인하기";
+}
+
 let qrLib = null;
 function makeQR(text, el) {
   const draw = () => { el.innerHTML = ""; try { new QRCode(el, { text, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.innerHTML = '<span style="color:#333;font-size:12px">QR 코드를 만들지 못했어요. 링크를 복사해 쓰세요.</span>'; } };
