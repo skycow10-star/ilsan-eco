@@ -34,6 +34,26 @@ if ic.exists():
         if c:
             s["inat"] = [c["n"], c["taxon"]]
 
+# 생태 사이트(eco-tamgu)에서 넘겨받은 글: 찾는 법·알고 있었니·우리 동네 장소·관련 차시 (선생님 확인 전 표시)
+ec = root / "data" / "eco_species.json"
+if ec.exists():
+    eco = json.loads(ec.read_text(encoding="utf-8"))
+    for s in sp:
+        if str(s["id"]) in eco:
+            s["eco"] = eco[str(s["id"])]
+# 도감 카드 그림(AI 스티커, 사진 자리에는 쓰지 않음): stickers/<번호>.webp
+import shutil as _sh
+st_dir = root / "stickers"
+if st_dir.is_dir():
+    (out_path.parent / "stickers").mkdir(parents=True, exist_ok=True)
+    for f in st_dir.glob("*.webp"):
+        if f.stem.isdigit():
+            if f.resolve() != (out_path.parent / "stickers" / f.name).resolve():
+                _sh.copy(f, out_path.parent / "stickers" / f.name)
+            for s in sp:
+                if s["id"] == int(f.stem):
+                    s["stk"] = 1
+
 # 스프라이트 모양 폭 검사
 import re
 shapes = re.search(r"const SHAPES = \{(.*?)\n\};", tpl, re.S).group(1)

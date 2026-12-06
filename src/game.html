@@ -198,6 +198,12 @@
   .dexgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   .card { background: rgba(255,255,255,.06); border: 0; border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 700; }
   .card canvas { width: 64px; height: 64px; image-rendering: pixelated; display: block; margin: 0 auto 4px; }
+  .card img.stk { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 4px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+  .card.locked img.stk { filter: brightness(0) opacity(.45); }
+  .eco { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(160,210,140,.10); border: 1px dashed rgba(200,230,180,.35); }
+  .eco h4 { margin: 0 0 6px; font-size: 14px; }
+  .eco ul { margin: 4px 0; padding-left: 18px; line-height: 1.6; }
+  .eco a { color: #a8d8ff; }
   .card .no { font-size: 11px; color: var(--ink-dim); display: block; text-align: left; }
   .card.locked { color: var(--ink-dim); }
   .months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
@@ -2140,7 +2146,8 @@ function openDex(focusId) {
     <h2>일산호수공원 생물 도감 <span class="dim">${dexCount()}/${SPECIES.length}</span></h2>
     <div class="tabs">${filters.map(([k, l]) => `<button class="tab ${dexFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
     <div id="dexDetail"></div>
-    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span><canvas width="16" height="16" data-c="${s.id}"></canvas>${got ? s.name : "???"}<br>${pill(s.season)}${got && got.obs ? '<span class="obs">🔍 관찰 완료</span>' : ""}</button>`; }).join("")}</div>
+    <div class="dexgrid">${list.map((s) => { const got = save.dex[s.id]; return `<button class="card ${got ? "" : "locked"}" data-id="${s.id}"><span class="no">No.${String(s.id).padStart(2, "0")}</span>${s.stk ? `<img class="stk" src="stickers/${s.id}.webp" alt="" loading="lazy">` : `<canvas width="16" height="16" data-c="${s.id}"></canvas>`}${got ? s.name : "???"}<br>${pill(s.season)}${got && got.obs ? '<span class="obs">🔍 관찰 완료</span>' : ""}</button>`; }).join("")}</div>
+    <p class="dim" style="margin-top:10px">🎨 일부 카드 그림은 생태 사이트에서 AI로 그린 스티커예요. 도감 사진은 모두 실제 사진이에요.</p>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("canvas[data-c]").forEach((c) => {
     const s = SPECIES.find((x) => x.id === +c.dataset.c), img = save.dex[s.id] ? SPR[s.id] : SIL[s.id];
@@ -2151,12 +2158,26 @@ function openDex(focusId) {
   box.querySelectorAll(".card").forEach((b) => b.onclick = () => showDexDetail(+b.dataset.id));
   if (focusId) showDexDetail(focusId);
 }
+// 생태 사이트(eco-tamgu.pages.dev)와 잇기: 찾는 법·알고 있었니·우리 동네 장소·관련 차시(번호·제목·링크만)
+const ECO_URL = "https://eco-tamgu.pages.dev/";
+function ecoBlock(s) {
+  const e = s.eco; if (!e) return "";
+  const li = (a) => a.map((t) => `<li>${esc(t)}</li>`).join("");
+  const pl = Object.entries(e.places || {}).filter(([n]) => n !== "호수공원").map(([n, ses]) => `${esc(n)}(${ses.join("·")})`);
+  return `<div class="eco"><h4>🌱 생태 사이트에서 더 알아보기</h4>
+    ${e.how && e.how.length ? `<b>🔎 찾는 법</b><ul>${li(e.how)}</ul>` : ""}
+    ${e.fact && e.fact.length ? `<b>💡 알고 있었니?</b><ul>${li(e.fact)}</ul>` : ""}
+    ${pl.length ? `<b>🏘️ 고양시 어디에서 또 볼까?</b><p style="margin:2px 0 6px">${pl.join(", ")}</p>` : ""}
+    ${e.outs && e.outs.length ? `<b>🧭 밖 활동</b><p style="margin:2px 0 6px">${e.outs.map(esc).join(", ")}</p>` : ""}
+    ${e.lessons && e.lessons.length ? `<b>📺 수업과 잇기</b><p style="margin:2px 0 6px">${e.lessons.map((l) => `<a href="${ECO_URL}#l${+l.차시}" target="_blank" rel="noopener">${+l.차시}차시 ${esc(l.제목)} ↗</a>`).join("<br>")}</p>` : ""}
+    <p class="dim" style="margin:6px 0 0">생태탐험 사이트의 글이에요 · 선생님 확인 전</p></div>`;
+}
 function showDexDetail(id) {
   const s = SPECIES.find((x) => x.id === id), got = save.dex[id], el = box.querySelector("#dexDetail");
   if (!got) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · ${(ZONES.find((z) => z.label === s.zone) || {}).icon || ""} ${s.zone} 구역 · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
-    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span>${inatRow(s)}${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).length ? `<span>관찰한 행동</span><span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).map((k) => (got.beh || []).includes(k) ? "✓ " + BEH[k][0] : "??? (아직)").join(" · ")}</span>` : ""}</div><div id="dquiz"></div></div></div>`;
+    el.innerHTML = `<div class="panel photo" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><div id="dph"></div><div><b style="font-size:18px">${s.name}</b> ${pill(s.season)} <span class="pill" style="background:#d8d2bc">${s.cat}</span><div class="stars">${"★".repeat(got.stars)}${"☆".repeat(3 - got.stars)}</div><p>${s.desc}</p><div class="kv"><span>관찰 팁</span><span>${s.tip}</span><span>사는 곳</span><span>${s.where}</span><span>볼 수 있는 때</span><span>${s.period}</span><span>찍은 횟수</span><span>${got.n}번</span>${inatRow(s)}${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).length ? `<span>관찰한 행동</span><span>${(SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k)).map((k) => (got.beh || []).includes(k) ? "✓ " + BEH[k][0] : "??? (아직)").join(" · ")}</span>` : ""}</div>${ecoBlock(s)}<div id="dquiz"></div></div></div>`;
     photoBlock(s, el.querySelector("#dph"));
     quizBlock(s, el.querySelector("#dquiz"));
     const pr = pairOf(s.name);
