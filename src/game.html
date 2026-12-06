@@ -2745,7 +2745,7 @@ function openFullMap() {
     <div class="tabs">${ZONES.map((z, i) => `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}</div>
     <div class="fullmap"><canvas id="fm"></canvas></div>
     <div class="legend"><span><i style="background:#ffd34d"></i>내 위치</span>${field.on || field.pins.length ? '<span><i style="background:#2f7fd0"></i>실제 내 위치</span><span><i style="background:#e5484d"></i>내가 찍은 사진</span>' : ""}<span><i style="background:${MINI_COL.p}"></i>산책로</span><span><i style="background:${MINI_COL.b}"></i>다리·데크</span><span><i style="background:${MINI_COL.W}"></i>물</span><span><i style="background:${MINI_COL.r}"></i>갈대</span><span><i style="background:${MINI_COL.t}"></i>나무</span><span><i style="background:${MINI_COL.l}"></i>꽃밭</span></div>
-    <p class="dim" style="margin-top:6px">위 구역 버튼으로 다른 구역에 갈 수 있어요. ${ZONES[ZI].far ? "성사체육공원은 호수공원과 떨어진 곳이라 버튼으로만 오갈 수 있어요." : "산책로를 따라 지도 끝까지 걸어가도 옆 구역으로 넘어가요."} 지도를 누르면 그 자리 가까이의 길로 이동해요 · ${MAP.source}</p>
+    <p class="dim" style="margin-top:6px">위 구역 버튼으로 다른 구역에 갈 수 있어요. ${ZONES[ZI].far ? `${ZONES[ZI].label}은 호수공원과 떨어진 곳이라 버튼으로만 오갈 수 있어요.` : "산책로를 따라 지도 끝까지 걸어가도 옆 구역으로 넘어가요."} 지도를 누르면 그 자리 가까이의 길로 이동해요 · ${MAP.source}</p>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { const i = +b.dataset.z; closeModal(); if (i !== ZI) goZone(i); });
   const fm = box.querySelector("#fm"), sc = 4;
