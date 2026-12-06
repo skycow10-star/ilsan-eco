@@ -133,6 +133,9 @@
   .nameinput:focus { outline: none; border-color: var(--cream); }
   .tods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12px; color: var(--ink-dim); }
+  .cmsp { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; } .cmsp span { background: rgba(255,255,255,.07); border-radius: 999px; padding: 3px 10px; }
+  .cmpins { display: grid; gap: 8px; margin-top: 8px; } .cmpin { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px; font-size: 13px; line-height: 1.5; }
+  .cmpin img, .cmpin .nothumb { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; flex: none; } .cmpin .nothumb { display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--ink-dim); } .cmpin a { color: #9fd3ff; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   #mini.on { display: block; }
   @media (max-height: 460px), (max-width: 600px) { #mini { width: 96px; height: 96px; } #miniHint { width: 96px; top: 162px; } }
@@ -315,6 +318,7 @@
     <button data-act="teacher"><svg class="ic"><use href="#i-teacher"/></svg>수업 링크 만들기</button>
     <button data-act="fieldtest"><svg class="ic"><use href="#i-field"/></svg>현장 모드 집에서 시험하기</button>
     <button data-act="inbox"><svg class="ic"><use href="#i-inbox"/></svg>모은 결과 보기</button>
+    <button data-act="classmap" id="classMapBtn" style="display:none"><svg class="ic"><use href="#i-mini"/></svg>우리 반 지도</button>
   </details>
   <div class="mfoot"><button data-act="who"><svg class="ic"><use href="#i-who"/></svg>탐험가 바꾸기</button><button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>처음부터</button></div>
 </div>
@@ -1301,6 +1305,7 @@ function profileList() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").lis
 function lastProfile() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").last || null; } catch (e) { return null; } }
 function useProfile(name) {
   profile = name; if (typeof fieldLoad === "function") setTimeout(fieldLoad, 0);
+  try { if (cmap.pending) { cmap.pending = false; setTimeout(openClassMap, 900); } } catch (e) { /* 아직 준비 전 */ }
   const list = profileList().filter((n) => n !== name); list.unshift(name);
   lsSet(PROFILE_KEY, JSON.stringify({ list: list.slice(0, 40), last: name }));
   const prevPrefs = { mini: save.mini, audio: save.audio };
@@ -1557,6 +1562,7 @@ menu.addEventListener("click", (e) => {
   if (act === "mini") { save.mini = !save.mini; persist(); miniEl.classList.toggle("on", save.mini); }
   if (act === "dress") openDress();
   if (act === "inbox") openInbox();
+  if (act === "classmap") openClassMap();
   if (act === "sendres") { if (CLASS && session()) openClassResult(); else { openModal(`<h2>📮 선생님께 결과 보내기</h2><p><b>${esc(profile || "")}</b> · 도감 <b>${dexCount()}</b>종 · 관찰 완료 ${obsCount()} · 지킴이 점수 ${save.score}</p>${resultQRBlock()}<div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); makeQR(resultURL(), box.querySelector("#resQR")); } }
   if (act === "buddy") { save.buddy = !buddyOn(); persist(); buddy.placed = false; toast(buddyOn() ? "맹이가 따라와요 🐸" : "맹이는 쉬고 있을게요"); }
   if (act === "music") { save.music = save.music === false; persist(); sfxInit(); }
@@ -3252,6 +3258,11 @@ function fieldSheetAsk() {
     lsSet(SEND_KEY(), JSON.stringify({ on: !off, tag })); lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart();
   };
 }
+// 우리 반 지도에 보일 작은 사진(160px)
+async function fieldThumb(b) {
+  try { const bmp = await createImageBitmap(b), k = 160 / Math.max(bmp.width, bmp.height), c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.6); }
+  catch (e) { return ""; }
+}
 function blobToDataUrl(b) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); }); }
 const fieldQ = { busy: false, left: 0 };
 async function fieldFlush() {
@@ -3265,7 +3276,7 @@ async function fieldFlush() {
       const sName = r.sp ? (SPECIES.find((x) => x.id === r.sp) || {}).name : FUNK[r.unk];
       const sp = SPECIES.find((x) => x.id === r.sp), cat = sp ? (FCATS.find((c) => c[3].includes(sp.cat)) || FCATS[4])[2] : r.unk && r.unk !== "all" ? (FCATS.find((c) => c[0] === r.unk) || [])[2] : "";
       const zi = r.zone ? zoneIndex(r.zone) : -1, rd = (v) => (v === null || v === undefined ? null : Math.round(v * 1e4) / 1e4);
-      const body = { app: "ilsan", rid: r.id, label: r.label || "", who: r.tag, sp: sName || "이름 모를 생물", cat: cat || "", zone: zi >= 0 ? ZONES[zi].label : "", lat: rd(r.lat), lon: rd(r.lon), acc: r.acc === null ? null : Math.max(10, Math.round(r.acc)), t: r.t, test: !!r.test, photo: await blobToDataUrl(r.blob) };
+      const body = { app: "ilsan", rid: r.id, label: r.label || "", who: r.tag, sp: sName || "이름 모를 생물", cat: cat || "", zone: zi >= 0 ? ZONES[zi].label : "", lat: rd(r.lat), lon: rd(r.lon), acc: r.acc === null ? null : Math.max(10, Math.round(r.acc)), t: r.t, test: !!r.test, photo: await blobToDataUrl(r.blob), thumb: await fieldThumb(r.blob) };
       let ok = false;
       try {
         const res = await fetch("https://script.google.com/macros/s/" + r.sheet + "/exec", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
@@ -3467,6 +3478,87 @@ async function offlineFetchAll(btn) {
   btn.disabled = false; btn.textContent = "🔄 다시 확인하기";
 }
 
+// ───────── 🗺️ 우리 반 지도 (선생님만) ─────────
+// 시트 메뉴 '일산 우리 반 지도' 링크 = 게임 주소 + #map=<웹앱ID>.<열쇠>. # 뒤라 인터넷으로 보내지지 않음. 이 기기에만 기억.
+const CMAP_KEY = "ilsan-eco:classmap";
+const cmap = { pending: false, pins: null, at: 0, err: null, day: "today", who: null, label: null, busy: false };
+const CMAP_COLORS = ["#e5484d", "#2f7fd0", "#f5a524", "#8e4ec6", "#12a594", "#e93d82", "#6e56cf", "#3e9b4f", "#d6409f", "#0091ff", "#ad7f58", "#f76b15"];
+function cmapCfg() { try { return JSON.parse(lsGet(CMAP_KEY) || "null"); } catch (e) { return null; } }
+function cmapTakeHash() {
+  const m = /^#map=([A-Za-z0-9_-]{20,120})\.([A-Za-z0-9]{16,80})$/.exec(location.hash);
+  if (m) { lsSet(CMAP_KEY, JSON.stringify({ id: m[1], key: m[2] })); history.replaceState(null, "", location.pathname + location.search); cmap.pending = true; }
+  document.getElementById("classMapBtn").style.display = cmapCfg() ? "" : "none";
+}
+async function cmapFetch() {
+  const c = cmapCfg(); if (!c || cmap.busy) return;
+  cmap.busy = true; cmap.err = null;
+  try {
+    const res = await fetch("https://script.google.com/macros/s/" + c.id + "/exec", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ app: "ilsan", op: "list", key: c.key }) });
+    const j = await res.json();
+    if (!j.ok) cmap.err = j.err === "key" ? "열쇠가 맞지 않아요. 시트 메뉴 '🗺️ 일산 우리 반 지도'에서 링크를 다시 열어 주세요." : "시트에서 읽지 못했어요.";
+    else { cmap.pins = (j.pins || []).map((p) => Object.assign(p, { zi: p.lat !== null && p.lon !== null ? fieldZoneOf(p.lat, p.lon) : -1 })); cmap.at = Date.now(); }
+  } catch (e) { cmap.err = "인터넷이 안 되거나 시트에 닿지 못했어요."; }
+  cmap.busy = false;
+}
+function cmapDayStart() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function cmapList() {
+  let l = cmap.pins || [];
+  if (cmap.day === "today") l = l.filter((p) => p.t >= cmapDayStart());
+  if (cmap.label) l = l.filter((p) => p.label === cmap.label);
+  return l;
+}
+async function openClassMap() {
+  if (!cmapCfg()) { toast("선생님 시트 메뉴의 '일산 우리 반 지도' 링크로 먼저 열어 주세요", true); return; }
+  if (!cmap.pins || Date.now() - cmap.at > 60000) {
+    openModal(`<h2>🗺️ 우리 반 지도</h2><p class="dim">선생님 시트에서 핀을 불러오는 중…</p><div class="btnrow"><button class="btn" data-close>닫기</button></div>`);
+    await cmapFetch();
+    if (!modalOpen()) return;
+  }
+  cmapDraw();
+}
+function cmapDraw() {
+  if (cmap.err && !cmap.pins) { openModal(`<h2>🗺️ 우리 반 지도</h2><p>${esc(cmap.err)}</p><div class="btnrow"><button class="btn" data-close>닫기</button><button class="btn primary" id="cmRe">다시 불러오기</button></div>`); box.querySelector("#cmRe").onclick = async () => { await cmapFetch(); cmapDraw(); }; return; }
+  const all = cmapList(), labels = [...new Set((cmap.pins || []).map((p) => p.label).filter(Boolean))];
+  const whos = [...new Set(all.map((p) => p.who))].sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+  const col = (w) => CMAP_COLORS[Math.max(0, whos.indexOf(w)) % CMAP_COLORS.length];
+  const here = all.filter((p) => p.zi === ZI && (!cmap.who || p.who === cmap.who));
+  const out = all.filter((p) => p.zi < 0).length;
+  const spc = {}; all.forEach((p) => { if (!p.test || true) spc[p.sp] = (spc[p.sp] || 0) + 1; });
+  const spList = Object.entries(spc).sort((a, b) => b[1] - a[1]);
+  const known = spList.filter(([n]) => !/^이름 모를/.test(n)).length;
+  openModal(`
+    <h2>🗺️ 우리 반 지도 <span class="dim">${all.length}장</span></h2>
+    <div class="tabs">${ZONES.map((z, i) => `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label} ${all.filter((p) => p.zi === i).length}</button>`).join("")}</div>
+    <div class="tabs" style="margin-top:6px"><button class="tab ${cmap.day === "today" ? "on" : ""}" data-day="today">오늘</button><button class="tab ${cmap.day === "all" ? "on" : ""}" data-day="all">전체</button>${labels.length > 1 ? `<select id="cmLabel" style="margin-left:6px;border-radius:8px;padding:4px"><option value="">모든 수업</option>${labels.map((l) => `<option ${l === cmap.label ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}</div>
+    <div class="fullmap"><canvas id="cm"></canvas></div>
+    <div class="legend">${whos.map((w) => `<span data-who="${esc(w)}" style="cursor:pointer;${cmap.who && cmap.who !== w ? "opacity:.4" : ""}"><i style="background:${col(w)}"></i>${esc(w)} ${all.filter((p) => p.who === w).length}</span>`).join("") || "<span>아직 사진이 없어요</span>"}</div>
+    <p class="dim" style="margin-top:6px">핀을 누르면 사진을 봐요. 이름표를 누르면 그 탐험가만 보여요.${out ? ` 위치 없음·공원 밖 ${out}장.` : ""} ${cmap.at ? `불러온 시각 ${fieldWhen(cmap.at)}` : ""}</p>
+    <div id="cmPin"></div>
+    <h3 style="margin-top:12px">📸 우리 반이 찾은 생물 <span class="dim">${known}종</span></h3>
+    <div class="cmsp">${spList.map(([n, c]) => `<span>${esc(n)} <b>${c}</b></span>`).join("") || '<span class="dim">아직 없어요</span>'}</div>
+    <div class="btnrow"><button class="btn" id="cmRe">새로 불러오기</button><button class="btn primary" data-close>닫기</button></div>`);
+  box.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { const i = +b.dataset.z; if (i !== ZI) { goZone(i, null, true); spawnAll(); updateHud(); } cmapDraw(); });
+  box.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => { cmap.day = b.dataset.day; cmap.who = null; cmapDraw(); });
+  box.querySelectorAll("[data-who]").forEach((b) => b.onclick = () => { cmap.who = cmap.who === b.dataset.who ? null : b.dataset.who; cmapDraw(); });
+  const sel = box.querySelector("#cmLabel"); if (sel) sel.onchange = () => { cmap.label = sel.value || null; cmapDraw(); };
+  box.querySelector("#cmRe").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "불러오는 중…"; await cmapFetch(); cmapDraw(); };
+  const fm = box.querySelector("#cm"), sc = 4;
+  fm.width = MW * sc; fm.height = MH * sc;
+  const g = fm.getContext("2d"); g.imageSmoothingEnabled = false;
+  g.drawImage(miniBase, 0, 0, fm.width, fm.height);
+  g.font = "800 22px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const l of (MAP.waterLabels || []).concat(MAP.labels || [])) { g.lineWidth = 5; g.strokeStyle = "rgba(10,30,20,.75)"; g.strokeText(l.text, l.x * sc + 2, l.y * sc + 2); g.fillStyle = "#fff"; g.fillText(l.text, l.x * sc + 2, l.y * sc + 2); }
+  const pts = here.map((p) => { const [x, y] = cellIn(ZONES[ZI], p.lat, p.lon); return { p, x, y }; }).sort((a, b) => a.y - b.y);
+  for (const q of pts) { g.globalAlpha = q.p.test ? 0.5 : 1; pinShape(g, q.x * sc, q.y * sc, 15, col(q.p.who)); }
+  g.globalAlpha = 1;
+  fm.onclick = (e) => {
+    const r = fm.getBoundingClientRect(), tx = (e.clientX - r.left) / r.width * MW, ty = (e.clientY - r.top) / r.height * MH;
+    const near = pts.filter((q) => Math.hypot(q.x - tx, q.y - 4 - ty) < 6).reverse();
+    const el = box.querySelector("#cmPin"); if (!near.length) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="cmpins">${near.slice(0, 6).map(({ p }) => `<div class="cmpin">${p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : '<div class="nothumb">사진</div>'}<div><b>${esc(p.sp)}</b>${p.test ? " (시험)" : ""}<br><span style="color:${col(p.who)}">●</span> ${esc(p.who)} · ${fieldWhen(p.t)}${p.acc ? ` · 오차 ${p.acc}m` : ""}<br>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">원본 사진</a> · ` : ""}<a href="https://maps.google.com/?q=${p.lat},${p.lon}" target="_blank" rel="noopener">구글 지도</a></div></div>`).join("")}</div>`;
+    el.scrollIntoView({ block: "nearest" });
+  };
+}
 let qrLib = null;
 function makeQR(text, el) {
   const draw = () => { el.innerHTML = ""; try { new QRCode(el, { text, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.innerHTML = '<span style="color:#333;font-size:12px">QR 코드를 만들지 못했어요. 링크를 복사해 쓰세요.</span>'; } };
@@ -3476,6 +3568,7 @@ function makeQR(text, el) {
 }
 
 // ───────────────────────── 시작 ─────────────────────────
+cmapTakeHash();
 if (location.hash.startsWith("#r=")) { spawnAll(); updateHud(); receiveResult(); } // 선생님 휴대폰: 학생 결과 QR로 열림
 else {
   const lp = lastProfile();

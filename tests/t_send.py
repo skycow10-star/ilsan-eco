@@ -49,9 +49,9 @@ try:
         state["fail"] = False
         pg2.click("#frSend"); pg2.wait_for_timeout(2000)
         assert len(got) == 1, got; d = got[0]
-        print({k: (v if k != "photo" else v[:30] + "…") for k, v in d.items()})
+        print({k: (v if k not in ("photo", "thumb") else v[:30] + "…") for k, v in d.items()})
         assert d["app"] == "ilsan" and d["who"] == "15번" and d["label"] == "5-3 현장" and d["sp"] == "왜가리" and d["test"] is True
-        assert "김학생" not in json.dumps(d, ensure_ascii=False) and d["photo"].startswith("data:image/jpeg;base64,")
+        assert "김학생" not in json.dumps(d, ensure_ascii=False) and d["photo"].startswith("data:image/jpeg;base64,") and d["thumb"].startswith("data:image/jpeg;base64,") and len(d["thumb"]) < 40000
         assert round(d["lat"], 4) == d["lat"] and d["acc"] >= 10
         assert pg2.locator("#modalBox use[href='#i-cloud']").count() >= 1; pg2.screenshot(path=f"{OUT}/s_sent.png")
         pg2.evaluate("()=>fieldFlush()"); pg2.wait_for_timeout(800); assert len(got) == 1, "두 번 보냄"
