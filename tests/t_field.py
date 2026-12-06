@@ -31,6 +31,16 @@ try:
         pc = pg.evaluate("()=>[Math.floor(window.__game.player.x/16),Math.floor(window.__game.player.y/16),window.__game.zi]")
         print("player cell", pc, "chip:", pg.inner_text("#chips").split("\n")[0])
         assert pc[2] == 0 and abs(pc[0] - w["cell"][0]) <= 2 and abs(pc[1] - w["cell"][1]) <= 2
+        # 진짜 현장 모드에선 조이스틱·화살표로 안 움직이고, 조이스틱은 숨김
+        x0 = pg.evaluate("()=>window.__game.player.x"); pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(600); pg.keyboard.up("ArrowLeft")
+        assert abs(pg.evaluate("()=>window.__game.player.x") - x0) < 1, "현장 모드인데 화살표로 움직임"
+        print("joystick hidden:", pg.evaluate("()=>getComputedStyle(document.getElementById('joy')).display")); assert pg.evaluate("()=>getComputedStyle(document.getElementById('joy')).display") == "none"
+        # 몇 m 걸어가면 탐험가도 걸어서 따라감
+        w2 = pg.evaluate("(w)=>{const z=ZONES[0].map,g=z.geo;let [x,y]=w.cell;for(let k=1;k<12;k++)for(const [a,b] of [[x+k,y],[x-k,y],[x,y+k],[x,y-k]]){if(z.rows[b]&&z.rows[b][a]==='p'&&k>=3)return {cell:[a,b],lat:g.n-(b+.5)*g.cell/g.my,lon:g.w+(a+.5)*g.cell/g.mx};}return null}", w)
+        ctx.set_geolocation({"latitude": w2["lat"], "longitude": w2["lon"], "accuracy": 8}); pg.wait_for_timeout(400)
+        mid = pg.evaluate("()=>window.__game.player.moving"); pg.wait_for_timeout(2500)
+        pc2 = pg.evaluate("()=>[Math.floor(window.__game.player.x/16),Math.floor(window.__game.player.y/16)]")
+        print("walked to", pc2, "target", w2["cell"], "was walking:", mid); assert abs(pc2[0] - w2["cell"][0]) <= 1 and abs(pc2[1] - w2["cell"][1]) <= 1
         with pg.expect_file_chooser() as fc: pg.click("#shootBtn")
         fc.value.set_files(JPG); pg.wait_for_timeout(1200)
         pg.screenshot(path=f"{OUT}/f_pick.png")

@@ -200,6 +200,7 @@
   #fieldBtn .ic { width: 17px; height: 17px; } #fieldBtn.on { background: #2f7fd0; color: #fff; }
   @media (max-height: 460px), (max-width: 600px) { #fieldBtn { width: 96px; top: 250px; font-size: 12px; padding: 6px; } }
   body.field #shootBtn { background: #2f7fd0; color: #fff; }
+  body.fieldgps #joy, body.fieldgps #runBtn, body.fieldgps #sneakBtn { display: none !important; }
   .fpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 46vh; overflow-y: auto; margin-top: 8px; }
   .fpick button { border: 0; border-radius: 10px; background: rgba(255,255,255,.08); padding: 6px 4px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .fpick button img { width: 44px; height: 44px; object-fit: contain; }
@@ -1572,6 +1573,12 @@ function update(dt) {
   if (keys.has("arrowup") || keys.has("w")) my -= 1;
   if (keys.has("arrowdown") || keys.has("s")) my += 1;
   if (joy.active) { mx = joy.x; my = joy.y; }
+  if (field.on && !field.test) { // 진짜 현장 모드: 조이스틱·화살표 대신 실제 위치(field.goal)로 걸어감
+    mx = my = 0; const g = field.goal;
+    if (g) { const dx = g.x - player.x, dy = g.y - player.y, d = Math.hypot(dx, dy);
+      if (d > 14 * T || now - g.t > 5) { player.x = g.x; player.y = g.y; field.goal = null; } // 너무 멀거나 나무 등에 막혀 5초 넘으면 바로 이동
+      else if (d > 3) { mx = dx / d; my = dy / d; } else field.goal = null; }
+  }
   const len = Math.hypot(mx, my);
   player.moving = len > 0.01;
   if (player.moving) {
@@ -3104,7 +3111,7 @@ function fieldUi() {
   if (!profile || tut || !save.tutDone) { b.style.display = "none"; return; }
   b.style.display = "flex"; b.classList.toggle("on", field.on);
   b.lastChild.textContent = field.on ? (field.test ? "시험 끝내기" : "현장 모드 끄기") : "현장 모드";
-  document.body.classList.toggle("field", field.on);
+  document.body.classList.toggle("field", field.on); document.body.classList.toggle("fieldgps", field.on && !field.test);
   const sb = document.getElementById("shootBtn"); const lab = [...sb.childNodes].find((n) => n.nodeType === 3);
   if (lab) lab.textContent = field.on ? "실제 촬영" : "촬영";
 }
@@ -3118,13 +3125,16 @@ function fieldChipText() {
   if (!field.pos) return "📍 내 위치를 찾는 중…";
   const zi = fieldZoneOf(field.pos.lat, field.pos.lon);
   if (field.test) return `🧪 집에서 시험 중 · ${ZONES[ZI].icon} ${ZONES[ZI].label} · 걸어서 움직여요`;
-  return zi < 0 ? "📍 공원 밖이에요 · 공원에 가면 지도에 나와요" : `📍 현장 모드 · ${ZONES[zi].icon} ${ZONES[zi].label} · 오차 약 ${Math.round(field.pos.acc)}m`;
+  return zi < 0 ? "📍 공원 밖이에요 · 공원에 가면 탐험가가 내 위치로 걸어가요" : `📍 현장 모드 · ${ZONES[zi].icon} ${ZONES[zi].label} · 오차 약 ${Math.round(field.pos.acc)}m`;
 }
 function fieldGo(lat, lon) { // 탐험가를 실제 위치 가까운 길로
   const zi = fieldZoneOf(lat, lon); if (zi < 0) return;
   if (zi !== ZI) { goZone(zi, { lat, lon }, true); toast(`📍 ${ZONES[zi].icon} ${ZONES[zi].label} 구역에 있어요`); return; }
   const [tx, ty] = cellIn(ZONES[ZI], lat, lon), sp = nearestWalk(tx, ty, 1);
-  if (sp) { player.x = (sp[0] + 0.5) * T; player.y = (sp[1] + 0.5) * T; }
+  if (!sp) return;
+  const gx = (sp[0] + 0.5) * T, gy = (sp[1] + 0.5) * T;
+  if (field.on && !field.test && !field.first) field.goal = { x: gx, y: gy, t: now }; // 걸어서 따라감
+  else { player.x = gx; player.y = gy; field.first = false; }
 }
 function fieldOnPos(p) {
   const c = p.coords; field.err = null;
@@ -3136,7 +3146,7 @@ function fieldOnPos(p) {
 }
 function fieldStart() {
   if (!navigator.geolocation || !window.isSecureContext) { toast("이 기기에서는 위치를 쓸 수 없어요 · 인터넷 주소로 열어 주세요", true); return; }
-  field.on = true; field.err = null; field.applied = null;
+  field.on = true; field.err = null; field.applied = null; field.goal = null; field.first = true;
   field.watch = navigator.geolocation.watchPosition(fieldOnPos, (e) => { field.err = e.code === 1 ? "위치 허용이 꺼져 있어요 · 휴대폰 설정에서 위치를 허용해 주세요" : "위치를 찾지 못했어요 · 하늘이 보이는 곳으로 가 봐요"; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   fieldUi(); toast("📍 현장 모드를 켰어요 · 촬영 버튼으로 실제 사진을 찍어요");
 }
@@ -3149,7 +3159,7 @@ function fieldTest() {
 function fieldTestPos() { const [lat, lon] = geoOf(player.x, player.y); field.pos = { lat, lon, acc: 5, t: Date.now() }; }
 function fieldStop() {
   if (field.watch !== null) navigator.geolocation.clearWatch(field.watch);
-  field.test = false; field.on = false; field.watch = null; field.pos = null; fieldUi(); toast("현장 모드를 껐어요");
+  field.test = false; field.on = false; field.goal = null; field.watch = null; field.pos = null; fieldUi(); toast("현장 모드를 껐어요");
 }
 document.getElementById("fieldBtn").addEventListener("click", () => {
   if (field.on) { fieldStop(); return; }
