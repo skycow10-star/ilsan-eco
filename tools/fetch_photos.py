@@ -18,6 +18,15 @@ PHOTOS = ROOT / "photos"
 UA = "ilsan-eco/1.0 (school ecology education game; https://github.com/skycow10-star/ilsan-eco)"
 WIDTH = 640
 
+# 위키백과 대표 사진이 맞지 않는 종은 위키미디어 공용 파일 이름을 직접 정한다 (생물 번호: 파일 이름)
+FILES = {
+    5: "Ischnura asiatica (male).jpg",        # 아시아실잠자리: 대표 사진 없음
+    41: "A squirrel in South Korea.jpg",      # 청설모: 유럽 붉은다람쥐 대신 한국 청설모
+    43: "Cryptotympana atrata.jpg",           # 말매미: 옛 도감 그림 대신 사진
+    61: "Paardenbloem (Taraxacum officinale) 06.JPG",  # 민들레: 그림 대신 사진
+    71: "Cornus officinalis 6.jpg",           # 산수유: 그림 대신 사진
+}
+
 
 def get_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -43,6 +52,10 @@ def page_images(host, titles):
 
 def main():
     force = "--force" in sys.argv
+    # --only 5,41 : 이 번호들만 다시 받는다
+    only = None
+    if "--only" in sys.argv:
+        only = {int(x) for x in sys.argv[sys.argv.index("--only") + 1].split(",")}
     species = json.loads((ROOT / "data" / "species.json").read_text(encoding="utf-8"))
     PHOTOS.mkdir(exist_ok=True)
     cpath = PHOTOS / "credits.json"
@@ -55,14 +68,15 @@ def main():
 
     todo = [s for s in species
             if not is_teacher(s["id"])
-            and (force or not (PHOTOS / f"{s['id']}.jpg").exists())]
+            and (only is None or s["id"] in only)
+            and (force or only or not (PHOTOS / f"{s['id']}.jpg").exists())]
     if not todo:
         print("받을 사진이 없습니다."); return
 
-    files = {}
+    files = {s["id"]: FILES[s["id"]] for s in todo if s["id"] in FILES}
     en = page_images("en.wikipedia.org", [s["sci"] for s in todo])
     for s in todo:
-        if s["sci"] in en:
+        if s["id"] not in files and s["sci"] in en:
             files[s["id"]] = en[s["sci"]]
     miss = [s for s in todo if s["id"] not in files]
     if miss:

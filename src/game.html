@@ -58,7 +58,7 @@
   .fullmap { position: relative; width: 100%; }
   .fullmap canvas { width: auto; height: auto; max-width: 100%; max-height: 66vh; display: block; margin: 0 auto; border-radius: 12px; image-rendering: pixelated; cursor: crosshair; }
   .realphoto { position: relative; border-radius: 10px; overflow: hidden; background: #0e1f15; border: 6px solid #f6efd9; }
-  .realphoto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #0e1f15; }
+  .realphoto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #0e1f15; }
   .realphoto canvas.icon { position: absolute; right: 6px; bottom: 6px; width: 56px !important; height: auto; border: 2px solid #f6efd9; border-radius: 8px; background: #bfe3f6; }
   .credit { font-size: 11px; color: var(--ink-dim); margin-top: 4px; line-height: 1.4; word-break: break-word; }
   .credit a { color: var(--ink-dim); }
@@ -123,7 +123,7 @@
   @media (max-width: 560px) { .bigstat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 8px; }
   .cmp .col { text-align: center; }
-  .cmp .col img, .cmp .col canvas { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 4px solid #f6efd9; background: #0e1f15; image-rendering: auto; }
+  .cmp .col img, .cmp .col canvas { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; border: 4px solid #f6efd9; background: #0e1f15; image-rendering: auto; }
   .cmp .col canvas { image-rendering: pixelated; }
   .cmp .col b { display: block; margin-top: 4px; font-size: 16px; }
   table.cmpt { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
@@ -177,6 +177,8 @@
   .mbtn small { display: block; font-weight: 600; font-size: 11px; opacity: .75; }
   .mbtn.on { outline: 3px solid var(--cream); }
   @media (max-width: 560px) { .photo { grid-template-columns: 1fr; } #hud { font-size: 13px; } }
+  /* 세로 휴대폰: 알림 칩은 둥근 지도 왼쪽에서 줄바꿈, 아래 알림은 조이스틱·버튼 위로 */
+  @media (max-width: 600px) and (min-height: 461px) { #chips { max-width: calc(100vw - 136px); } #toast { bottom: 190px; width: max-content; max-width: 86vw; } }
   @media (max-height: 460px) { #chips { top: 64px; } .rbtn { width: 62px; height: 62px; font-size: 13px; } #shootBtn { width: 80px; height: 80px; } #joy { width: 110px; height: 110px; } #joy .knob { left: 32px; top: 32px; width: 46px; height: 46px; } }
 </style>
 </head>
@@ -1029,7 +1031,11 @@ let Z = 3, camX = 0, camY = 0, dpr = 1;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.floor(innerWidth * dpr); cv.height = Math.floor(innerHeight * dpr);
-  Z = Math.max(2, Math.floor(Math.min(cv.width / (22 * T), cv.height / (13 * T)) * 2) / 2);
+  // 휴대폰(짧은 쪽이 600px 미만)은 짧은 쪽에 타일 11칸쯤 보이게 크게, 컴퓨터는 가로 22칸·세로 13칸
+  const phone = Math.min(innerWidth, innerHeight) < 600;
+  const sh = Math.min(cv.width, cv.height), lo = Math.max(cv.width, cv.height);
+  const fit = phone ? Math.min(sh / (11 * T), lo / (20 * T)) : Math.min(cv.width / (22 * T), cv.height / (13 * T));
+  Z = Math.max(2, Math.floor(fit * 2) / 2);
 }
 addEventListener("resize", resize); resize();
 
