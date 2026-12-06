@@ -15,7 +15,7 @@ try:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_timeout(1500)
         pg.fill("#whoName", "오프라인"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
-        pg.click("#menuBtn"); pg.click("[data-act='offline']"); pg.wait_for_timeout(800)
+        pg.click("#menuBtn"); pg.click(".mteach summary"); pg.click("[data-act='offline']"); pg.wait_for_timeout(800)
         print("before:", pg.inner_text("#modalBox").replace("\n", " | ")[:200])
         pg.click("#offGo")
         pg.wait_for_function("()=>/준비 끝|못 받았|못했|덜 됐/.test(document.querySelector('#offMsg').textContent)", timeout=120000)

@@ -4,8 +4,7 @@
 OSM에 학교 안 길이 거의 없어서, 정문에서 건물·운동장까지 이어지지 않는 풀밭·화단은 나무로 정리한다.
 
 사용법: python -X utf8 tools/make_school.py real/seongsa.osm data/zone_seongsago.json 607690478 성사고등학교
-아직 zones.json에는 넣지 않음(선생님 결정 전). 넣을 때:
-  {"key": "seongsago", "label": "성사고등학교", "icon": "🏫", "map": "zone_seongsago.json", "homes": ["광장", "꽃밭"], "far": true}
+튜토리얼 구역으로 zones.json에 들어 있음("tut": true → 장소 고르기·전체 지도 탭에는 안 보이고 튜토리얼 때만 감).
 """
 import json
 import subprocess
@@ -49,6 +48,20 @@ for y in range(H):
     for x in range(W):
         if not inside(x, y):
             R[y][x] = "X"
+
+# 흙 운동장: 농구장이 아닌 pitch는 회색 광장(k) 대신 흙색(p)으로 (우리나라 학교 운동장은 대부분 흙)
+dirt = Image.new("L", (W, H), 0)
+for w in root.findall("way"):
+    t = {x.get("k"): x.get("v") for x in w.findall("tag")}
+    if t.get("leisure") == "pitch" and t.get("sport") not in ("basketball", "tennis"):
+        pts = [cell(*nodes[n.get("ref")]) for n in w.findall("nd") if n.get("ref") in nodes]
+        if len(pts) > 2:
+            ImageDraw.Draw(dirt).polygon(pts, fill=1)
+D = dirt.load()
+for y in range(H):
+    for x in range(W):
+        if inside(x, y) and D[x, y] and R[y][x] in "kg":
+            R[y][x] = "p"
 
 # 시작 = 학교 가장자리에서 가장 가까운 길(p) 또는 마당(k), 없으면 가운데 풀밭
 WALK = set("gpkbl")

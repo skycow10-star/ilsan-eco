@@ -47,16 +47,23 @@
   .chip.warn { background: #7a2e22; }
 
   #menuBtn { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 12px; padding: 10px 16px; border: 0; font-weight: 800; font-size: 15px; }
-  #menu { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 62px; display: none; flex-direction: column; padding: 10px; width: 272px; max-width: calc(100vw - 24px); max-height: calc(100vh - 78px); overflow-y: auto; gap: 1px;  background: var(--panel-solid); z-index: 7; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  #menu { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 62px; display: none; flex-direction: column; padding: 10px; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100vh - 78px); overflow-y: auto; gap: 1px;  background: var(--panel-solid); z-index: 7; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
   #menu.open { display: flex; }
   #menu button { background: none; border: 0; text-align: left; padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
   #menu button:hover { background: rgba(255,255,255,.08); }
-  #menu .mtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
-  #menu .mtiles button { flex-direction: column; justify-content: center; gap: 2px; background: rgba(255,255,255,.07); padding: 10px 4px; font-size: 13px; text-align: center; }
+  #menu .mtiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  #menu .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 6px; }
+  #menu .mgrid button { background: rgba(255,255,255,.05); padding: 10px 8px; font-size: 13px; }
+  #menu .mgrid .ic, #menu .mtog .ic { color: #b9dcbf; }
+  #menu .mtog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1); }
+  #menu .mtog button { flex-direction: column; justify-content: center; gap: 3px; padding: 8px 2px; font-size: 11px; color: var(--ink-dim); text-align: center; border: 2px solid transparent; }
+  #menu .mtog button.on { color: var(--ink); border-color: rgba(120,200,130,.55); background: rgba(76,175,80,.16); }
+  #menu .mtog button.on .ic { color: #8fe09a; }
+  #menu .mtiles button { flex-direction: column; justify-content: center; gap: 2px; background: rgba(255,255,255,.07); padding: 9px 2px; font-size: 12px; text-align: center; }
   #menu .mtiles button:hover { background: rgba(255,255,255,.14); }
-  #menu .mtiles i { font-style: normal; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 3px; background: var(--tc, #4caf50); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  #menu .mtiles i { font-style: normal; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 3px; background: var(--tc, #4caf50); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
   #menu .mtiles i .ic { width: 24px; height: 24px; --fa: .28; }
-  #menu .t-dex { --tc: #3f9b5b; } #menu .t-mission { --tc: #e0794a; } #menu .t-solo { --tc: #4a8fd4; } #menu .t-record { --tc: #d9a628; }
+  #menu .t-dex { --tc: #3f9b5b; } #menu .t-mission { --tc: #e0794a; } #menu .t-solo { --tc: #4a8fd4; } #menu .t-record { --tc: #d9a628; } #menu .t-map { --tc: #2f9c9a; } #menu .t-home { --tc: #8a6fc9; }
   .ic { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --fa: .2; }
   .ic .f { fill: currentColor; stroke: none; opacity: var(--fa); }
   svg.ico { width: 1.2em; height: 1.2em; vertical-align: -0.24em; margin: 0 .08em; --fa: .25; }
@@ -82,9 +89,12 @@
   #menu .mfoot button { flex: 1; justify-content: center; font-size: 12px; color: var(--ink-dim); padding: 7px 4px; }
 
   #actions { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 10px; align-items: end; }
-  .rbtn { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--panel-solid); font-weight: 800; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; touch-action: none; }
-  .rbtn.on { background: var(--cream); color: var(--cream-ink); }
-  #shootBtn { width: 96px; height: 96px; background: var(--cream); color: var(--cream-ink); font-size: 16px; grid-column: 2; grid-row: 1 / span 2; }
+  .rbtn { width: 70px; height: 70px; border-radius: 50%; border: 2px solid rgba(255,255,255,.16); background: rgba(22,46,32,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-weight: 800; font-size: 13px; line-height: 1.1; box-shadow: 0 3px 10px rgba(0,0,0,.35), inset 0 -3px 0 rgba(0,0,0,.25); user-select: none; -webkit-user-select: none; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform .08s, background .15s; }
+  .rbtn .ic { width: 26px; height: 26px; color: #bfe3c6; --fa: .25; }
+  .rbtn:active { transform: scale(.94); }
+  #runBtn.on { background: linear-gradient(#f5b25a, #e07f2e); border-color: #ffd9a0; color: #3a1d05; } #runBtn.on .ic { color: #3a1d05; }
+  #sneakBtn.on { background: linear-gradient(#7c8fe0, #5466c4); border-color: #c9d2ff; color: #fff; } #sneakBtn.on .ic { color: #fff; }
+  #shootBtn { width: 98px; height: 98px; background: radial-gradient(circle at 50% 40%, #fff6dc, var(--cream) 60%, #e6cf8e); color: var(--cream-ink); font-size: 15px; grid-column: 2; grid-row: 1 / span 2; border: 5px solid rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(40,70,50,.55), 0 4px 14px rgba(0,0,0,.4), inset 0 -4px 0 rgba(0,0,0,.12); }
   #shootBtn svg { display: block; margin: 0 auto 2px; }
   #runBtn { grid-column: 1; grid-row: 1; }
   #sneakBtn { grid-column: 1; grid-row: 2; }
@@ -285,7 +295,7 @@
   @media (max-width: 560px) { .photo { grid-template-columns: 1fr; } #hud { font-size: 13px; } }
   /* 세로 휴대폰: 알림 칩은 둥근 지도 왼쪽에서 줄바꿈, 아래 알림은 조이스틱·버튼 위로 */
   @media (max-width: 600px) and (min-height: 461px) { #chips { max-width: calc(100vw - 136px); } #chips .chip { font-size: 12px; padding: 5px 10px; } #chips .chip:nth-child(n+4) { display: none; } #miniHint { display: none !important; } #toast { bottom: 190px; width: max-content; max-width: 86vw; } }
-  @media (max-height: 460px) { #chips { top: 64px; } .rbtn { width: 62px; height: 62px; font-size: 13px; } #shootBtn { width: 80px; height: 80px; } #joy { width: 110px; height: 110px; } #joy .knob { left: 32px; top: 32px; width: 46px; height: 46px; } }
+  @media (max-height: 460px) { #chips { top: 64px; } .rbtn { width: 58px; height: 58px; font-size: 12px; } .rbtn .ic { width: 22px; height: 22px; } #shootBtn { width: 80px; height: 80px; } #joy { width: 110px; height: 110px; } #joy .knob { left: 32px; top: 32px; width: 46px; height: 46px; } }
 </style>
 </head>
 <body>
@@ -293,7 +303,7 @@
 <div id="atm"></div>
 <div id="hud" class="panel"></div>
 <div id="chips"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dex" viewBox="0 0 24 24"><path class="f" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-solo" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13.5" r="7.5"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.3-1.3"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><path class="f" d="M12 9.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z"/><path d="M7 2.5l3 6M17 2.5l-3 6"/><circle cx="12" cy="14.5" r="6.5"/></symbol><symbol id="i-month" viewBox="0 0 24 24"><rect class="f" x="3" y="5" width="18" height="16" rx="3"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13c2.5 0 3.5 1.5 3.5 3.5-2.5 0-3.5-1.5-3.5-3.5zM12 13v5"/></symbol><symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2zM9.5 4.6a3 3 0 015 0"/><rect x="9" y="13" width="6" height="4" rx="1"/></symbol><symbol id="i-sendres" viewBox="0 0 24 24"><path class="f" d="M21 3L3 10.5l7 3 3 7.5z"/><path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/></symbol><symbol id="i-classres" viewBox="0 0 24 24"><rect class="f" x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol><symbol id="i-offline" viewBox="0 0 24 24"><rect class="f" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></symbol><symbol id="i-mini" viewBox="0 0 24 24"><path class="f" d="M9 3.5l6 3v14l-6-3z"/><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4zM16.5 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><circle class="f" cx="6.5" cy="18" r="2.8"/><circle class="f" cx="17.5" cy="16" r="2.8"/><path d="M9.3 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/><path d="M9.3 9l11-2"/></symbol><symbol id="i-buddy" viewBox="0 0 24 24"><path class="f" d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><path d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><path d="M9 15.5c2 1.3 4 1.3 6 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol><symbol id="i-tutorial" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol><symbol id="i-teacher" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path class="f" d="M3 13h5l1 3h6l1-3h5v6a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 13l3-8h12l3 8v6a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-teach" viewBox="0 0 24 24"><path class="f" d="M2 9l10-5 10 5-10 5z"/><path d="M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6"/></symbol><symbol id="i-who" viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-6.5 8-6.5s8 2.1 8 6.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006.6 7M4.5 3v4.5H9"/></symbol><symbol id="i-field" viewBox="0 0 24 24"><path class="f" d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path class="f" d="M3 8.5a2 2 0 012-2h2.5L9 4h6l1.5 2.5H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 8.5a2 2 0 012-2h2.5L9 4h6l1.5 2.5H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle class="f" cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path class="f" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path class="f" d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path class="f" d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol><symbol id="i-sunrise" viewBox="0 0 24 24"><path class="f" d="M7 17a5 5 0 0110 0z"/><path d="M7 17a5 5 0 0110 0M2.5 17h19M6 21h12M12 3v4.5M9.5 5.5L12 3l2.5 2.5M4.3 11.3l1.5 1M19.7 11.3l-1.5 1"/></symbol><symbol id="i-alarm" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M3.5 6l3-2.5M20.5 6l-3-2.5M6.5 19.5L5 21M17.5 19.5L19 21"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path class="f" d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7l-5.5 2.9 1.2-6-4.5-4.2 6.1-.8z"/><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7l-5.5 2.9 1.2-6-4.5-4.2 6.1-.8z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.9 2.9 5.5-5.7"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path class="f" d="M7 19a4.5 4.5 0 01-.6-9A6 6 0 0118 9a4.5 4.5 0 01-.5 10z"/><path d="M7 19a4.5 4.5 0 01-.6-9A6 6 0 0118 9a4.5 4.5 0 01-.5 10z"/><path d="M9.5 14l2 2 3.5-3.8"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path class="f" d="M7 21h10c0-4-5-5-5-9 0 4-5 5-5 9z"/><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path class="f" d="M5 11h14v8.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 19.5z"/><path d="M8 11H5v8.5A1.5 1.5 0 006.5 21h11a1.5 1.5 0 001.5-1.5V11h-3M12 15V3M8 7l4-4 4 4"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect class="f" x="8" y="8" width="12.5" height="12.5" rx="2"/><rect x="8" y="8" width="12.5" height="12.5" rx="2"/><path d="M16 8V5.5a2 2 0 00-2-2H5.5a2 2 0 00-2 2V14a2 2 0 002 2H8"/></symbol><symbol id="i-bird" viewBox="0 0 24 24"><path class="f" d="M3.5 13.5C5 9 9.5 7 13.5 8.5c1-2.5 3.5-3.5 6-2.5l-2 2c1 1.5 1 3.5 0 5.5-2 4-8 5.5-14 0z"/><path d="M3.5 13.5C5 9 9.5 7 13.5 8.5c1-2.5 3.5-3.5 6-2.5l-2 2c1 1.5 1 3.5 0 5.5-2 4-8 5.5-14 0z"/><path d="M8 12.5c2 1 4.5 1 6.5-.5M7 18l-1 2.5M11 19l.5 2"/><circle cx="16.2" cy="8.6" r=".9" fill="currentColor"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path class="f" d="M5 19C4 11 9 4.5 20 4c.5 11-6 16-15 15z"/><path d="M5 19C4 11 9 4.5 20 4c.5 11-6 16-15 15z"/><path d="M5 19l9-9"/></symbol><symbol id="i-bug" viewBox="0 0 24 24"><ellipse class="f" cx="12" cy="13.5" rx="6.5" ry="7"/><ellipse cx="12" cy="13.5" rx="6.5" ry="7"/><path d="M12 6.5v14M9 4.5l1.5 2M15 4.5l-1.5 2M5.5 11.5H3M21 11.5h-2.5M5.8 16.5L3.5 18M18.2 16.5l2.3 1.5"/></symbol><symbol id="i-fish" viewBox="0 0 24 24"><path class="f" d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"/><path d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></symbol><symbol id="i-tree" viewBox="0 0 24 24"><circle class="f" cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="6.5"/><path d="M12 16v5.5M12 13l-2.5-2M12 14.5l2.5-2"/></symbol><symbol id="i-pine" viewBox="0 0 24 24"><path class="f" d="M12 2.5l5 6.5h-2.5l4 5.5h-3l3.5 4.5h-14l3.5-4.5h-3l4-5.5H7z"/><path d="M12 2.5l5 6.5h-2.5l4 5.5h-3l3.5 4.5h-14l3.5-4.5h-3l4-5.5H7z"/><path d="M12 19v3"/></symbol><symbol id="i-sprout" viewBox="0 0 24 24"><path class="f" d="M12 13C12 8.5 8.5 6 4 6.5 4 11 7.5 13 12 13zM12 11c0-4 3-6.5 8-6.5 0 4.5-3 6.5-8 6.5z"/><path d="M12 13C12 8.5 8.5 6 4 6.5 4 11 7.5 13 12 13zM12 11c0-4 3-6.5 8-6.5 0 4.5-3 6.5-8 6.5z"/><path d="M12 13v8"/></symbol><symbol id="i-reeds" viewBox="0 0 24 24"><ellipse class="f" cx="12" cy="6.5" rx="1.7" ry="3.5"/><ellipse cx="12" cy="6.5" rx="1.7" ry="3.5"/><ellipse cx="6.5" cy="10" rx="1.4" ry="3"/><ellipse cx="17.5" cy="9.5" rx="1.4" ry="3"/><path d="M12 10v11M6.5 13v8M17.5 12.5v8.5M3 21h18"/></symbol><symbol id="i-plaza" viewBox="0 0 24 24"><path class="f" d="M3 9l9-5 9 5z"/><path d="M3 9l9-5 9 5z"/><path d="M4 21h16M5.5 9.5v9M10 9.5v9M14 9.5v9M18.5 9.5v9M3.5 18.5h17"/></symbol><symbol id="i-flower" viewBox="0 0 24 24"><path class="f" d="M7 4.5l2.5 2L12 3.5l2.5 3L17 4.5V9a5 5 0 01-10 0z"/><path d="M7 4.5l2.5 2L12 3.5l2.5 3L17 4.5V9a5 5 0 01-10 0z"/><path d="M12 14v7.5M12 18.5c-1.5-2-3.5-2.5-5.5-2.5.5 2.5 2.5 4 5.5 4M12 17.5c1.5-1.5 3-2 5-2-.5 2-2 3.5-5 3.5"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path class="f" d="M12 3.5L21.5 20h-19z"/><path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="1" fill="currentColor"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol><symbol id="i-foot" viewBox="0 0 24 24"><path class="f" d="M7 4c1.8 0 2.8 2 2.8 4.5S8.8 12 7.3 12 4.5 10.8 4.5 8.5 5.4 4 7 4zM16.5 9c1.6 0 2.6 2 2.6 4.3s-1 3.5-2.5 3.5-2.6-1.2-2.6-3.4S15 9 16.5 9z"/><path d="M7 4c1.8 0 2.8 2 2.8 4.5S8.8 12 7.3 12 4.5 10.8 4.5 8.5 5.4 4 7 4zM16.5 9c1.6 0 2.6 2 2.6 4.3s-1 3.5-2.5 3.5-2.6-1.2-2.6-3.4S15 9 16.5 9z"/><path d="M5.5 14.5H9M15 19h3.5"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path class="f" d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M19 15.5v4.5M16.8 17.8h4.4M5 3v3.5M3.3 4.8h3.4"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path class="f" d="M5.5 19l4.5-8V3.5h4V11l4.5 8a1.5 1.5 0 01-1.3 2.2H6.8A1.5 1.5 0 015.5 19z"/><path d="M5.5 19l4.5-8V3.5h4V11l4.5 8a1.5 1.5 0 01-1.3 2.2H6.8A1.5 1.5 0 015.5 19z"/><path d="M8.5 3.5h7M7.5 15.5h9"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path class="f" d="M9 17h6v-2c1.8-1.3 3-3.2 3-5.5a6 6 0 00-12 0c0 2.3 1.2 4.2 3 5.5z"/><path d="M9 17h6v-2c1.8-1.3 3-3.2 3-5.5a6 6 0 00-12 0c0 2.3 1.2 4.2 3 5.5z"/><path d="M9.5 20.5h5"/></symbol><symbol id="i-house" viewBox="0 0 24 24"><path class="f" d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path class="f" d="M4.5 5h15a2 2 0 012 2v9a2 2 0 01-2 2h-15a2 2 0 01-2-2V7a2 2 0 012-2z"/><path d="M4.5 5h15a2 2 0 012 2v9a2 2 0 01-2 2h-15a2 2 0 01-2-2V7a2 2 0 012-2z"/><path d="M10 9v5l4.5-2.5z" fill="currentColor"/><path d="M8 21h8"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path class="f" d="M12 3a9 9 0 000 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 003-3c0-5.5-4-10-9-10z"/><path d="M12 3a9 9 0 000 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 003-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor"/></symbol><symbol id="i-photo" viewBox="0 0 24 24"><path class="f" d="M5 4.5h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2v-11a2 2 0 012-2z"/><path d="M5 4.5h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2v-11a2 2 0 012-2z"/><circle cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-5 4 4 3-3 5 5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16.5V19a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-2.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></symbol><symbol id="i-nophoto" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dex" viewBox="0 0 24 24"><path class="f" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol><symbol id="i-solo" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13.5" r="7.5"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.3-1.3"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><path class="f" d="M12 9.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z"/><path d="M7 2.5l3 6M17 2.5l-3 6"/><circle cx="12" cy="14.5" r="6.5"/></symbol><symbol id="i-month" viewBox="0 0 24 24"><rect class="f" x="3" y="5" width="18" height="16" rx="3"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13c2.5 0 3.5 1.5 3.5 3.5-2.5 0-3.5-1.5-3.5-3.5zM12 13v5"/></symbol><symbol id="i-dress" viewBox="0 0 24 24"><path class="f" d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M6 10a6 6 0 0112 0v9a2 2 0 01-2 2H8a2 2 0 01-2-2zM9.5 4.6a3 3 0 015 0"/><rect x="9" y="13" width="6" height="4" rx="1"/></symbol><symbol id="i-sendres" viewBox="0 0 24 24"><path class="f" d="M21 3L3 10.5l7 3 3 7.5z"/><path d="M21 3L3 10.5l7 3 3 7.5zM10 13.5L21 3"/></symbol><symbol id="i-classres" viewBox="0 0 24 24"><rect class="f" x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol><symbol id="i-offline" viewBox="0 0 24 24"><rect class="f" x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></symbol><symbol id="i-mini" viewBox="0 0 24 24"><path class="f" d="M9 3.5l6 3v14l-6-3z"/><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4zM16.5 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><circle class="f" cx="6.5" cy="18" r="2.8"/><circle class="f" cx="17.5" cy="16" r="2.8"/><path d="M9.3 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/><path d="M9.3 9l11-2"/></symbol><symbol id="i-buddy" viewBox="0 0 24 24"><path class="f" d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><path d="M3.5 14c0-4 3.8-6 8.5-6s8.5 2 8.5 6-3.8 6.5-8.5 6.5S3.5 18 3.5 14z"/><circle cx="8" cy="7" r="2.8"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><path d="M9 15.5c2 1.3 4 1.3 6 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol><symbol id="i-tutorial" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol><symbol id="i-teacher" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path class="f" d="M3 13h5l1 3h6l1-3h5v6a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 13l3-8h12l3 8v6a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-teach" viewBox="0 0 24 24"><path class="f" d="M2 9l10-5 10 5-10 5z"/><path d="M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6"/></symbol><symbol id="i-who" viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-6.5 8-6.5s8 2.1 8 6.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A7.6 7.6 0 006.6 7M4.5 3v4.5H9"/></symbol><symbol id="i-field" viewBox="0 0 24 24"><path class="f" d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path class="f" d="M3 8.5a2 2 0 012-2h2.5L9 4h6l1.5 2.5H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 8.5a2 2 0 012-2h2.5L9 4h6l1.5 2.5H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle class="f" cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path class="f" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path class="f" d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path class="f" d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol><symbol id="i-sunrise" viewBox="0 0 24 24"><path class="f" d="M7 17a5 5 0 0110 0z"/><path d="M7 17a5 5 0 0110 0M2.5 17h19M6 21h12M12 3v4.5M9.5 5.5L12 3l2.5 2.5M4.3 11.3l1.5 1M19.7 11.3l-1.5 1"/></symbol><symbol id="i-alarm" viewBox="0 0 24 24"><circle class="f" cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M3.5 6l3-2.5M20.5 6l-3-2.5M6.5 19.5L5 21M17.5 19.5L19 21"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path class="f" d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7l-5.5 2.9 1.2-6-4.5-4.2 6.1-.8z"/><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7l-5.5 2.9 1.2-6-4.5-4.2 6.1-.8z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.9 2.9 5.5-5.7"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path class="f" d="M7 19a4.5 4.5 0 01-.6-9A6 6 0 0118 9a4.5 4.5 0 01-.5 10z"/><path d="M7 19a4.5 4.5 0 01-.6-9A6 6 0 0118 9a4.5 4.5 0 01-.5 10z"/><path d="M9.5 14l2 2 3.5-3.8"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path class="f" d="M7 21h10c0-4-5-5-5-9 0 4-5 5-5 9z"/><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path class="f" d="M5 11h14v8.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 19.5z"/><path d="M8 11H5v8.5A1.5 1.5 0 006.5 21h11a1.5 1.5 0 001.5-1.5V11h-3M12 15V3M8 7l4-4 4 4"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect class="f" x="8" y="8" width="12.5" height="12.5" rx="2"/><rect x="8" y="8" width="12.5" height="12.5" rx="2"/><path d="M16 8V5.5a2 2 0 00-2-2H5.5a2 2 0 00-2 2V14a2 2 0 002 2H8"/></symbol><symbol id="i-bird" viewBox="0 0 24 24"><path class="f" d="M3.5 13.5C5 9 9.5 7 13.5 8.5c1-2.5 3.5-3.5 6-2.5l-2 2c1 1.5 1 3.5 0 5.5-2 4-8 5.5-14 0z"/><path d="M3.5 13.5C5 9 9.5 7 13.5 8.5c1-2.5 3.5-3.5 6-2.5l-2 2c1 1.5 1 3.5 0 5.5-2 4-8 5.5-14 0z"/><path d="M8 12.5c2 1 4.5 1 6.5-.5M7 18l-1 2.5M11 19l.5 2"/><circle cx="16.2" cy="8.6" r=".9" fill="currentColor"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path class="f" d="M5 19C4 11 9 4.5 20 4c.5 11-6 16-15 15z"/><path d="M5 19C4 11 9 4.5 20 4c.5 11-6 16-15 15z"/><path d="M5 19l9-9"/></symbol><symbol id="i-bug" viewBox="0 0 24 24"><ellipse class="f" cx="12" cy="13.5" rx="6.5" ry="7"/><ellipse cx="12" cy="13.5" rx="6.5" ry="7"/><path d="M12 6.5v14M9 4.5l1.5 2M15 4.5l-1.5 2M5.5 11.5H3M21 11.5h-2.5M5.8 16.5L3.5 18M18.2 16.5l2.3 1.5"/></symbol><symbol id="i-fish" viewBox="0 0 24 24"><path class="f" d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"/><path d="M3 12c3-4.5 8-6 12.5-3.5L20 5v14l-4.5-3.5C11 18 6 16.5 3 12z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></symbol><symbol id="i-tree" viewBox="0 0 24 24"><circle class="f" cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="6.5"/><path d="M12 16v5.5M12 13l-2.5-2M12 14.5l2.5-2"/></symbol><symbol id="i-pine" viewBox="0 0 24 24"><path class="f" d="M12 2.5l5 6.5h-2.5l4 5.5h-3l3.5 4.5h-14l3.5-4.5h-3l4-5.5H7z"/><path d="M12 2.5l5 6.5h-2.5l4 5.5h-3l3.5 4.5h-14l3.5-4.5h-3l4-5.5H7z"/><path d="M12 19v3"/></symbol><symbol id="i-sprout" viewBox="0 0 24 24"><path class="f" d="M12 13C12 8.5 8.5 6 4 6.5 4 11 7.5 13 12 13zM12 11c0-4 3-6.5 8-6.5 0 4.5-3 6.5-8 6.5z"/><path d="M12 13C12 8.5 8.5 6 4 6.5 4 11 7.5 13 12 13zM12 11c0-4 3-6.5 8-6.5 0 4.5-3 6.5-8 6.5z"/><path d="M12 13v8"/></symbol><symbol id="i-reeds" viewBox="0 0 24 24"><ellipse class="f" cx="12" cy="6.5" rx="1.7" ry="3.5"/><ellipse cx="12" cy="6.5" rx="1.7" ry="3.5"/><ellipse cx="6.5" cy="10" rx="1.4" ry="3"/><ellipse cx="17.5" cy="9.5" rx="1.4" ry="3"/><path d="M12 10v11M6.5 13v8M17.5 12.5v8.5M3 21h18"/></symbol><symbol id="i-plaza" viewBox="0 0 24 24"><path class="f" d="M3 9l9-5 9 5z"/><path d="M3 9l9-5 9 5z"/><path d="M4 21h16M5.5 9.5v9M10 9.5v9M14 9.5v9M18.5 9.5v9M3.5 18.5h17"/></symbol><symbol id="i-flower" viewBox="0 0 24 24"><path class="f" d="M7 4.5l2.5 2L12 3.5l2.5 3L17 4.5V9a5 5 0 01-10 0z"/><path d="M7 4.5l2.5 2L12 3.5l2.5 3L17 4.5V9a5 5 0 01-10 0z"/><path d="M12 14v7.5M12 18.5c-1.5-2-3.5-2.5-5.5-2.5.5 2.5 2.5 4 5.5 4M12 17.5c1.5-1.5 3-2 5-2-.5 2-2 3.5-5 3.5"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path class="f" d="M12 3.5L21.5 20h-19z"/><path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="1" fill="currentColor"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol><symbol id="i-foot" viewBox="0 0 24 24"><path class="f" d="M7 4c1.8 0 2.8 2 2.8 4.5S8.8 12 7.3 12 4.5 10.8 4.5 8.5 5.4 4 7 4zM16.5 9c1.6 0 2.6 2 2.6 4.3s-1 3.5-2.5 3.5-2.6-1.2-2.6-3.4S15 9 16.5 9z"/><path d="M7 4c1.8 0 2.8 2 2.8 4.5S8.8 12 7.3 12 4.5 10.8 4.5 8.5 5.4 4 7 4zM16.5 9c1.6 0 2.6 2 2.6 4.3s-1 3.5-2.5 3.5-2.6-1.2-2.6-3.4S15 9 16.5 9z"/><path d="M5.5 14.5H9M15 19h3.5"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path class="f" d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M19 15.5v4.5M16.8 17.8h4.4M5 3v3.5M3.3 4.8h3.4"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path class="f" d="M5.5 19l4.5-8V3.5h4V11l4.5 8a1.5 1.5 0 01-1.3 2.2H6.8A1.5 1.5 0 015.5 19z"/><path d="M5.5 19l4.5-8V3.5h4V11l4.5 8a1.5 1.5 0 01-1.3 2.2H6.8A1.5 1.5 0 015.5 19z"/><path d="M8.5 3.5h7M7.5 15.5h9"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path class="f" d="M9 17h6v-2c1.8-1.3 3-3.2 3-5.5a6 6 0 00-12 0c0 2.3 1.2 4.2 3 5.5z"/><path d="M9 17h6v-2c1.8-1.3 3-3.2 3-5.5a6 6 0 00-12 0c0 2.3 1.2 4.2 3 5.5z"/><path d="M9.5 20.5h5"/></symbol><symbol id="i-house" viewBox="0 0 24 24"><path class="f" d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path class="f" d="M4.5 5h15a2 2 0 012 2v9a2 2 0 01-2 2h-15a2 2 0 01-2-2V7a2 2 0 012-2z"/><path d="M4.5 5h15a2 2 0 012 2v9a2 2 0 01-2 2h-15a2 2 0 01-2-2V7a2 2 0 012-2z"/><path d="M10 9v5l4.5-2.5z" fill="currentColor"/><path d="M8 21h8"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path class="f" d="M12 3a9 9 0 000 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 003-3c0-5.5-4-10-9-10z"/><path d="M12 3a9 9 0 000 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 003-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor"/></symbol><symbol id="i-photo" viewBox="0 0 24 24"><path class="f" d="M5 4.5h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2v-11a2 2 0 012-2z"/><path d="M5 4.5h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2v-11a2 2 0 012-2z"/><circle cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-5 4 4 3-3 5 5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16.5V19a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-2.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></symbol><symbol id="i-nophoto" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path class="f" d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M4 9h3.5L13 4.5v15L7.5 15H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol><symbol id="i-run" viewBox="0 0 24 24"><path class="f" d="M5 16.5c2.5 0 4-1 5.2-3l1.3-2.3 3.3 1.3c1.6.6 3.3 1.5 4.2 2.8l.5.7v2.5H5z"/><path d="M5 16.5c2.5 0 4-1 5.2-3l1.3-2.3 3.3 1.3c1.6.6 3.3 1.5 4.2 2.8l.5.7v2.5H5zM5 19.5h14.5M13 12l-1 2M15.3 13l-1 2M1.5 9h5M2.5 12.5h4M3.5 6h4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol></svg>
 <button id="menuBtn" class="panel"><svg class="ic"><use href="#i-menu"/></svg>메뉴</button>
 <div id="menu" class="panel">
   <div class="mtiles">
@@ -301,34 +311,37 @@
     <button data-act="mission" class="t-mission"><i><svg class="ic"><use href="#i-mission"/></svg></i>오늘의 미션</button>
     <button data-act="solo" id="menuSolo" class="t-solo"><i><svg class="ic"><use href="#i-solo"/></svg></i>혼자 도전</button>
     <button data-act="record" class="t-record"><i><svg class="ic"><use href="#i-record"/></svg></i>탐험 기록</button>
+    <button data-act="fullmap" class="t-map"><i><svg class="ic"><use href="#i-mini"/></svg></i>전체 지도</button>
+    <button data-act="home" class="t-home"><i><svg class="ic"><use href="#i-house"/></svg></i>시작 화면</button>
   </div>
-  <div class="msec">탐험</div>
-  <button data-act="month"><svg class="ic"><use href="#i-month"/></svg>계절·시간 바꾸기</button>
-  <button data-act="dress"><svg class="ic"><use href="#i-dress"/></svg>탐험가 꾸미기</button>
-  <button data-act="fieldrec"><svg class="ic"><use href="#i-field"/></svg>내 현장 기록</button>
-  <button data-act="sendres"><svg class="ic"><use href="#i-sendres"/></svg>선생님께 결과 보내기</button>
-  <button data-act="classres" id="classResBtn" style="display:none"><svg class="ic"><use href="#i-classres"/></svg>수업 결과 보기</button>
-  <div class="msec">설정</div>
-  <button data-act="offline"><svg class="ic"><use href="#i-offline"/></svg>인터넷 없이 쓰기 준비</button>
-  <button data-act="mini" class="tg"><svg class="ic"><use href="#i-mini"/></svg>작은 지도<span class="sw"></span></button>
-  <button data-act="sound" class="tg"><svg class="ic"><use href="#i-sound"/></svg>소리<span class="sw"></span></button>
-  <button data-act="music" class="tg" id="musicTg"><svg class="ic"><use href="#i-music"/></svg>배경 음악<span class="sw"></span></button>
-  <button data-act="buddy" class="tg"><svg class="ic"><use href="#i-buddy"/></svg>안내 친구 맹이<span class="sw"></span></button>
-  <div class="msec">도움말</div>
-  <button data-act="help"><svg class="ic"><use href="#i-help"/></svg>탐험 약속·조작법</button>
-  <button data-act="tutorial"><svg class="ic"><use href="#i-tutorial"/></svg>튜토리얼 다시 보기</button>
-  <details class="mteach"><summary><svg class="ic"><use href="#i-teach"/></svg>선생님 메뉴</summary>
+  <div class="mgrid">
+    <button data-act="month"><svg class="ic"><use href="#i-month"/></svg>계절·시간</button>
+    <button data-act="dress"><svg class="ic"><use href="#i-dress"/></svg>꾸미기</button>
+    <button data-act="fieldrec"><svg class="ic"><use href="#i-field"/></svg>현장 기록</button>
+    <button data-act="sendres"><svg class="ic"><use href="#i-sendres"/></svg>결과 보내기</button>
+    <button data-act="help"><svg class="ic"><use href="#i-help"/></svg>약속·조작법</button>
+    <button data-act="tutorial"><svg class="ic"><use href="#i-tutorial"/></svg>튜토리얼</button>
+    <button data-act="classres" id="classResBtn" style="display:none"><svg class="ic"><use href="#i-classres"/></svg>수업 결과</button>
+  </div>
+  <div class="mtog">
+    <button data-act="mini" class="tg" title="작은 지도"><svg class="ic"><use href="#i-mini"/></svg>작은 지도</button>
+    <button data-act="sound" class="tg" title="소리"><svg class="ic"><use href="#i-sound"/></svg>소리</button>
+    <button data-act="music" class="tg" id="musicTg" title="배경 음악"><svg class="ic"><use href="#i-music"/></svg>음악</button>
+    <button data-act="buddy" class="tg" title="안내 친구 맹이"><svg class="ic"><use href="#i-buddy"/></svg>맹이</button>
+  </div>
+  <details class="mteach"><summary><svg class="ic"><use href="#i-teach"/></svg>선생님·기기 메뉴</summary>
     <button data-act="teacher"><svg class="ic"><use href="#i-teacher"/></svg>수업 링크 만들기</button>
     <button data-act="fieldtest"><svg class="ic"><use href="#i-field"/></svg>현장 모드 집에서 시험하기</button>
     <button data-act="inbox"><svg class="ic"><use href="#i-inbox"/></svg>모은 결과 보기</button>
     <button data-act="classmap" id="classMapBtn" style="display:none"><svg class="ic"><use href="#i-mini"/></svg>우리 반 지도</button>
+    <button data-act="offline"><svg class="ic"><use href="#i-offline"/></svg>인터넷 없이 쓰기 준비</button>
   </details>
-  <div class="mfoot"><button data-act="who"><svg class="ic"><use href="#i-who"/></svg>탐험가 바꾸기</button><button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>처음부터</button></div>
+  <div class="mfoot"><button data-act="who"><svg class="ic"><use href="#i-who"/></svg>탐험가 바꾸기</button><button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>기록 지우기</button></div>
 </div>
 <div id="joy"><div class="knob"></div></div>
 <div id="actions">
-  <button id="runBtn" class="rbtn">달리기<span class="keyhint">Shift</span></button>
-  <button id="sneakBtn" class="rbtn">은밀<span class="keyhint">C</span></button>
+  <button id="runBtn" class="rbtn"><svg class="ic"><use href="#i-run"/></svg>달리기<span class="keyhint">Shift</span></button>
+  <button id="sneakBtn" class="rbtn"><svg class="ic"><use href="#i-foot"/></svg>은밀<span class="keyhint">C</span></button>
   <button id="shootBtn" class="rbtn"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M8 3l2-3h6l2 3h5a3 3 0 013 3v13a3 3 0 01-3 3H3a3 3 0 01-3-3V6a3 3 0 013-3h5z" fill="currentColor"/><circle cx="13" cy="12" r="5.5" fill="#f3e3b3"/><circle cx="13" cy="12" r="3.5" fill="currentColor"/></svg>촬영<span class="keyhint">Space</span></button>
 </div>
 <canvas id="mini" title="눌러서 전체 지도 보기"></canvas><div id="miniHint">눌러서 전체 지도</div>
@@ -1233,10 +1246,39 @@ function drawGround(season = "여름") {
     }
   }
 
-  // 건물(자연학습원 안내소)
+  // 건물: 작은 건물(16칸 이하, 안내소·화장실)은 빨간 지붕 집, 큰 건물(학교·궁도장 등)은 한 덩어리 평평한 지붕 + 창문 줄 벽
+  const isB = (x, y) => tileAt(x, y) === "B";
+  const comp = new Int32Array(MW * MH).fill(-1), compN = [];
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+    if (!isB(tx, ty) || comp[ty * MW + tx] >= 0) continue;
+    const id = compN.length, st = [[tx, ty]]; comp[ty * MW + tx] = id; let n = 0;
+    while (st.length) { const [x, y] = st.pop(); n++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (isB(xx, yy) && comp[yy * MW + xx] < 0) { comp[yy * MW + xx] = id; st.push([xx, yy]); } } }
+    compN.push(n);
+  }
+  const ROOFS = [["#5f9a6e", "#3d6e4b"], ["#8d979f", "#5f6970"], ["#6d8fb0", "#486985"]]; // 초록 칠한 옥상·회색 콘크리트·파란 지붕
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+    const id = isB(tx, ty) ? comp[ty * MW + tx] : -1;
+    if (id < 0 || compN[id] <= 16) continue;
+    const [rf, rd] = ROOFS[id % ROOFS.length], X = tx * T, Y = ty * T;
+    g.fillStyle = rf; g.fillRect(X, Y, T, T);
+    g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X, Y + 7, T, 1); g.fillRect(X + 7, Y, 1, T); // 옥상 바닥 줄눈
+    if (hash2(tx, ty, 61) < 0.08) { g.fillStyle = "#d9ddd8"; g.fillRect(X + 4, Y + 4, 6, 5); g.fillStyle = "#9aa19c"; g.fillRect(X + 4, Y + 8, 6, 1); } // 옥상 환기구
+    g.fillStyle = rd;
+    if (!isB(tx, ty - 1)) g.fillRect(X, Y, T, 2);
+    if (!isB(tx - 1, ty)) g.fillRect(X, Y, 2, T);
+    if (!isB(tx + 1, ty)) g.fillRect(X + T - 2, Y, 2, T);
+    if (!isB(tx, ty + 1)) { // 앞쪽 벽: 흰 벽에 창문 줄
+      g.fillStyle = "#f4efe3"; g.fillRect(X, Y + T - 8, T, 8);
+      g.fillStyle = "#cfc6b2"; g.fillRect(X, Y + T - 8, T, 1); g.fillRect(X, Y + T - 1, T, 1);
+      g.fillStyle = "#7fb2d9"; g.fillRect(X + 2, Y + T - 6, 5, 3); g.fillRect(X + 9, Y + T - 6, 5, 3);
+      if (hash2(tx, ty, 62) < 0.12) { g.fillStyle = "#6b4a32"; g.fillRect(X + 5, Y + T - 7, 6, 6); }
+      g.fillStyle = "rgba(20,40,20,.22)"; g.fillRect(X, Y + T, T, 3); // 그림자
+    }
+    if (season === "겨울") { g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(X + 1, Y + 1, T - 2, 3); }
+  }
   const seen = new Set();
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
-    if (ROWS[ty][tx] !== "B" || seen.has(ty * MW + tx)) continue;
+    if (ROWS[ty][tx] !== "B" || seen.has(ty * MW + tx) || compN[comp[ty * MW + tx]] > 16) continue;
     let x2 = tx, y2 = ty;
     while (tileAt(x2 + 1, ty) === "B") x2++;
     while (tileAt(tx, y2 + 1) === "B") y2++;
@@ -1559,6 +1601,8 @@ menu.addEventListener("click", (e) => {
   if (act === "fieldrec") openFieldRecords();
   if (act === "fieldtest") fieldTest();
   if (act === "who") openWho(false);
+  if (act === "home") openWho(false, true);
+  if (act === "fullmap") openFullMap();
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
   if (act === "classres") openClassResult();
@@ -2441,7 +2485,7 @@ function obsCount() { return Object.values(save.dex).filter((d) => d.obs).length
 let dexFilter = "all";
 function openDex(focusId) {
   const m = save.month;
-  const filters = [["all", "전체"], ["month", `${m}월에 볼 수 있는`], ...ZONES.map((z) => ["z:" + z.label, z.icon + " " + z.label]), ["새", "새"], ["곤충", "곤충"], ["식물", "식물"], ["etc", "그 밖"]];
+  const filters = [["all", "전체"], ["month", `${m}월에 볼 수 있는`], ...ZONES.filter((z) => !z.far).map((z) => ["z:" + z.label, z.icon + " " + z.label]), ["새", "새"], ["곤충", "곤충"], ["식물", "식물"], ["etc", "그 밖"]];
   const list = SPECIES.filter((s) => dexFilter === "all" ? true : dexFilter === "month" ? activeIn(s, m) : dexFilter.startsWith("z:") ? s.zone === dexFilter.slice(2) : dexFilter === "etc" ? !["새", "곤충", "식물"].includes(s.cat) : s.cat === dexFilter);
   openModal(`
     <h2>일산호수공원 생물 도감 <span class="dim">${dexCount()}/${SPECIES.length}</span></h2>
@@ -2538,7 +2582,7 @@ function title() {
 }
 function openRecord() {
   const st = seasonStamps(), [tt, next] = title();
-  const cats = [...ZONES.map((z) => z.icon + " " + z.label + " 구역"), "새", "곤충", "식물", "양서·파충류", "물고기", "포유류", "거미"].map((c) => { const f = (s) => c.endsWith(" 구역") ? c.includes(" " + s.zone + " ") : s.cat === c; return [c, SPECIES.filter(f).length, SPECIES.filter((s) => f(s) && save.dex[s.id]).length]; }).filter((x) => x[1]);
+  const cats = [...ZONES.filter((z) => !z.far).map((z) => z.icon + " " + z.label + " 구역"), "새", "곤충", "식물", "양서·파충류", "물고기", "포유류", "거미"].map((c) => { const f = (s) => c.endsWith(" 구역") ? c.includes(" " + s.zone + " ") : s.cat === c; return [c, SPECIES.filter(f).length, SPECIES.filter((s) => f(s) && save.dex[s.id]).length]; }).filter((x) => x[1]);
   openModal(`
     <h2>🏅 탐험 기록</h2>
     <p><span class="pill" style="background:var(--cream)">${tt}</span> <span class="dim">${next}</span></p>
@@ -2574,11 +2618,12 @@ function openDress() { // 탐험가 꾸미기
 }
 // 시작 화면에서 고르는 장소: 호수공원(far 아닌 구역들 묶음) + 떨어진 공원(far 구역 하나씩)
 const PLACES = [{ name: "일산호수공원", icon: "🌾", zones: ZONES.map((z, i) => z.far ? -1 : i).filter((i) => i >= 0) },
-  ...ZONES.map((z, i) => z.far ? { name: z.label, icon: z.icon, zones: [i] } : null).filter(Boolean)];
-function openWho(first) {
+  ...ZONES.map((z, i) => z.far && !z.tut ? { name: z.label, icon: z.icon, zones: [i] } : null).filter(Boolean)];
+const TUT_ZI = ZONES.findIndex((z) => z.tut); // 튜토리얼 구역(성사고등학교). 없으면 -1 → 지금 구역에서 튜토리얼
+function openWho(first, home) {
   const list = profileList();
   openModal(`
-    <h2>🙋 누가 탐험하나요?</h2>
+    <h2>${home ? "🏠 시작 화면" : "🙋 누가 탐험하나요?"}</h2>
     <p>공용 기기에서도 기록이 섞이지 않도록 <b>탐험가 이름</b>을 적어 주세요.</p>
     <p class="dim">이름 대신 <b>반·번호</b>나 <b>모둠 이름</b>만 적어도 돼요. (예: 3-2 15번, 2모둠 물총새팀)</p>
     <input id="whoName" class="nameinput" maxlength="20" placeholder="예: 3-2 15번" autocomplete="off">
@@ -2590,6 +2635,7 @@ function openWho(first) {
     ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
   const inp = box.querySelector("#whoName");
+  if (home && profile) inp.value = profile; // 시작 화면: 지금 탐험가 그대로, 장소만 바꿔 다시 시작하기 쉽게
   let look = null; const shown = heroLook(); // 이번에 고른 모습(안 고르면 그 탐험가가 전에 고른 모습, 처음이면 화면에 표시된 모습)
   box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { look = b.dataset.look; box.querySelectorAll(".looks button").forEach((x) => x.classList.toggle("on", x === b)); });
   let place = null; // 이번에 고른 장소(안 고르면 그 탐험가가 마지막에 있던 구역)
@@ -2665,7 +2711,7 @@ function say(html) {
 function mark(sel) { document.querySelectorAll(".pulse").forEach((e) => e.classList.remove("pulse")); if (sel) { const e = document.querySelector(sel); if (e) e.classList.add("pulse"); } }
 const CTRL = () => isTouch() ? { move: "왼쪽 아래 <b>동그라미를 끌면</b>", shoot: "<b>촬영 버튼</b>", sneak: "<b>은밀 버튼</b>" } : { move: "<b>방향키</b>나 <b>W·A·S·D</b>를 누르면", shoot: "<b>스페이스바</b>(또는 촬영 버튼)", sneak: "<b>C 키</b>(또는 은밀 버튼)" };
 const TUT_STEPS = [
-  { talk: true, enter: () => say(`안녕, <b>${esc(profile || "탐험가")}</b>! 나는 습지를 지키는 물총새 박사 <b>반짝이</b>야. 오늘 너는 <b>생태 탐험가</b>! 생물을 찾아 <b>사진</b>을 찍고 <b>도감</b>을 채워 보자.`) },
+  { talk: true, enter: () => say(`안녕, <b>${esc(profile || "탐험가")}</b>! 나는 물총새 박사 <b>반짝이</b>야. 오늘 너는 <b>생태 탐험가</b>! 생물을 찾아 <b>사진</b>을 찍고 <b>도감</b>을 채워 보자.${ZONES[ZI].tut ? ` 먼저 우리 동네 <b>${ZONES[ZI].label}</b>에서 연습하고 출발할 거야.` : ""}`) },
   { goal: "몇 걸음 걸어 보기", enter: () => { tut.sx = player.x; tut.sy = player.y; say(`먼저 몸 풀기! ${CTRL().move} 걸을 수 있어.`); }, done: () => Math.hypot(player.x - tut.sx, player.y - tut.sy) > 3 * T },
   { talk: true, enter: () => { mark("#mini"); say(`잘 걷는걸? 🙌 오른쪽 위 <b>둥근 지도</b>의 노란 화살표가 너야. 지도를 누르면 <b>전체 지도</b>가 나와.`); } },
   { goal: "화살표 따라가기", enter: () => { mark(null); const sp = tutPick(true); tut.target = tutSpawn(sp, 5, 9); say(`<b>반짝이는</b> 생물은 아직 도감에 없는 생물이야. <b>노란 화살표</b>를 따라가 봐!`); }, done: () => target && target === tut.target },
@@ -2688,14 +2734,18 @@ function tutGo(i) {
 }
 function startTutorial() {
   closeModal(); menu.classList.remove("open");
-  tut = { i: 0 }; tutEl.classList.add("on"); tutGo(0);
+  tut = { i: 0, back: null };
+  if (TUT_ZI >= 0 && ZI !== TUT_ZI) { tut.back = ZI; goZone(TUT_ZI, null, true); } // 튜토리얼은 학교(성사고)에서 연습한 뒤 고른 곳으로
+  tutEl.classList.add("on"); tutGo(0);
 }
 function endTutorial(skipped) {
   mark(null); clearInterval(typing);
   if (tut && tut.target && tut.target.state !== "gone") creatures = creatures.filter((c) => c !== tut.target || c.state === "idle");
+  const back = tut ? tut.back : null;
   tut = null; tutEl.classList.remove("on");
   save.tutDone = true; persist(); updateHud();
-  toast(skipped ? "튜토리얼은 메뉴에서 다시 볼 수 있어요" : "탐험을 시작해요! 반짝이는 생물을 찾아보세요 ✨");
+  if (TUT_ZI >= 0 && ZI === TUT_ZI) goZone(back !== null && back !== TUT_ZI ? back : 0, null, true); // 학교 연습이 끝나면 고른 장소로
+  toast(skipped ? "튜토리얼은 메뉴에서 다시 볼 수 있어요" : `${ZONES[ZI].icon} ${ZONES[ZI].label}에서 탐험을 시작해요! 반짝이는 생물을 찾아보세요 ✨`);
 }
 tutNext.onclick = () => { if (!tut) return; if (TUT_STEPS[tut.i].last) endTutorial(false); else tutGo(tut.i + 1); };
 let skipTimer = 0;
@@ -2753,7 +2803,7 @@ miniEl.addEventListener("click", openFullMap);
 function openFullMap() {
   openModal(`
     <h2>🗺️ 전체 지도 <span class="dim">${MAP.name}</span></h2>
-    <div class="tabs">${ZONES.map((z, i) => `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}</div>
+    <div class="tabs">${ZONES.map((z, i) => z.tut && i !== ZI ? "" : `<button class="tab ${i === ZI ? "on" : ""}" data-z="${i}">${z.icon} ${z.label}</button>`).join("")}</div>
     <div class="fullmap"><canvas id="fm"></canvas></div>
     <div class="legend"><span><i style="background:#ffd34d"></i>내 위치</span>${field.on || field.pins.length ? '<span><i style="background:#2f7fd0"></i>실제 내 위치</span><span><i style="background:#e5484d"></i>내가 찍은 사진</span>' : ""}<span><i style="background:${MINI_COL.p}"></i>산책로</span><span><i style="background:${MINI_COL.b}"></i>다리·데크</span><span><i style="background:${MINI_COL.W}"></i>물</span><span><i style="background:${MINI_COL.r}"></i>갈대</span><span><i style="background:${MINI_COL.t}"></i>나무</span><span><i style="background:${MINI_COL.l}"></i>꽃밭</span></div>
     <p class="dim" style="margin-top:6px">위 구역 버튼으로 다른 구역에 갈 수 있어요. ${ZONES[ZI].far ? `${ZONES[ZI].label}은 호수공원과 떨어진 곳이라 버튼으로만 오갈 수 있어요.` : "산책로를 따라 지도 끝까지 걸어가도 옆 구역으로 넘어가요."} 지도를 누르면 그 자리 가까이의 길로 이동해요 · ${MAP.source}</p>
@@ -3067,7 +3117,7 @@ function openTeacher() {
     <p class="dim">📶 공원 현장 수업이라면, 가기 전에 학생 휴대폰에서 링크를 열고 메뉴 → '인터넷 없이 쓰기 준비'를 와이파이에서 눌러 두게 해 주세요.</p>
     <label class="field">반·수업 이름<input id="tLabel" maxlength="20" placeholder="예: 5학년 3반 생태수업"></label>
     <label class="field">계절(달)<select id="tMonth">${order.map((m) => `<option value="${m}" ${m === save.month ? "selected" : ""}>${m}월 · ${seasonOf(m)} (${SPECIES.filter((s) => activeIn(s, m)).length}종)</option>`).join("")}</select></label>
-    <label class="field">시작 구역<select id="tZone">${ZONES.map((z) => `<option value="${z.key}" ${z.key === ZONES[ZI].key ? "selected" : ""}>${z.icon} ${z.label} 구역</option>`).join("")}</select></label>
+    <label class="field">시작 구역<select id="tZone">${ZONES.filter((z) => !z.tut).map((z) => `<option value="${z.key}" ${z.key === ZONES[ZI].key ? "selected" : ""}>${z.icon} ${z.label} 구역</option>`).join("")}</select></label>
     <label class="field">시간대<select id="tTod">${TODS.map((t) => `<option ${t === save.tod ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     <label class="field">제한 시간 (튜토리얼이 끝난 뒤부터)<select id="tMin">${[10, 15, 20, 25, 30, 40].map((v) => `<option value="${v}" ${v === 15 ? "selected" : ""}>${v}분</option>`).join("")}</select></label>
     <label class="field">📍 현장 사진 받을 구글 시트 (선택)<input id="tSheet" placeholder="생태 수업 '우리 반 링크'나 웹 앱 주소를 붙여 넣기"></label>

@@ -1,4 +1,4 @@
-"""시작 화면에서 장소 고르기: 마상근린공원을 고르면 그 구역에서 시작, 다음에 다른 탐험가로 호수공원을 고르면 습지에서 시작."""
+"""시작 화면에서 장소 고르기: 마상근린공원을 고르면 튜토리얼(성사고)을 마친 뒤 그 구역에서 시작, 다음에 다른 탐험가로 호수공원을 고르면 습지에서 시작."""
 from playwright.sync_api import sync_playwright
 import os, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.environ.get("OUT", ".")
@@ -11,14 +11,17 @@ try:
         print("places:", pg.eval_on_selector_all(".places button", "bs=>bs.map(b=>b.textContent.trim()+(b.classList.contains('on')?'*':''))"))
         pg.screenshot(path=OUT + "/place_pick.png")
         pg.click(".places button:has-text('마상근린공원')"); pg.fill("#whoName", "1번"); pg.click("#whoGo"); pg.wait_for_timeout(800)
-        z1 = pg.evaluate("()=>ZONES[ZI].label"); print("picked masang ->", z1)
-        pg.evaluate("()=>{ if (typeof endTutorial==='function' && tut) endTutorial(true); openWho(false); }"); pg.wait_for_timeout(300)
-        pg.click(".places button:has-text('일산호수공원')"); pg.fill("#whoName", "2번"); pg.click("#whoGo"); pg.wait_for_timeout(800)
+        zt = pg.evaluate("()=>ZONES[ZI].label"); print("tutorial at ->", zt)
+        pg.evaluate("()=>{ if (tut) endTutorial(false); }"); pg.wait_for_timeout(300)
+        z1 = pg.evaluate("()=>ZONES[ZI].label"); print("after tutorial ->", z1)
+        tabs = pg.evaluate("()=>{ openFullMap(); const t=[...document.querySelectorAll('#modal .tabs .tab')].map(b=>b.textContent.trim()); closeModal(); return t; }"); print("full map tabs:", tabs)
+        pg.evaluate("()=>openWho(false)"); pg.wait_for_timeout(300)
+        pg.click(".places button:has-text('일산호수공원')"); pg.fill("#whoName", "2번"); pg.click("#whoGo"); pg.wait_for_timeout(800); pg.evaluate("()=>{ if (tut) endTutorial(false); }"); pg.wait_for_timeout(300)
         z2 = pg.evaluate("()=>ZONES[ZI].label"); print("picked lake ->", z2)
         pg.evaluate("()=>{ if (tut) endTutorial(true); openWho(false); }"); pg.wait_for_timeout(300)
         pg.fill("#whoName", "1번"); pg.click("#whoGo"); pg.wait_for_timeout(800)
         z3 = pg.evaluate("()=>ZONES[ZI].label"); print("1번 again (no pick) ->", z3)
-        assert z1 == "마상근린공원" and z2 == "습지" and z3 == "마상근린공원", (z1, z2, z3)
+        assert zt == "성사고등학교" and not any("성사고" in t for t in tabs) and z1 == "마상근린공원" and z2 == "습지" and z3 == "마상근린공원", (z1, z2, z3)
         b.close()
 finally:
     srv.terminate()
