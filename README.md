@@ -1,7 +1,7 @@
-# 일산호수공원 생태 탐험 · 습지 구역
+# 일산호수공원 생태 탐험
 
 학생들이 현장체험을 가기 전에 해보는 생태 탐험 게임입니다.
-일산호수공원 습지 구역(자연학습장 ~ 약초섬 ~ 달맞이섬)을 실제 지도(OpenStreetMap) 그대로 걸으며,
+일산호수공원의 습지·광장·꽃밭·숲 네 구역을 실제 지도(OpenStreetMap) 그대로 걸으며,
 계절마다 나타나는 새·곤충·식물을 찾아 사진을 찍고 도감을 채웁니다.
 
 - 플레이: https://skycow10-star.github.io/ilsan-eco/
@@ -40,7 +40,11 @@
 |---|---|
 | `index.html` | 완성된 게임(이 파일 하나로 실행) |
 | `src/game.html` | 게임 원본(지도·생물 데이터가 들어가기 전) |
-| `data/species.json` | 습지 생물 33종 데이터 |
+| `data/species.json` | 생물 73종 데이터 (`species_list.csv`: 선생님 확인용 표) |
+| `data/zones.json`, `data/zone_*.json` | 구역 목록과 광장·꽃밭·숲 타일맵 |
+| `real/map.osm` | 원본 지도 |
+| `tests/` | 자동 테스트 |
+| `CLAUDE.md` | 인수인계 문서(작업자용) |
 | `data/real_wetland.json` | 실제 지도로 만든 습지 구역 타일맵(5m 단위) |
 | `data/temp_map.json` | 처음에 쓰던 임시 맵 |
 | `tools/` | 지도 변환기, 생물 데이터, 빌드 도구 |
@@ -48,9 +52,10 @@
 ## 다시 만들기
 ```bash
 python3 tools/species.py data/species.json
-python3 tools/osm_to_tilemap.py map.osm data/real_wetland.json --cell 5 \
+python3 tools/osm_to_tilemap.py real/map.osm data/real_wetland.json --cell 5 \
     --bbox 37.6573,126.7574,37.66405,126.7660 --park 일산호수공원
-python3 tools/build.py data/real_wetland.json index.html
+bash tools/make_zones.sh real/map.osm
+python3 tools/build.py data/zones.json index.html
 ```
 `map.osm`은 openstreetmap.org에서 일산호수공원을 띄운 뒤 '내보내기(Export)'로 받습니다.
 
