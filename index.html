@@ -307,6 +307,7 @@
   <button data-act="tutorial"><svg class="ic"><use href="#i-tutorial"/></svg>튜토리얼 다시 보기</button>
   <details class="mteach"><summary><svg class="ic"><use href="#i-teach"/></svg>선생님 메뉴</summary>
     <button data-act="teacher"><svg class="ic"><use href="#i-teacher"/></svg>수업 링크 만들기</button>
+    <button data-act="fieldtest"><svg class="ic"><use href="#i-field"/></svg>현장 모드 집에서 시험하기</button>
     <button data-act="inbox"><svg class="ic"><use href="#i-inbox"/></svg>모은 결과 보기</button>
   </details>
   <div class="mfoot"><button data-act="who"><svg class="ic"><use href="#i-who"/></svg>탐험가 바꾸기</button><button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>처음부터</button></div>
@@ -1542,6 +1543,7 @@ menu.addEventListener("click", (e) => {
   if (act === "solo") openSolo();
   if (act === "offline") openOffline();
   if (act === "fieldrec") openFieldRecords();
+  if (act === "fieldtest") fieldTest();
   if (act === "who") openWho(false);
   if (act === "tutorial") startTutorial();
   if (act === "teacher") openTeacher();
@@ -3099,7 +3101,7 @@ function fieldUi() {
   const b = document.getElementById("fieldBtn");
   if (!profile || tut || !save.tutDone) { b.style.display = "none"; return; }
   b.style.display = "flex"; b.classList.toggle("on", field.on);
-  b.lastChild.textContent = field.on ? "현장 모드 끄기" : "현장 모드";
+  b.lastChild.textContent = field.on ? (field.test ? "시험 끝내기" : "현장 모드 끄기") : "현장 모드";
   document.body.classList.toggle("field", field.on);
   const sb = document.getElementById("shootBtn"); const lab = [...sb.childNodes].find((n) => n.nodeType === 3);
   if (lab) lab.textContent = field.on ? "실제 촬영" : "촬영";
@@ -3113,6 +3115,7 @@ function fieldChipText() {
   if (field.err) return "📍 " + field.err;
   if (!field.pos) return "📍 내 위치를 찾는 중…";
   const zi = fieldZoneOf(field.pos.lat, field.pos.lon);
+  if (field.test) return `🧪 집에서 시험 중 · ${ZONES[ZI].icon} ${ZONES[ZI].label} · 걸어서 움직여요`;
   return zi < 0 ? "📍 공원 밖이에요 · 공원에 가면 지도에 나와요" : `📍 현장 모드 · ${ZONES[zi].icon} ${ZONES[zi].label} · 오차 약 ${Math.round(field.pos.acc)}m`;
 }
 function fieldGo(lat, lon) { // 탐험가를 실제 위치 가까운 길로
@@ -3135,9 +3138,16 @@ function fieldStart() {
   field.watch = navigator.geolocation.watchPosition(fieldOnPos, (e) => { field.err = e.code === 1 ? "위치 허용이 꺼져 있어요 · 휴대폰 설정에서 위치를 허용해 주세요" : "위치를 찾지 못했어요 · 하늘이 보이는 곳으로 가 봐요"; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   fieldUi(); toast("📍 현장 모드를 켰어요 · 촬영 버튼으로 실제 사진을 찍어요");
 }
+// 집에서 시험: GPS 대신 지금 탐험가가 서 있는 자리를 '내 위치'로 씀(조이스틱으로 걸어 다니며 시험). 카메라는 진짜로 열림
+function fieldTest() {
+  if (field.on) fieldStop();
+  field.test = true; field.on = true; field.err = null; fieldTestPos();
+  fieldUi(); toast("🧪 집에서 시험 중 · 걸어 다니다가 '실제 촬영'을 눌러 보세요");
+}
+function fieldTestPos() { const [lat, lon] = geoOf(player.x, player.y); field.pos = { lat, lon, acc: 5, t: Date.now() }; }
 function fieldStop() {
   if (field.watch !== null) navigator.geolocation.clearWatch(field.watch);
-  field.on = false; field.watch = null; field.pos = null; fieldUi(); toast("현장 모드를 껐어요");
+  field.test = false; field.on = false; field.watch = null; field.pos = null; fieldUi(); toast("현장 모드를 껐어요");
 }
 document.getElementById("fieldBtn").addEventListener("click", () => {
   if (field.on) { fieldStop(); return; }
@@ -3186,7 +3196,7 @@ function fieldPick(blob, pos) {
   grid.onclick = async (e) => {
     const b = e.target.closest("[data-sp]"); if (!b) return;
     const sp = +b.dataset.sp || null;
-    const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
+    const rec = { test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
     try { await fdbDo("readwrite", (st) => st.put(rec)); }
     catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
     URL.revokeObjectURL(url);
@@ -3199,7 +3209,7 @@ function fieldPick(blob, pos) {
   };
 }
 function fieldWhen(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
-function fieldName(rec) { const s = rec.sp && SPECIES.find((x) => x.id === rec.sp); return s ? s.name : "이름 모를 생물"; }
+function fieldName(rec) { const s = rec.sp && SPECIES.find((x) => x.id === rec.sp); return (s ? s.name : "이름 모를 생물") + (rec.test ? " (시험)" : ""); }
 function openFieldPhoto(id, back) {
   const rec = field.pins.find((r) => r.id === id); if (!rec) return;
   const zi = rec.zone ? zoneIndex(rec.zone) : -1;
@@ -3263,6 +3273,7 @@ function fieldDrawFull(g, sc) {
   return pins;
 }
 function fieldDrawWorld() { // 게임 화면 속 핀(통통 튀는 빨간 핀)
+  if (field.test) fieldTestPos();
   if (!field.pins.length) return;
   for (const q of fieldHere()) pinShape(ctx, q.x * T, q.y * T - Math.abs(Math.sin(now * 2 + q.x)) * 2, 6, "#e5484d");
 }

@@ -61,6 +61,16 @@ try:
         pg.screenshot(path=f"{OUT}/f_records.png")
         pg.click("#frClear"); pg.click("#frClear"); pg.wait_for_timeout(500)
         assert pg.evaluate("()=>window.__game.field.pins.length") == 0
+        # 집에서 시험하기(선생님 메뉴): GPS 없이 탐험가 자리로 핀
+        ctx.clear_permissions(); pg.evaluate("()=>closeModal()"); pg.wait_for_timeout(200)
+        pg.click("#menuBtn"); pg.click(".mteach summary"); pg.click("[data-act='fieldtest']"); pg.wait_for_timeout(800)
+        print("test chip:", pg.inner_text("#chips").splitlines()[0]); assert "시험" in pg.inner_text("#chips")
+        with pg.expect_file_chooser() as fc: pg.click("#shootBtn")
+        fc.value.set_files(JPG); pg.wait_for_timeout(1000)
+        pg.click(".fpick [data-sp='0']"); pg.wait_for_timeout(600)
+        r = pg.evaluate("()=>{const p=window.__game.field.pins[0];return [p.test,p.zone,p.lat!==null]}")
+        print("test pin:", r); assert r[0] is True and r[2]
+        pg.screenshot(path=f"{OUT}/f_test.png")
         b.close()
 finally:
     srv.terminate()
