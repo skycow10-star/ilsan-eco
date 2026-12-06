@@ -502,6 +502,38 @@
   "Propylea japonica": {
    "taxon": 61530,
    "n": 1
+  },
+  "Magnolia kobus": {
+   "taxon": 143787,
+   "n": 1
+  },
+  "Aesculus turbinata": {
+   "taxon": 410413,
+   "n": 0
+  },
+  "Quercus palustris": {
+   "taxon": 54785,
+   "n": 0
+  },
+  "Liriodendron tulipifera": {
+   "taxon": 53582,
+   "n": 0
+  },
+  "Betula pendula": {
+   "taxon": 83992,
+   "n": 0
+  },
+  "Cornus kousa": {
+   "taxon": 128614,
+   "n": 0
+  },
+  "Chaenomeles sinensis": {
+   "taxon": 1262153,
+   "n": 0
+  },
+  "Diospyros kaki": {
+   "taxon": 83468,
+   "n": 0
   }
  }
 }
