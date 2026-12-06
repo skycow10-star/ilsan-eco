@@ -119,6 +119,24 @@ for gy in range(4, H - 4, 9):
         trail((gx, gy), tgt); trails += 1
         seen = reach()
 print("게임용 오솔길", trails)
+# 길 넓히기(2026-12-07 선생님 휴대폰 확인: 비스듬한 길이 계단처럼 끊겨 보임)
+# 1) 길을 dirs 쪽으로 한 칸씩 넓힘(성사는 원래 3칸이라 한쪽만, 마상은 OSM 길이 가늘어 양쪽) 2) 계단 모서리(위·옆이 모두 길인 칸)를 채워 비스듬한 길도 매끈하게
+def widen_paths(R, ok, dirs=((1, 0), (-1, 0), (0, 1), (0, -1))):
+    H, W = len(R), len(R[0])
+    if True:
+        add = [(x, y) for y in range(1, H - 1) for x in range(1, W - 1)
+               if R[y][x] in "gt" and ok(x, y) and any(R[y + dy][x + dx] == "p" for dx, dy in dirs)]
+        for x, y in add:
+            R[y][x] = "p"
+    if True:
+        add = [(x, y) for y in range(1, H - 1) for x in range(1, W - 1)
+               if R[y][x] in "gt" and ok(x, y) and (R[y - 1][x] == "p" or R[y + 1][x] == "p") and (R[y][x - 1] == "p" or R[y][x + 1] == "p")]
+        for x, y in add:
+            R[y][x] = "p"
+
+
+widen_paths(R, inside)
+seen = reach()
 cut = 0
 for y in range(H):
     for x in range(W):
