@@ -45,7 +45,7 @@ try:
         pg2.click(".fpick [data-sp='11']"); pg2.wait_for_timeout(1500)
         # 인터넷 끊김 → 아직 안 감, 기록에 ⏳
         assert not got
-        pg2.evaluate("()=>openFieldRecords()"); pg2.wait_for_timeout(300); assert "⏳" in pg2.inner_text("#modalBox")
+        pg2.evaluate("()=>openFieldRecords()"); pg2.wait_for_timeout(300); assert pg2.locator("#modalBox use[href='#i-hourglass']").count() >= 1
         state["fail"] = False
         pg2.click("#frSend"); pg2.wait_for_timeout(2000)
         assert len(got) == 1, got; d = got[0]
@@ -53,7 +53,7 @@ try:
         assert d["app"] == "ilsan" and d["who"] == "15번" and d["label"] == "5-3 현장" and d["sp"] == "왜가리" and d["test"] is True
         assert "김학생" not in json.dumps(d, ensure_ascii=False) and d["photo"].startswith("data:image/jpeg;base64,")
         assert round(d["lat"], 4) == d["lat"] and d["acc"] >= 10
-        assert "☁️" in pg2.inner_text("#modalBox"); pg2.screenshot(path=f"{OUT}/s_sent.png")
+        assert pg2.locator("#modalBox use[href='#i-cloud']").count() >= 1; pg2.screenshot(path=f"{OUT}/s_sent.png")
         pg2.evaluate("()=>fieldFlush()"); pg2.wait_for_timeout(800); assert len(got) == 1, "두 번 보냄"
         # 보내기 끔 선택한 학생 (새 수업 코드로)
         pg3 = ctx.new_page(); pg3.route("https://script.google.com/**", route)
