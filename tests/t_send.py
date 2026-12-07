@@ -21,8 +21,8 @@ try:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e) + " @ " + (e.stack or "")[:400]))
         pg.route("https://script.google.com/**", route)
         # 선생님: 생태 수업 반 링크를 붙여 넣어 링크 만들기
-        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#whoName", timeout=15000)
-        pg.fill("#whoName", "선생님"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
+        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(".anis button", timeout=15000)
+        pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
         pg.evaluate("()=>openTeacher()"); pg.fill("#tLabel", "5-3 현장")
         pg.fill("#tSheet", "https://eco-tamgu.pages.dev/app/?반=" + SID); pg.click("#tMake"); pg.wait_for_timeout(300)
         url = pg.inner_text(".linkbox"); print("link:", url); assert "s=" + SID in url
@@ -30,14 +30,14 @@ try:
         # 학생
         pg.close()
         pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: errs.append("pg2 " + str(e) + " @ " + (e.stack or "")[:400])); pg2.route("https://script.google.com/**", route)
-        pg2.goto(url); pg2.wait_for_selector("#whoName", timeout=15000)
-        pg2.fill("#whoName", "김학생"); pg2.click("#whoGo"); pg2.wait_for_timeout(300); pg2.click("#tutSkip"); pg2.click("#tutSkip"); pg2.wait_for_timeout(400)
+        pg2.goto(url); pg2.wait_for_selector(".anis button", timeout=15000)
+        pg2.click(".anis button[data-a='눈표범']"); pg2.click("#whoGo"); pg2.wait_for_timeout(300); pg2.click("#tutSkip"); pg2.click("#tutSkip"); pg2.wait_for_timeout(400)
         pg2.evaluate("()=>closeModal()")
         assert pg2.evaluate("()=>CLASS.s") == SID
         pg2.evaluate("()=>{document.getElementById('fieldBtn').click()}"); pg2.wait_for_timeout(300)
         assert "선생님 구글 시트" in pg2.inner_text("#modalBox"); pg2.screenshot(path=f"{OUT}/s_consent.png")
-        pg2.click("#fieldYes"); pg2.wait_for_timeout(200); assert pg2.is_visible("#sendTag"), "번호 없이 켜짐"
-        pg2.fill("#sendTag", "15번"); pg2.click("#fieldYes"); pg2.wait_for_timeout(300)
+        assert "선생님께는" in pg2.inner_text("#modalBox") and "눈표범" in pg2.inner_text("#modalBox"), "나의 동물 안내가 없음"
+        pg2.click("#fieldYes"); pg2.wait_for_timeout(300)
         pg2.evaluate("()=>{fieldStop(); fieldTest();}"); pg2.wait_for_timeout(300)
         with pg2.expect_file_chooser() as fc: pg2.click("#shootBtn")
         fc.value.set_files(JPG); pg2.wait_for_timeout(1000)
@@ -50,15 +50,15 @@ try:
         pg2.click("#frSend"); pg2.wait_for_timeout(2000)
         assert len(got) == 1, got; d = got[0]
         print({k: (v if k not in ("photo", "thumb") else v[:30] + "…") for k, v in d.items()})
-        assert d["app"] == "ilsan" and d["who"] == "15번" and d["label"] == "5-3 현장" and d["sp"] == "왜가리" and d["test"] is True
+        assert d["app"] == "ilsan" and d["who"] == "눈표범" and d["label"] == "5-3 현장" and d["sp"] == "왜가리" and d["test"] is True
         assert "김학생" not in json.dumps(d, ensure_ascii=False) and d["photo"].startswith("data:image/jpeg;base64,") and d["thumb"].startswith("data:image/jpeg;base64,") and len(d["thumb"]) < 40000
         assert round(d["lat"], 4) == d["lat"] and d["acc"] >= 10
         assert pg2.locator("#modalBox use[href='#i-cloud']").count() >= 1; pg2.screenshot(path=f"{OUT}/s_sent.png")
         pg2.evaluate("()=>fieldFlush()"); pg2.wait_for_timeout(800); assert len(got) == 1, "두 번 보냄"
         # 보내기 끔 선택한 학생 (새 수업 코드로)
         pg3 = ctx.new_page(); pg3.route("https://script.google.com/**", route)
-        pg3.goto(url.replace("c=", "c=z")); pg3.wait_for_selector("#whoName", timeout=15000)
-        pg3.fill("#whoName", "다른"); pg3.click("#whoGo"); pg3.wait_for_timeout(300); pg3.click("#tutSkip"); pg3.click("#tutSkip"); pg3.wait_for_timeout(300); pg3.evaluate("()=>closeModal()")
+        pg3.goto(url.replace("c=", "c=z")); pg3.wait_for_selector(".anis button", timeout=15000)
+        pg3.click(".anis button[data-a='코끼리']"); pg3.click("#whoGo"); pg3.wait_for_timeout(300); pg3.click("#tutSkip"); pg3.click("#tutSkip"); pg3.wait_for_timeout(300); pg3.evaluate("()=>closeModal()")
         pg3.evaluate("()=>document.getElementById('fieldBtn').click()"); pg3.wait_for_timeout(200); pg3.check("#sendOff"); pg3.click("#fieldYes"); pg3.wait_for_timeout(200)
         pg3.evaluate("()=>{fieldStop(); fieldTest();}")
         with pg3.expect_file_chooser() as fc: pg3.click("#shootBtn")

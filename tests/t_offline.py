@@ -14,7 +14,7 @@ try:
         ctx = b.new_context(viewport={"width": 390, "height": 760})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_timeout(1500)
-        pg.fill("#whoName", "오프라인"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
+        pg.click(".anis button[data-a='개구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
         pg.click("#menuBtn"); pg.click(".mteach summary"); pg.click("[data-act='offline']"); pg.wait_for_timeout(800)
         print("before:", pg.inner_text("#modalBox").replace("\n", " | ")[:200])
         pg.click("#offGo")

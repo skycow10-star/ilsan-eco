@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 760})
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + GAME); pg.wait_for_timeout(500)
-    pg.fill("#whoName", "걷기"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
+    pg.click(".anis button[data-a='거북']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
     for (i, j), cs in sorted(groups.items()):
         picks = [cs[0], cs[len(cs) // 2], cs[-1]]
         for (_, x, y, _, sp, _) in picks:

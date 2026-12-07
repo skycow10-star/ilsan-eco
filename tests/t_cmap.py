@@ -19,7 +19,7 @@ try:
         br = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
         ctx = br.new_context(viewport={"width": 390, "height": 760})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.route("https://script.google.com/**", route)
-        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#whoName", timeout=15000)
+        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(".anis button", timeout=15000)
         # 습지 구역 길 위 좌표 세 곳으로 가짜 핀 만들기
         pts = pg.evaluate("""()=>{const z=ZONES[0].map,g=z.geo,o=[];for(let y=8;y<z.h-8&&o.length<3;y+=9)for(let x=8;x<z.w-8;x++){if(z.rows[y][x]==='p'){o.push({lat:g.n-(y+.5)*g.cell/g.my,lon:g.w+(x+.5)*g.cell/g.mx,x,y});break;}}return o}""")
         now = int(time.time() * 1000)
@@ -29,7 +29,7 @@ try:
             {"t": now - 86400000 * 3, "label": "5-3", "who": "15번", "sp": "청둥오리", "cat": "새", "zone": "습지", "lat": pts[2]["lat"], "lon": pts[2]["lon"], "acc": 10, "test": False, "rid": "a3", "url": "", "thumb": ""},
             {"t": now - 10000, "label": "5-3", "who": "7번", "sp": "개망초", "cat": "식물", "zone": "", "lat": None, "lon": None, "acc": None, "test": False, "rid": "a4", "url": "", "thumb": ""},
         ]
-        pg.fill("#whoName", "선생님"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
+        pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
         pg.evaluate("()=>closeModal()")
         assert not pg.is_visible("#classMapBtn")
         pg.goto(f"http://127.0.0.1:{PORT}/#map={SID}.{KEY}"); pg.reload(); pg.wait_for_timeout(2500)

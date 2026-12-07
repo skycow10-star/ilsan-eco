@@ -119,6 +119,11 @@
   .viewtoggle { display: flex; gap: 4px; margin-top: 6px; }
   .viewtoggle button { flex: 1; border: 0; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.08); }
   .viewtoggle button.on { background: var(--cream); color: var(--cream-ink); }
+  .anis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; border-radius: 12px; }
+  .anis.need { outline: 2px solid #e8a04a; outline-offset: 3px; }
+  .anis button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent; border-radius: 12px; padding: 6px 2px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
+  .anis button i { font-style: normal; font-size: 24px; line-height: 1.1; }
+  .anis button.on { border-color: #f3d27a; background: rgba(243,210,122,.2); }
   .profiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .looks { display: flex; gap: 10px; margin: 8px 0; }
   .looks button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; border-radius: 14px; padding: 8px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
@@ -1435,7 +1440,13 @@ function buildProps() {
 const FRESH = () => ({ tod: save ? save.tod || "낮" : "낮", dex: {}, month: save ? save.month : 5, scared: 0, flowerSteps: 0, score: 100, seenIntro: true, mini: save ? save.mini : true, audio: save ? save.audio : true });
 let save = null;
 save = Object.assign(FRESH(), { seenIntro: false });
-// 공용 기기: 탐험가(반·번호 또는 모둠)마다 기록을 따로 저장
+// 나의 동물: 생태 사이트(eco-tamgu)와 같은 15마리. 아이마다 하나(선생님이 정해 줌). 이름·번호 대신 이 동물이 탐험가 이름
+const ANIMALS = [["삵","🐱"],["너구리","🦝"],["뻐꾸기","🐦"],["연어","🐟"],["개구리","🐸"],["나비","🦋"],["산양","🐐"],["눈표범","🐆"],["코끼리","🐘"],["독수리","🦅"],["코알라","🐨"],["거북","🐢"],["이구아나","🦎"],["상괭이","🐬"],["오랑우탄","🦧"]];
+const TEACHER_ANI = ["하늘소","🪲"]; // 생태 사이트의 선생님용 숨은 동물
+function aniOf(n) { return ANIMALS.concat([TEACHER_ANI]).find((a) => a[0] === n) || null; }
+function whoLabel(n) { const a = aniOf(n); return a ? a[1] + " " + n : "🙋 " + n; }
+let GO_ANI = null; // 생태 사이트에서 넘어온 나의 동물(주소 #go=…&ani=…)
+// 공용 기기: 탐험가(나의 동물)마다 기록을 따로 저장
 const PROFILE_KEY = SAVE_KEY + ":profiles";
 let profile = null;
 // 현장 모드 상태(자세한 내용은 아래 "현장 모드" 부분). 화면 그리기에서 먼저 쓰므로 여기서 만듦
@@ -2279,7 +2290,7 @@ function updateHud() {
   const got = active.filter((s) => save.dex[s.id]).length;
   const todIcon = { "아침": "🌅", "낮": "☀️", "저녁": "🌙" }[save.tod];
   hud.innerHTML = `<b>${ZONES[ZI].icon} ${ZONES[ZI].label}</b> <span class="sep">·</span> <span class="season" style="color:${SEASON_COLOR[se]}">${m}월 ${se}</span> <span class="sep">·</span> ${todIcon} ${save.tod}<br>` +
-    `<span class="row2">${profile ? "🙋 " + esc(profile) + " · " : ""}📖 도감 <b>${dexCount()}</b>/${SPECIES.length}<span class="now"> · 👀 지금 <b>${got}</b>/${active.length}</span> · 🛡️ <b>${save.score}</b>점</span>`;
+    `<span class="row2">${profile ? esc(whoLabel(profile)) + " · " : ""}📖 도감 <b>${dexCount()}</b>/${SPECIES.length}<span class="now"> · 👀 지금 <b>${got}</b>/${active.length}</span> · 🛡️ <b>${save.score}</b>점</span>`;
 }
 const DIRS = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "왼쪽", "왼쪽 위", "위쪽", "오른쪽 위"];
 function updateChips() {
@@ -2723,33 +2734,32 @@ function openWho(first, home) {
   const goPl = GO_KEY ? PLACES.find((pl) => pl.zones.includes(zoneIndex(GO_KEY))) : null;
   openModal(`
     <h2>${home ? "🏠 시작 화면" : "🙋 누가 탐험하나요?"}</h2>
-    <p>공용 기기에서도 기록이 섞이지 않도록 <b>탐험가 이름</b>을 적어 주세요.</p>
-    <p class="dim">이름 대신 <b>반·번호</b>나 <b>모둠 이름</b>만 적어도 돼요. (예: 3-2 15번, 2모둠 물총새팀)</p>
-    <input id="whoName" class="nameinput" maxlength="20" placeholder="예: 3-2 15번" autocomplete="off">
+    <p>선생님이 정해 준 <b>나의 동물</b>을 눌러 주세요. 생태 사이트에서 고른 동물과 같아요.</p>
+    <div class="anis">${ANIMALS.concat(GO_ANI === TEACHER_ANI[0] || profile === TEACHER_ANI[0] ? [TEACHER_ANI] : []).map(([n, e]) => `<button data-a="${n}" class="${n === (GO_ANI || (home ? profile : "")) ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div>
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
     <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
     ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${(goPl ? pl === goPl : pl.zones.includes(ZI)) ? "on" : ""}">${pl.icon} <span>${pl.name}</span></button>`).join("")}</div>
     <p class="dim">시작한 뒤에도 <b>전체 지도</b> 위쪽 버튼으로 다른 장소에 갈 수 있어요.</p>`}
-    ${list.length ? `<h3>이 기기에서 탐험한 사람</h3><div class="profiles">${list.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+    ${list.filter((n) => !aniOf(n)).length ? `<h3>예전에 이름으로 탐험한 기록</h3><div class="profiles">${list.filter((n) => !aniOf(n)).map((n) => `<button data-n="${esc(n)}">🙋 ${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
-  const inp = box.querySelector("#whoName");
-  if (home && profile) inp.value = profile; // 시작 화면: 지금 탐험가 그대로, 장소만 바꿔 다시 시작하기 쉽게
+  let pick = GO_ANI || (home ? profile : null); GO_ANI = null; // 시작 화면: 지금 탐험가 그대로, 장소만 바꿔 다시 시작하기 쉽게
+  const anisEl = box.querySelector(".anis");
+  box.querySelectorAll(".anis button").forEach((b) => b.onclick = () => { pick = b.dataset.a; anisEl.classList.remove("need"); box.querySelectorAll(".anis button").forEach((x) => x.classList.toggle("on", x === b)); });
   let look = null; const shown = heroLook(); // 이번에 고른 모습(안 고르면 그 탐험가가 전에 고른 모습, 처음이면 화면에 표시된 모습)
   box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { look = b.dataset.look; box.querySelectorAll(".looks button").forEach((x) => x.classList.toggle("on", x === b)); });
   let place = goPl; GO_KEY = null; // 이번에 고른 장소(안 고르면 그 탐험가가 마지막에 있던 구역)
   box.querySelectorAll(".places button").forEach((b) => b.onclick = () => { place = PLACES[+b.dataset.pl]; box.querySelectorAll(".places button").forEach((x) => x.classList.toggle("on", x === b)); });
   const go = (name) => {
     name = (name || "").trim().slice(0, 20);
-    if (!name) { inp.focus(); inp.style.borderColor = "#e8a04a"; return; }
+    if (!name) { anisEl.classList.add("need"); toast("나의 동물을 골라 주세요", true); return; }
     useProfile(name); if (look || !save.look) { save.look = look || shown; persist(); } applyClass();
     let zi = CLASS && CLASS.z ? zoneIndex(CLASS.z) : zoneIndex(save.zone || ZONES[0].key);
     if (place && !(CLASS && CLASS.z) && !place.zones.includes(zi)) zi = place.zones[0]; // 고른 장소에 있던 구역이면 그대로, 아니면 그 장소의 첫 구역
     if (zi !== ZI || CLASS) goZone(zi, null, true); else { spawnAll(); updateHud(); } miniEl.classList.toggle("on", save.mini !== false);
-    if (!save.tutDone) { closeModal(); startTutorial(); } else { closeModal(); toast(`${name}, 다시 만나서 반가워요!`); }
+    if (!save.tutDone) { closeModal(); startTutorial(); } else { closeModal(); toast(`${whoLabel(name)}, 다시 만나서 반가워요!`); }
   };
-  box.querySelector("#whoGo").onclick = () => go(inp.value);
-  inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go(inp.value); });
+  box.querySelector("#whoGo").onclick = () => go(pick);
   box.querySelectorAll(".profiles button").forEach((b) => b.onclick = () => go(b.dataset.n));
 }
 function openIntro() {
@@ -3404,9 +3414,10 @@ document.getElementById("fieldBtn").addEventListener("click", () => {
 // 보내는 것: 사진, 생물 이름, 찍은 시각, 약 10m로 흐린 위치, 번호·모둠(이름 대신). 인터넷이 없으면 휴대폰에 두었다가 다시 보냄
 const SEND_KEY = () => "ilsan-eco:send:" + (CLASS ? CLASS.code : "");
 function sendCfg() { try { return JSON.parse(lsGet(SEND_KEY()) || "null"); } catch (e) { return null; } }
+function sendTag() { return aniOf(profile) ? profile : (sendCfg() || {}).tag; } // 나의 동물이면 늘 그 동물(기기를 같이 쓰는 친구와 안 섞이게)
 function sendOn() { const c = CLASS && CLASS.s && sendCfg(); return !!(c && c.on && c.tag); }
 function fieldSheetAsk() {
-  const c = sendCfg() || { on: true, tag: "" };
+  const a = aniOf(profile), c = sendCfg() || { on: true, tag: "" }; if (a) c.tag = profile; // 나의 동물이 있으면 선생님께는 그 동물로 보임
   openModal(`<h2>📍 현장 모드</h2>
     <p>공원에서 실제로 걸으며 생물을 찾는 모드예요.</p>
     <ul style="margin:8px 0 8px 18px;line-height:1.7">
@@ -3415,13 +3426,13 @@ function fieldSheetAsk() {
       <li>이 수업은 찍은 사진을 <b>선생님 구글 시트</b>로 보내요. 보내는 것: 사진 · 생물 이름 · 찍은 시각 · 대강의 위치(약 10m) · 아래 번호나 모둠. 지나온 길은 보내지 않아요.</li>
       <li>🙅 친구 얼굴은 찍지 말고, 생물만 찍어요. 길 밖이나 물가로 들어가지 않아요.</li>
     </ul>
-    <label class="field">선생님께 보일 번호나 모둠 (이름은 쓰지 않아요)<input id="sendTag" maxlength="12" placeholder="예: 15번, 3모둠" value="${esc(c.tag)}"></label>
+    ${a ? `<p>선생님께는 <b>${a[1]} ${esc(profile)}</b>(으)로 보여요. 이름은 보내지 않아요.</p><input id="sendTag" type="hidden" value="${esc(profile)}">` : `<label class="field">선생님께 보일 나의 동물이나 모둠 (이름은 쓰지 않아요)<input id="sendTag" maxlength="12" placeholder="예: 너구리, 3모둠" value="${esc(c.tag)}"></label>`}
     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="sendOff" ${c.on ? "" : "checked"}> 보내지 않고 내 휴대폰에만 둘래요</label>
     <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">알겠어요, 켜기</button></div>`);
   const inp = box.querySelector("#sendTag"); inp.addEventListener("keydown", (e) => e.stopPropagation());
   box.querySelector("#fieldYes").onclick = () => {
     const off = box.querySelector("#sendOff").checked, tag = inp.value.trim().slice(0, 12);
-    if (!off && !tag) { toast("번호나 모둠을 적어 주세요", true); inp.focus(); return; }
+    if (!off && !tag) { toast("나의 동물이나 모둠을 적어 주세요", true); inp.focus(); return; }
     lsSet(SEND_KEY(), JSON.stringify({ on: !off, tag })); lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart();
   };
 }
@@ -3494,7 +3505,7 @@ function fieldPick(blob, pos) {
     <input id="fpSearch" placeholder="이름으로 찾기 (예: 왜가리)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;font-size:15px">
     <p class="dim" style="font-size:12px;margin-top:6px">이 계절에 볼 수 있는 생물이 앞쪽에 있어요. 이름을 모르면 ❓ 버튼을 눌러요.</p>
     <div class="fpick">${unk("all", "")}${FCATS.map(sec).join("")}</div>
-    ${sendOn() ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="fpSend" checked> 🧑‍🏫 이 사진을 선생님 시트로 보내기 (${esc(sendCfg().tag)})</label>` : ""}
+    ${sendOn() ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="fpSend" checked> 🧑‍🏫 이 사진을 선생님 시트로 보내기 (${esc(sendTag())})</label>` : ""}
     <div class="btnrow"><button class="btn" id="fpCancel">저장 안 하기</button></div>`);
   const grid = box.querySelector(".fpick"), search = box.querySelector("#fpSearch");
   let tab = "all";
@@ -3514,7 +3525,7 @@ function fieldPick(blob, pos) {
     const sp = +b.dataset.sp || null, unkCat = sp ? null : (b.dataset.unk || "all");
     const rec = { unk: unkCat, test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
     const sendBox = box.querySelector("#fpSend");
-    if (sendBox && sendBox.checked) Object.assign(rec, { send: true, sent: 0, sheet: CLASS.s, tag: sendCfg().tag, label: CLASS.label || "" });
+    if (sendBox && sendBox.checked) Object.assign(rec, { send: true, sent: 0, sheet: CLASS.s, tag: sendTag(), label: CLASS.label || "" });
     try { await fdbDo("readwrite", (st) => st.put(rec)); }
     catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
     URL.revokeObjectURL(url);
@@ -3736,12 +3747,15 @@ function makeQR(text, el) {
 
 // ───────────────────────── 시작 ─────────────────────────
 cmapTakeHash();
-{ const m = /^#go=([a-z]+)$/.exec(location.hash); if (m && ZONES.some((z) => z.key === m[1] && !z.tut)) { GO_KEY = m[1]; history.replaceState(null, "", location.pathname + location.search); } }
+{ const m = /^#go=([a-z]+)(?:&ani=([^&]+))?$/.exec(location.hash);
+  if (m) { if (ZONES.some((z) => z.key === m[1] && !z.tut)) GO_KEY = m[1]; let a = null; try { a = m[2] && decodeURIComponent(m[2]); } catch (e) { /* 잘못된 주소 */ } if (aniOf(a)) GO_ANI = a; history.replaceState(null, "", location.pathname + location.search); } }
 if (location.hash.startsWith("#r=")) { spawnAll(); updateHud(); receiveResult(); } // 선생님 휴대폰: 학생 결과 QR로 열림
 else {
-  const lp = lastProfile();
+  // 생태 사이트에서 나의 동물을 갖고 왔으면: 이 기기에서 탐험한 적 있는 동물이면 바로 이어서, 처음이면 그 동물을 골라 둔 시작 화면
+  const lp = GO_ANI ? (profileList().includes(GO_ANI) ? GO_ANI : null) : lastProfile();
+  if (GO_ANI && lp) GO_ANI = null;
   if (lp && CLASS) { openWho(true); } // 수업 링크로 들어오면 누가 탐험하는지 꼭 확인
-  else if (lp) { useProfile(lp); const zk = GO_KEY || save.zone || ZONES[0].key; GO_KEY = null; if (zoneIndex(zk) !== ZI) goZone(zoneIndex(zk), null, true); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${lp}의 탐험을 이어서 해요 · 다른 사람이면 메뉴 → 탐험가 바꾸기`), 400); }
+  else if (lp) { useProfile(lp); const zk = GO_KEY || save.zone || ZONES[0].key; GO_KEY = null; if (zoneIndex(zk) !== ZI) goZone(zoneIndex(zk), null, true); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${whoLabel(lp)}의 탐험을 이어서 해요 · 다른 동물이면 메뉴 → 탐험가 바꾸기`), 400); }
   else { spawnAll(); updateHud(); openWho(true); }
 }
 let last = performance.now(), chipT = 0;

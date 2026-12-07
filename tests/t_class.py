@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.on("pageerror",lambda e: errs.append(str(e)))
     # 1) 선생님: 링크 만들기
     pg.goto(URL); pg.wait_for_timeout(500)
-    pg.fill("#whoName","선생님"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
+    pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
     pg.evaluate("()=>window.__game.openTeacher()"); pg.wait_for_timeout(200)
     pg.fill("#tLabel","5학년 3반"); pg.select_option("#tMonth","7"); pg.select_option("#tTod","아침"); pg.click("#tMake"); pg.wait_for_timeout(500)
     url=pg.inner_text(".linkbox"); print("link:", url)
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     # 2) 학생: 수업 링크로 입장
     pg2=b.new_page(viewport={"width":1280,"height":760}); pg2.on("pageerror",lambda e: errs.append(str(e)))
     pg2.goto(URL+"?"+q); pg2.wait_for_timeout(500)
-    pg2.fill("#whoName","5-3 7번"); pg2.click("#whoGo"); pg2.wait_for_timeout(400)
+    pg2.click(".anis button[data-a='뻐꾸기']"); pg2.click("#whoGo"); pg2.wait_for_timeout(400)
     pg2.click("#tutSkip"); pg2.click("#tutSkip"); pg2.wait_for_timeout(800)
     print("hud:", pg2.inner_text("#hud").replace("\n"," | ")); print("chips:", pg2.inner_text("#chips"))
     # 사진 찍고 관찰 질문 풀기

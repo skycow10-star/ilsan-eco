@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=2 if touch else 1); errs=[]
     pg.on("pageerror",lambda e: errs.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(500)
-    pg.fill("#whoName","실험"); pg.click("#whoGo"); pg.wait_for_timeout(400)
+    pg.click(".anis button[data-a='코알라']"); pg.click("#whoGo"); pg.wait_for_timeout(400)
     # 단계 0~6 빠르게 진행
     pg.evaluate("()=>{}")
     pg.click("#tutNext"); pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(1200); pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(500)

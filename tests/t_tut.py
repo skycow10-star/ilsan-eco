@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=2 if touch else 1)
     pg.on("pageerror",lambda e: errs.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(500)
-    pg.fill("#whoName","2모둠"); pg.click("#whoGo"); pg.wait_for_timeout(1500)
+    pg.click(".anis button[data-a='독수리']"); pg.click("#whoGo"); pg.wait_for_timeout(1500)
     pg.screenshot(path=f"{OUT}/tut0_{touch}.png")
     pg.click("#tutNext"); pg.wait_for_timeout(300)
     pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(1200); pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(600)

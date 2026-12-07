@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=2 if touch else 1)
     pg.on("pageerror",lambda e: errs.append(str(e))); pg.on("console",lambda m: m.type=="error" and errs.append(m.text))
     pg.goto(URL); pg.wait_for_timeout(600)
-    pg.fill("#whoName","종합"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(500)
+    pg.click(".anis button[data-a='삵']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(500)
     pg.screenshot(path=f"{OUT}/a_start_{touch}.png")
     pg.click("#missionBtn"); pg.wait_for_timeout(300); pg.screenshot(path=f"{OUT}/a_mission_{touch}.png"); pg.click("[data-close]")
     # 행동하는 새를 찾아 '사냥 중'으로 만들고 찍기

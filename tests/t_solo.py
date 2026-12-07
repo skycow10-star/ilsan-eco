@@ -14,7 +14,7 @@ with sync_playwright() as p:
         pg = b.new_page(viewport={"width": vw, "height": vh})
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(500)
-        pg.fill("#whoName", "도전" + tag); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(600)
+        pg.click(".anis button[data-a='" + ("상괭이" if tag == "pc" else "오랑우탄") + "']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(600)
         assert pg.is_visible("#soloBtn"), "도전 버튼이 안 보임"
         pg.screenshot(path=f"{OUT}/s_{tag}_btn.png")
         pg.click("#soloBtn"); pg.wait_for_timeout(300)
