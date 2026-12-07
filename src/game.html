@@ -1762,12 +1762,13 @@ function update(dt) {
     const okX = canStand(nx, player.y); if (okX) player.x = nx;
     const okY = canStand(player.x, ny); if (okY) player.y = ny;
     // 모서리 미끄러지기: 한 칸짜리 길·다리 입구에 살짝 비껴 부딪히면 옆으로 조금 밀어 줘서 걸리지 않게(최대 8px 비껴 있을 때)
-    const step = speed * dt;
-    if (!okX && Math.abs(mx) > 0.5) {
-      slideY: for (let o = 1; o <= 8; o++) for (const sg of [1, -1]) if (canStand(nx, player.y + sg * o) && canStand(player.x, player.y + sg * Math.min(step, o))) { player.y += sg * Math.min(step, o); break slideY; }
+    // 거의 똑바로 밀 때만(조이스틱 대각선 X), 누른 쪽과 반대로는 안 밂 — 대각선에도 켜 두었더니 나무 가장자리에서 앞뒤로 떨려 끊겨 보였음(2026-12-07)
+    const step = speed * dt, sgY = Math.abs(my) > 0.15 ? [Math.sign(my)] : [1, -1], sgX = Math.abs(mx) > 0.15 ? [Math.sign(mx)] : [1, -1];
+    if (!okX && Math.abs(mx) > 0.85) {
+      slideY: for (let o = 1; o <= 8; o++) for (const sg of sgY) if (canStand(nx, player.y + sg * o) && canStand(player.x, player.y + sg * Math.min(step, o))) { player.y += sg * Math.min(step, o); break slideY; }
     }
-    if (!okY && Math.abs(my) > 0.5) {
-      slideX: for (let o = 1; o <= 8; o++) for (const sg of [1, -1]) if (canStand(player.x + sg * o, ny) && canStand(player.x + sg * Math.min(step, o), player.y)) { player.x += sg * Math.min(step, o); break slideX; }
+    if (!okY && Math.abs(my) > 0.85) {
+      slideX: for (let o = 1; o <= 8; o++) for (const sg of sgX) if (canStand(player.x + sg * o, ny) && canStand(player.x + sg * Math.min(step, o), player.y)) { player.x += sg * Math.min(step, o); break slideX; }
     }
     const l = Math.hypot(mx, my); player.fx = mx / l; player.fy = my / l;
     if (Math.abs(mx) > Math.abs(my)) { player.dir = "side"; player.flip = mx > 0; } else player.dir = my < 0 ? "up" : "down";
