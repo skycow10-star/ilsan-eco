@@ -119,10 +119,18 @@
   .viewtoggle { display: flex; gap: 4px; margin-top: 6px; }
   .viewtoggle button { flex: 1; border: 0; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.08); }
   .viewtoggle button.on { background: var(--cream); color: var(--cream-ink); }
+  .exgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; max-height: 52vh; overflow: auto; }
+  .exgrid button { position: relative; border: 3px solid transparent; border-radius: 12px; padding: 0; overflow: hidden; background: rgba(255,255,255,.08); color: inherit; text-align: left; }
+  .exgrid button img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; opacity: .6; }
+  .exgrid button.on { border-color: #f3d27a; } .exgrid button.on img { opacity: 1; }
+  .exgrid button.on::after { content: "✓"; position: absolute; top: 4px; right: 6px; background: #f3d27a; color: #222; border-radius: 999px; width: 22px; height: 22px; display: grid; place-items: center; font-weight: 900; }
+  .exgrid span { display: block; padding: 3px 5px; font-size: 12px; font-weight: 800; } .exgrid small { display: block; font-weight: 400; opacity: .75; }
   .anis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; border-radius: 12px; }
   .anis.need { outline: 2px solid #e8a04a; outline-offset: 3px; }
   .anis button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent; border-radius: 12px; padding: 6px 2px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.1); color: inherit; }
-  .anis button i { font-style: normal; font-size: 24px; line-height: 1.1; }
+  .anis button i { font-style: normal; font-size: 24px; line-height: 1.1; height: 44px; display: grid; place-items: center; }
+  .anis button i .aniimg { width: 44px; height: 44px; object-fit: contain; }
+  .aniimg.hud { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; margin-right: 2px; }
   .anis button.on { border-color: #f3d27a; background: rgba(243,210,122,.2); }
   .profiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .looks { display: flex; gap: 10px; margin: 8px 0; }
@@ -1444,6 +1452,8 @@ save = Object.assign(FRESH(), { seenIntro: false });
 const ANIMALS = [["삵","🐱"],["너구리","🦝"],["뻐꾸기","🐦"],["연어","🐟"],["개구리","🐸"],["나비","🦋"],["산양","🐐"],["눈표범","🐆"],["코끼리","🐘"],["독수리","🦅"],["코알라","🐨"],["거북","🐢"],["이구아나","🦎"],["상괭이","🐬"],["오랑우탄","🦧"]];
 const TEACHER_ANI = ["하늘소","🪲"]; // 생태 사이트의 선생님용 숨은 동물
 function aniOf(n) { return ANIMALS.concat([TEACHER_ANI]).find((a) => a[0] === n) || null; }
+// 생태 사이트와 같은 동물 그림(제미나이 스티커, stickers/ani/<번호>.webp — 생태 사이트 images-map.json의 ani_<동물>을 그대로 옮김)
+function aniImg(n, cls = "") { const all = ANIMALS.concat([TEACHER_ANI]), i = all.findIndex((a) => a[0] === n); return i < 0 ? "" : `<img class="aniimg ${cls}" src="stickers/ani/${i}.webp" alt="" onerror="this.replaceWith(document.createTextNode('${all[i][1]}'))">`; }
 function whoLabel(n) { const a = aniOf(n); return a ? a[1] + " " + n : "🙋 " + n; }
 let GO_ANI = null; // 생태 사이트에서 넘어온 나의 동물(주소 #go=…&ani=…)
 // 공용 기기: 탐험가(나의 동물)마다 기록을 따로 저장
@@ -2290,7 +2300,7 @@ function updateHud() {
   const got = active.filter((s) => save.dex[s.id]).length;
   const todIcon = { "아침": "🌅", "낮": "☀️", "저녁": "🌙" }[save.tod];
   hud.innerHTML = `<b>${ZONES[ZI].icon} ${ZONES[ZI].label}</b> <span class="sep">·</span> <span class="season" style="color:${SEASON_COLOR[se]}">${m}월 ${se}</span> <span class="sep">·</span> ${todIcon} ${save.tod}<br>` +
-    `<span class="row2">${profile ? esc(whoLabel(profile)) + " · " : ""}📖 도감 <b>${dexCount()}</b>/${SPECIES.length}<span class="now"> · 👀 지금 <b>${got}</b>/${active.length}</span> · 🛡️ <b>${save.score}</b>점</span>`;
+    `<span class="row2">${profile ? (aniOf(profile) ? aniImg(profile, "hud") + esc(profile) : esc(whoLabel(profile))) + " · " : ""}📖 도감 <b>${dexCount()}</b>/${SPECIES.length}<span class="now"> · 👀 지금 <b>${got}</b>/${active.length}</span> · 🛡️ <b>${save.score}</b>점</span>`;
 }
 const DIRS = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "왼쪽", "왼쪽 위", "위쪽", "오른쪽 위"];
 function updateChips() {
@@ -2735,7 +2745,7 @@ function openWho(first, home) {
   openModal(`
     <h2>${home ? "🏠 시작 화면" : "🙋 누가 탐험하나요?"}</h2>
     <p>선생님이 정해 준 <b>나의 동물</b>을 눌러 주세요. 생태 사이트에서 고른 동물과 같아요.</p>
-    <div class="anis">${ANIMALS.concat(GO_ANI === TEACHER_ANI[0] || profile === TEACHER_ANI[0] ? [TEACHER_ANI] : []).map(([n, e]) => `<button data-a="${n}" class="${n === (GO_ANI || (home ? profile : "")) ? "on" : ""}"><i>${e}</i>${n}</button>`).join("")}</div>
+    <div class="anis">${ANIMALS.concat(GO_ANI === TEACHER_ANI[0] || profile === TEACHER_ANI[0] ? [TEACHER_ANI] : []).map(([n, e]) => `<button data-a="${n}" class="${n === (GO_ANI || (home ? profile : "")) ? "on" : ""}"><i>${aniImg(n)}</i>${n}</button>`).join("")}</div>
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
     <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
@@ -3555,6 +3565,57 @@ function openFieldPhoto(id, back) {
     await fieldLoad(); back ? back() : closeModal(); toast("사진을 지웠어요");
   };
 }
+// ───────── 생태 사이트 보고서로 현장 사진 보내기 ─────────
+// 생태 사이트 탐사 보고서의 '🎮 게임에서 불러오기'가 이 게임을 #export=<구역>&ani=<나의 동물>&date=<날짜> 로 연다.
+// 그 동물이 현장 모드로 찍은 사진만 보여 주고, 아이가 고른 것만(최대 6장, 긴 쪽 800px) 생태 사이트 창으로 postMessage.
+// 받는 곳은 ECO_URL 주소(eco-tamgu.pages.dev)로만 보냄 — 다른 사이트가 열어도 사진이 새지 않음. 위치·시각 원본은 보내지 않음.
+let EXPORT = null;
+async function shrinkPhoto(blob, max = 800) {
+  const bmp = await createImageBitmap(blob), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.72);
+}
+async function openExport() {
+  const ex = EXPORT; EXPORT = null;
+  const a = aniOf(ex.ani), zi = zoneIndex(ex.zone), zl = zi >= 0 ? ZONES[zi].label : "";
+  let all = [];
+  try { all = ((await fdbDo("readonly", (st) => st.getAll())) || []).filter((r) => r.who === ex.ani && r.blob).sort((x, y) => y.t - x.t); } catch (e) { all = []; }
+  const day = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const nameOf = (r) => { const sp = r.sp && SPECIES.find((x) => x.id === r.sp); return sp ? sp.name : "이름 모르는 생물"; };
+  if (!all.length) {
+    openModal(`<h2>🎮 게임에서 불러오기</h2><p>이 기기에는 <b>${aniImg(ex.ani, "hud")}${esc(ex.ani)}</b>의 현장 사진이 없어요.</p>
+      <p class="dim">현장 모드(📍)를 켜고 찍은 사진만 보고서로 보낼 수 있어요. 사진을 찍은 그 휴대폰·기기에서 다시 열어 주세요.</p>
+      <div class="btnrow"><button class="btn primary" id="exClose">닫기</button></div>`);
+    box.querySelector("#exClose").onclick = () => { closeModal(); if (window.opener) window.close(); };
+    return;
+  }
+  // 처음 골라 둘 사진: 그 장소에서 찍은 것 → 없으면 보고서 날짜에 찍은 것 → 없으면 아무것도
+  let pre = all.filter((r) => r.zone === ex.zone); if (!pre.length && ex.date) pre = all.filter((r) => day(r.t) === ex.date);
+  const sel = new Set(pre.slice(0, 6).map((r) => r.id));
+  openModal(`<h2>🎮 보고서로 사진 보내기</h2>
+    <p><b>${aniImg(ex.ani, "hud")}${esc(ex.ani)}</b>${zl ? ` · ${esc(zl)} 보고서` : ""}에 넣을 사진을 눌러 골라요. <b>최대 6장</b>.</p>
+    <div class="exgrid">${all.map((r) => `<button data-id="${r.id}" class="${sel.has(r.id) ? "on" : ""}"><img src="${fieldUrl(r)}" alt=""><span>${esc(nameOf(r))}<small>${day(r.t).slice(5).replace("-", "/")}${r.zone === ex.zone ? " · 이 장소" : ""}</small></span></button>`).join("")}</div>
+    <p class="dim">사진과 생물 이름만 보내요. 위치는 보내지 않아요.</p>
+    <div class="btnrow"><button class="btn" id="exCancel">취소</button><button class="btn primary" id="exGo">보내기</button></div>`);
+  const go = box.querySelector("#exGo"), upd = () => { go.textContent = sel.size ? `보고서로 보내기 (${sel.size}장)` : "사진을 골라 주세요"; go.disabled = !sel.size; };
+  box.querySelectorAll(".exgrid button").forEach((b) => b.onclick = () => {
+    const id = b.dataset.id; if (sel.has(id)) sel.delete(id); else if (sel.size < 6) sel.add(id); else { toast("6장까지 고를 수 있어요", true); return; }
+    b.classList.toggle("on", sel.has(id)); upd();
+  });
+  upd();
+  box.querySelector("#exCancel").onclick = () => { closeModal(); if (window.opener) window.close(); };
+  go.onclick = async () => {
+    if (!window.opener) { toast("생태 사이트 보고서 화면에서 '게임에서 불러오기'를 눌러 열어 주세요", true); return; }
+    go.disabled = true; go.textContent = "보내는 중…";
+    const photos = [];
+    for (const r of all.filter((x) => sel.has(x.id))) { try { photos.push({ n: r.sp ? nameOf(r) : "", src: await shrinkPhoto(r.blob), day: day(r.t) }); } catch (e) { /* 못 읽은 사진은 건너뜀 */ } }
+    try { window.opener.postMessage({ type: "ilsan-photos", ani: ex.ani, zone: ex.zone, photos }, new URL(ECO_URL).origin); }
+    catch (e) { toast("보내지 못했어요. 생태 사이트에서 다시 열어 주세요", true); go.disabled = false; upd(); return; }
+    openModal(`<h2>✅ 보냈어요</h2><p>사진 ${photos.length}장을 보고서에 넣었어요. 생태 사이트 창으로 돌아가요.</p><div class="btnrow"><button class="btn primary" id="exDone">닫기</button></div>`);
+    box.querySelector("#exDone").onclick = () => window.close();
+    setTimeout(() => window.close(), 1800);
+  };
+}
 function openFieldRecords() {
   const list = field.pins.slice().reverse();
   openModal(`<h2>📍 내 현장 기록 <span class="dim">${list.length}장 · ${field.real.size}종</span></h2>
@@ -3749,7 +3810,10 @@ function makeQR(text, el) {
 cmapTakeHash();
 { const m = /^#go=([a-z]+)(?:&ani=([^&]+))?$/.exec(location.hash);
   if (m) { if (ZONES.some((z) => z.key === m[1] && !z.tut)) GO_KEY = m[1]; let a = null; try { a = m[2] && decodeURIComponent(m[2]); } catch (e) { /* 잘못된 주소 */ } if (aniOf(a)) GO_ANI = a; history.replaceState(null, "", location.pathname + location.search); } }
-if (location.hash.startsWith("#r=")) { spawnAll(); updateHud(); receiveResult(); } // 선생님 휴대폰: 학생 결과 QR로 열림
+{ const m = /^#export=([a-z]+)&ani=([^&]+)(?:&date=(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
+  if (m) { let a = null; try { a = decodeURIComponent(m[2]); } catch (e) { /* 잘못된 주소 */ } if (aniOf(a)) EXPORT = { zone: m[1], ani: a, date: m[3] || "" }; history.replaceState(null, "", location.pathname + location.search); } }
+if (EXPORT) { spawnAll(); updateHud(); openExport(); } // 생태 사이트 보고서에서 사진 불러오기로 열림
+else if (location.hash.startsWith("#r=")) { spawnAll(); updateHud(); receiveResult(); } // 선생님 휴대폰: 학생 결과 QR로 열림
 else {
   // 생태 사이트에서 나의 동물을 갖고 왔으면: 이 기기에서 탐험한 적 있는 동물이면 바로 이어서, 처음이면 그 동물을 골라 둔 시작 화면
   const lp = GO_ANI ? (profileList().includes(GO_ANI) ? GO_ANI : null) : lastProfile();
