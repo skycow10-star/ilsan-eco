@@ -1668,6 +1668,7 @@ addEventListener("keydown", (e) => {
   if (k === " ") { e.preventDefault(); shoot(); }
   if (k === "b" || k === "tab") { e.preventDefault(); openDex(); }
   if (k === "m") openMonth();
+  if (k === "e") cycleTarget(); // 여러 마리일 때 다음 생물로 테두리 옮기기
   if (k.startsWith("arrow")) e.preventDefault();
 });
 addEventListener("keyup", (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === "shift") running = false; });
@@ -1829,7 +1830,42 @@ function scare(c) {
 
 // 촬영 대상 찾기
 function visR(c) { return (c.sp.cat === "식물" ? 9 : 8.5 - c.sp.diff * 0.6) * T; }
+// 손으로 고른 대상(생물을 톡 누르거나 E 키): 여러 마리가 겹쳐 있을 때 뒤쪽 생물도 찍을 수 있게. 찍을 수 없게 되면 저절로 풀림
+let pinned = null;
+function targetable(c) {
+  if (!c || c.state !== "idle" || behHidden(c) || !creatures.includes(c)) return false;
+  const d = Math.hypot(c.x - player.x, c.y - player.y); return d <= PHOTO_R && d <= visR(c);
+}
+function pinTarget(c) {
+  pinned = c; const dx = c.x - player.x, dy = c.y - player.y, d = Math.hypot(dx, dy) || 1;
+  player.fx = dx / d; player.fy = dy / d; player.dir = Math.abs(dx) > Math.abs(dy) ? "side" : dy > 0 ? "down" : "up"; if (Math.abs(dx) > Math.abs(dy)) player.flip = dx < 0;
+  SFX.focus();
+}
+function creatureBox(c) {
+  const img = c.isTree ? spTreeImg(c.sp) : SPR[c.sp.id], sc = c.isTree ? 1 : c.sp.scale, w = img.width * sc, h = img.height * sc;
+  const y = c.y - (c.airborne ? 10 : c.trunk ? 7 : c.perch ? 15 : 0); return [c.x - w / 2, y - h, c.x + w / 2, y];
+}
+function tapPick(wx, wy) {
+  let best = null, bd = 1e9;
+  for (const c of creatures) {
+    if (c.state !== "idle" || behHidden(c)) continue;
+    const [x0, y0, x1, y1] = creatureBox(c), pad = 6;
+    if (wx < x0 - pad || wx > x1 + pad || wy < y0 - pad || wy > y1 + pad) continue;
+    const d = Math.hypot(wx - (x0 + x1) / 2, wy - (y0 + y1) / 2) - (targetable(c) ? 1e4 : 0); // 찍을 수 있는 생물을 먼저
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) { pinned = null; return false; }
+  if (!targetable(best)) { toast("너무 멀어요 · 조금 더 가까이 가요", true); return true; }
+  pinTarget(best); return true;
+}
+function cycleTarget() {
+  const list = creatures.filter(targetable).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
+  if (!list.length) { toast("가까이에 찍을 수 있는 생물이 없어요", true); return; }
+  const cur = findTarget(), i = list.indexOf(cur);
+  pinTarget(list[(i + 1) % list.length]);
+}
 function findTarget() {
+  if (pinned && !(tut && tut.target && tut.target !== pinned)) { if (targetable(pinned)) return pinned; pinned = null; }
   let best = null, bestScore = 1e9;
   for (const c of creatures) {
     if (c.state !== "idle" || behHidden(c)) continue;
@@ -1893,6 +1929,12 @@ function resize() {
   Z = Math.max(2, Math.floor(fit * 2) / 2);
 }
 addEventListener("resize", resize); resize();
+// 화면 속 생물을 톡 누르면 그 생물에 테두리(촬영 대상)
+cv.addEventListener("pointerdown", (e) => {
+  if (modalOpen() || field.on) return;
+  const r = cv.getBoundingClientRect(), wx = camX + (e.clientX - r.left) * (cv.width / r.width) / Z, wy = camY + (e.clientY - r.top) * (cv.height / r.height) / Z;
+  tapPick(wx, wy);
+});
 
 function drawImg(img, x, y, scale, flip, alpha) {
   if (!img) return; // 첫 장면: 계절 그림이 아직 준비 전
@@ -2676,7 +2718,7 @@ const PROMISES = [
 function helpHtml() {
   return `
     <h3 style="margin-top:20px">조작법</h3>
-    <div class="kv"><span>이동</span><span>방향키 / WASD · 휴대기기는 왼쪽 아래 조이스틱</span><span>달리기</span><span>Shift 누르고 있기 · 달리기 버튼 누르고 있기</span><span>은밀 이동</span><span>C 키 · 은밀 버튼 (천천히 걷고, 생물이 덜 놀라요)</span><span>촬영</span><span>Space · 촬영 버튼 (흰 테두리가 보이는 생물을 찍어요)</span><span>도감 / 달 바꾸기</span><span>B / M 키 · 오른쪽 위 메뉴</span></div>
+    <div class="kv"><span>이동</span><span>방향키 / WASD · 휴대기기는 왼쪽 아래 조이스틱</span><span>달리기</span><span>Shift 누르고 있기 · 달리기 버튼 누르고 있기</span><span>은밀 이동</span><span>C 키 · 은밀 버튼 (천천히 걷고, 생물이 덜 놀라요)</span><span>촬영</span><span>Space · 촬영 버튼 (흰 테두리가 보이는 생물을 찍어요)</span><span>찍을 생물 고르기</span><span>여러 마리가 있으면 화면의 생물을 톡 누르거나 E 키 (뒤쪽 생물도 고를 수 있어요)</span><span>도감 / 달 바꾸기</span><span>B / M 키 · 오른쪽 위 메뉴</span></div>
     <h3>생태탐험 다섯 가지 약속</h3>
     ${PROMISES.map((p, i) => `<div class="promise"><span class="n">${i + 1}</span><span><b>${p[0]}</b><br><span class="dim">${p[1]}</span></span><span class="r">${p[2]}</span></div>`).join("")}
     <p class="dim">약속을 지키면 <b>생태 지킴이 점수</b>(처음 100점)가 그대로 유지돼요. 약속을 어기면 점수가 깎여요.</p>
