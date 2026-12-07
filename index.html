@@ -3096,6 +3096,20 @@ function musicTick() {
   if (el.paused) el.play().catch(() => {});
   const want = modalOpen() ? 0.12 : 0.32; el.volume = Math.max(0, Math.min(1, el.volume + (want - el.volume) * 0.04));
 }
+// 화면을 끄거나 다른 앱·탭으로 가면 그리기(requestAnimationFrame)가 멈춰 musicTick도 안 돌기 때문에, 여기서 바로 음악·물소리를 멈춤(2026-12-07 휴대폰에서 다 껐는데 노래가 계속 나옴)
+function audioSleep(hidden) {
+  if (hidden) {
+    if (music.el && !music.el.paused) music.el.pause();
+    if (sctx && sctx.state === "running") sctx.suspend().catch(() => {});
+    if (actx && actx.state === "running") actx.suspend().catch(() => {});
+  } else {
+    if (sctx && sctx.state === "suspended") sctx.resume().catch(() => {});
+    if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+  }
+}
+document.addEventListener("visibilitychange", () => audioSleep(document.hidden));
+addEventListener("pagehide", () => audioSleep(true));
+addEventListener("blur", () => { if (document.hidden) audioSleep(true); });
 function ambientTick() {
   musicTick();
   if (!sctx || !ambGain) return;
