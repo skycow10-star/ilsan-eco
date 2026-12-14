@@ -335,7 +335,47 @@ function smTree(seed, kind, se) { // 이름 없는 배경 나무
   return smTreeMake(seed, { w: 52, h: 62, crown: pine ? "cone" : seed % 3 ? "round" : "oval", leaf, bark: "#6f523b", bare: se === "겨울" && !pine });
 }
 const SM_TREES = ["round", "cherry", "round", "pine", "round", "round"], SM_SP = {};
-function smTreeImg(p) { return p.willow ? SM.willow : SM.trees[p.pine ? 3 : [0, 1, 2, 4, 5][p.vi % 5]]; }
+function smTreeImg(p) { return trBg(p) || (p.willow ? SM.willow : SM.trees[p.pine ? 3 : [0, 1, 2, 4, 5][p.vi % 5]]); }
+
+// 나무 그림(제미나이, tools/make_trees.py로 오림): stickers/tree/<번호>_<모습>.webp. 받아지기 전·못 받으면 위의 코드 그림 그대로
+// 모습: p 새잎(4~5월) s 여름(6~9월) a 단풍(10~11월) w 겨울(12~3월) f 꽃 피는 달(TREE_STYLE의 flower.m)
+const TREES_ART = /*__TREES__*/{}, TR = { im: {}, bg: null, ask: {} };
+function trState(sp, m) {
+  const has = TREES_ART[sp.id] || "", fl = TREE_STYLE[sp.name].flower, k = fl && fl.m.includes(m) && has.includes("f") ? "f" : m === 12 || m <= 3 ? "w" : m <= 5 ? "p" : m <= 9 ? "s" : "a";
+  return has.includes(k) ? k : has.includes("s") ? "s" : "";
+}
+function trGet(key) { // 다 받았으면 그림, 아니면 받기 시작하고 null
+  const o = TR.im[key]; if (o) return o.ok ? o.img : null;
+  if (TR.ask[key] > performance.now()) return null;
+  const img = new Image(), q = TR.im[key] = { img, ok: false };
+  img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { q.ok = true; clearTimeout(TR.t); TR.t = setTimeout(refreshMini, 700); }); // 작은 지도의 나무도 새 그림으로
+  img.onerror = () => { if (TR.im[key] === q) delete TR.im[key]; TR.ask[key] = performance.now() + 20000; };
+  img.src = `stickers/tree/${key}.webp`; return null;
+}
+const TR_FR = {}; // 열매를 얹은 그림
+function trSp(sp, m = save.month) { // 관찰 나무
+  const k = trState(sp, m); if (!k) return null;
+  const im = trGet(sp.id + "_" + k), fr = TREE_STYLE[sp.name].fruit; if (!im) return null;
+  if (!fr || !fr.m.includes(m) || k === "w" || (k === "a" && sp.name !== "상수리나무")) return im; // 겨울·단풍 그림에는 열매도 그려져 있음(도토리만 빼고)
+  const key = sp.id + "_" + k; if (TR_FR[key]) return TR_FR[key];
+  const c = TR_FR[key] = document.createElement("canvas"), W = c.width = im.naturalWidth, H = c.height = im.naturalHeight, g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  for (let i = 0; i < fr.n * 1.5; i++) { const a = hash2(sp.id, i, 51) * TAU, q = Math.sqrt(hash2(sp.id, i, 52)) * 0.8, x = W / 2 + Math.cos(a) * W * 0.36 * q, y = H * 0.36 + Math.sin(a) * H * 0.26 * q; smDot(g, x, y + 1, 5.4, "rgba(30,40,20,.45)"); smDot(g, x, y, 4.8, fr.col); smDot(g, x - 1.5, y - 1.6, 1.5, "rgba(255,255,255,.75)"); }
+  return c;
+}
+// 이름 없는 배경 나무: 헷갈리지 않게 이 장소의 관찰 나무가 아닌 종의 그림을 씀(봄 벚꽃 자리만 왕벚나무)
+const TR_POOL = ["느티나무", "상수리나무", "물푸레나무", "계수나무", "대왕참나무", "회화나무", "이팝나무", "칠엽수"];
+function trBgPick() {
+  const away = (n) => { const s = spByName(n); return s && !livesHere(s); }, ok = TR_POOL.filter(away), L = [...ok, ...TR_POOL.filter((n) => !ok.includes(n))].slice(0, 4).map(spByName);
+  return { n: [L[0], spByName("왕벚나무"), L[1], L[2], L[3]], pine: away("소나무") ? spByName("소나무") : null, wil: spByName("수양버들") };
+}
+function trBg(p) {
+  if (!TREES_ART.fir) return null;
+  const b = TR.bg || (TR.bg = trBgPick()), m = save.month; if (p.pine && !b.pine) return trGet("fir_s");
+  const sp = p.willow ? b.wil : p.pine ? b.pine : b.n[p.vi % 5], k = sp && trState(sp, m);
+  return k ? trGet(sp.id + "_" + (k === "f" && sp.name !== "왕벚나무" ? (m <= 5 ? "p" : "s") : k)) : null; // 배경 나무는 벚꽃 말고는 꽃 없이
+}
+const trK = (im) => im instanceof HTMLImageElement ? 0.2 : 0.25; // 배경 나무는 관찰 나무보다 작게(길과 생물을 덜 가리게)
+function trClear() { for (const k in TR_FR) { smFree(TR_FR[k]); delete TR_FR[k]; } TR.im = {}; TR.bg = null; }
 function smReed(seed, sway, se) { // 부드러운 갈대 덤불
   const c = document.createElement("canvas"), K = 4; c.width = 26 * K; c.height = 34 * K;
   const g = c.getContext("2d"), R = (i) => hash2(seed, i, 91); g.scale(K, K); g.lineCap = "round";
@@ -359,6 +399,7 @@ function smSpTree(sp, month = save.month) { // 관찰 나무: 종마다 모양·
 
 // 장소·계절이 바뀔 때: 나무·건물 띠·걷기 판정을 준비하고 땅 조각은 비움(그릴 때 만듦)
 function drawSmooth(season) {
+  trClear();
   const V = smUnpack(MAP.vec);
   for (const c of [...SM.chunks.values(), SM.job && SM.job.c, ...new Set(SM.parts.map((p) => p.c)), ...SM.trees, SM.willow, ...(SM.reeds || []).flat(), SM.shade]) smFree(c); // 앞 장소의 그림
   for (const k of Object.keys(SM_SP)) if (k.replace(/\D+/, "") !== String(save.month)) { smFree(SM_SP[k]); delete SM_SP[k]; } // 다른 달의 관찰 나무
@@ -600,5 +641,5 @@ function smPaint(g, B, fine) {
 function smMini(g, sc) {
   g.save(); g.scale(sc / T, sc / T); smPaint(g, [0, 0, MW * T, MH * T], false); g.restore();
   const q = sc / T; g.imageSmoothingQuality = "high";
-  for (const p of props) if (p.kind === "tree" || p.kind === "deco") { const im = smTreeImg(p), w = im.width / 4 * q, h = im.height / 4 * q; g.drawImage(im, p.x * q - w / 2, p.y * q - h, w, h); }
+  for (const p of props) if (p.kind === "tree" || p.kind === "deco") { const im = smTreeImg(p), w = im.width * trK(im) * q, h = im.height * trK(im) * q; g.drawImage(im, p.x * q - w / 2, p.y * q - h, w, h); }
 }

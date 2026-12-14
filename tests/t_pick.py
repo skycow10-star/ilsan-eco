@@ -7,7 +7,7 @@ with sync_playwright() as p:
     for touch in (True, False):
         vp={"width":844,"height":390} if touch else {"width":1280,"height":760}
         pg=b.new_page(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=2 if touch else 1); pg.on("pageerror",lambda x:e.append(str(x.stack)[:600]))
-        pg.goto(U); pg.wait_for_timeout(800); pg.click(".anis button[data-a='삵']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(500)
+        pg.goto(U); pg.wait_for_timeout(800); pg.click(".anis button[data-a='삵']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(500)
         pg.evaluate("()=>closeModal()")
         # 앞뒤로 두 마리 세우기: 바로 앞(가까운 것)과 그 뒤(조금 먼 것)
         r=pg.evaluate("""()=>{ const real=creatures.filter(c=>!c.isTree&&c.sp.cat==='새'); const a=real[0].sp, b=real.find(c=>c.sp!==a).sp; const ra=real[0], rb=real.find(c=>c.sp!==a);

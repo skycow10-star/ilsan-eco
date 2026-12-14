@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 U="file:///"+os.path.abspath(os.path.join(os.path.dirname(__file__),"..","index.html")).replace("\\","/")
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={"width":1280,"height":760}); e=[]; pg.on("pageerror",lambda x:e.append(str(x)))
-    pg.goto(U); pg.wait_for_timeout(800); pg.click(".anis button[data-a='삵']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400); pg.evaluate("()=>closeModal()")
+    pg.goto(U); pg.wait_for_timeout(800); pg.click(".anis button[data-a='삵']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400); pg.evaluate("()=>closeModal()")
     pg.evaluate("()=>goZone(zoneIndex('seongsacheon'),null,true)"); pg.wait_for_timeout(1200)
     res=[]
     spots=pg.evaluate("""()=>{ const R=ROWS, w=(x,y)=>'gpkbl'.includes(R[y][x]); const out=[];

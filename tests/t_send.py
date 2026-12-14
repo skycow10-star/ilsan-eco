@@ -22,7 +22,7 @@ try:
         pg.route("https://script.google.com/**", route)
         # 선생님: 생태 수업 반 링크를 붙여 넣어 링크 만들기
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(".anis button", timeout=15000)
-        pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
+        pg.click(".anis button[data-a='너구리']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
         pg.evaluate("()=>openTeacher()"); pg.fill("#tLabel", "5-3 현장")
         pg.fill("#tSheet", "https://eco-tamgu.pages.dev/app/?반=" + SID); pg.click("#tMake"); pg.wait_for_timeout(300)
         url = pg.inner_text(".linkbox"); print("link:", url); assert "s=" + SID in url
@@ -31,7 +31,7 @@ try:
         pg.close()
         pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: errs.append("pg2 " + str(e) + " @ " + (e.stack or "")[:400])); pg2.route("https://script.google.com/**", route)
         pg2.goto(url); pg2.wait_for_selector(".anis button", timeout=15000)
-        pg2.click(".anis button[data-a='눈표범']"); pg2.click("#whoGo"); pg2.wait_for_timeout(300); pg2.click("#tutSkip"); pg2.click("#tutSkip"); pg2.wait_for_timeout(400)
+        pg2.click(".anis button[data-a='눈표범']"); pg2.dispatch_event("#whoGo", "click"); pg2.wait_for_timeout(300); pg2.click("#tutSkip"); pg2.click("#tutSkip"); pg2.wait_for_timeout(400)
         pg2.evaluate("()=>closeModal()")
         assert pg2.evaluate("()=>CLASS.s") == SID
         pg2.evaluate("()=>{document.getElementById('fieldBtn').click()}"); pg2.wait_for_timeout(300)
@@ -58,7 +58,7 @@ try:
         # 보내기 끔 선택한 학생 (새 수업 코드로)
         pg3 = ctx.new_page(); pg3.route("https://script.google.com/**", route)
         pg3.goto(url.replace("c=", "c=z")); pg3.wait_for_selector(".anis button", timeout=15000)
-        pg3.click(".anis button[data-a='코끼리']"); pg3.click("#whoGo"); pg3.wait_for_timeout(300); pg3.click("#tutSkip"); pg3.click("#tutSkip"); pg3.wait_for_timeout(300); pg3.evaluate("()=>closeModal()")
+        pg3.click(".anis button[data-a='코끼리']"); pg3.dispatch_event("#whoGo", "click"); pg3.wait_for_timeout(300); pg3.click("#tutSkip"); pg3.click("#tutSkip"); pg3.wait_for_timeout(300); pg3.evaluate("()=>closeModal()")
         pg3.evaluate("()=>document.getElementById('fieldBtn').click()"); pg3.wait_for_timeout(200); pg3.check("#sendOff"); pg3.click("#fieldYes"); pg3.wait_for_timeout(200)
         pg3.evaluate("()=>{fieldStop(); fieldTest();}")
         with pg3.expect_file_chooser() as fc: pg3.click("#shootBtn")

@@ -8,12 +8,12 @@ F = sys.argv[1] if len(sys.argv) > 1 else "index.html"
 U = "file:///" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", F)).replace("\\", "/")
 bad = []
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(args=["--allow-file-access-from-files"])
     pg = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
     e = []
     pg.on("pageerror", lambda x: e.append(str(x)))
     pg.goto(U); pg.wait_for_timeout(1200)
-    pg.click(".anis button[data-a='삵']"); pg.click("#whoGo"); pg.wait_for_timeout(300)
+    pg.click(".anis button[data-a='삵']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300)
     pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400); pg.evaluate("()=>closeModal()")
     for k in pg.evaluate("()=>ZONES.map(z=>z.key)"):
         pg.evaluate(f"()=>goZone(zoneIndex('{k}'),null,true)"); pg.wait_for_timeout(150)

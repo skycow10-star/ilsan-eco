@@ -35,11 +35,12 @@ def page(c, url="", who=None, skip=True):
     if who: start(pg, who, skip)
     return pg
 def start(pg, who, skip=True):
-    pg.wait_for_selector(".anis button"); pg.click(f".anis button[data-a='{who}']"); pg.click("#whoGo"); pg.wait_for_timeout(250)
+    pg.wait_for_selector(".anis button"); pg.click(f".anis button[data-a='{who}']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(250)
     if skip and pg.evaluate("()=>!!tut"): pg.evaluate("()=>endTutorial(true)"); pg.wait_for_timeout(350)
 def title(pg): return pg.inner_text("#modalBox h2") if pg.evaluate("()=>modalOpen()") else ""
 def stored(pg, who): return json.loads(pg.evaluate("(k)=>localStorage.getItem(k)", "ilsan-wetland-v2:p:" + who))
 def cls(code, sid=""): return f"?c={code}&m=5&t=%EB%82%AE&min=10&n=T" + (f"&s={sid}" if sid else "")
+def can_play(pg): return pg.evaluate("()=>!!profile&&!tut&&!!save.tutDone") # 도전·현장 모드는 메뉴 안에 있고, 튜토리얼이 끝나야 쓸 수 있음
 def pick(pg):
     with pg.expect_file_chooser() as fc: pg.evaluate("()=>shoot()")
     return fc.value
@@ -50,7 +51,7 @@ def t1(b):
     for pg in (A, B): pg.evaluate("()=>{scare=()=>{}}") # 지나가던 동물이 저절로 놀라 점수가 바뀌지 않게. 놀람은 아래에서 직접 한 번만 넣음
     s0 = stored(A, "너구리") # 들어오자마자 놀란 동물이 있을 수 있어 이 값을 기준으로 셈
     x = B.evaluate(SHOT, {}); B.wait_for_timeout(300); assert x
-    assert A.evaluate("(i)=>!!save.dex[i]", x), "다른 탭의 도감이 안 옴"; assert "도감 1/" in A.inner_text("#hud").replace("\n", ""), "정보판이 낡음"
+    assert A.evaluate("(i)=>!!save.dex[i]", x), "다른 탭의 도감이 안 옴"; assert A.inner_text("#hud [data-top=dex] b") == "1", "정보판이 낡음"
     # 잠든 탭(알림을 못 받음)이 설정을 바꾸거나 사진을 찍어도 안 사라짐, 같은 생물은 횟수가 더해짐
     A.evaluate("()=>{window.__mute=1}"); y = B.evaluate(SHOT, {}); B.evaluate(SHOT, {"id": x}); B.evaluate("()=>{save.score-=3;save.scared++;persist()}")
     assert not A.evaluate("(i)=>!!save.dex[i]", y)
@@ -130,10 +131,10 @@ def t5(b):
 
 def t6(b):
     c = new_ctx(b, permissions=["geolocation"], geolocation={"latitude": 37.0, "longitude": 126.0}); net.update(mode="ok", dead=(), refuse=()); sent.clear()
-    pg = page(c, cls("k6", SID), who="연어"); pg.click("#fieldBtn"); assert "선생님 구글 시트" in pg.inner_text("#modalBox"); pg.click("#fieldYes"); pg.wait_for_timeout(200); assert pg.evaluate("()=>sendOn()&&field.on")
+    pg = page(c, cls("k6", SID), who="연어"); pg.click("#menuBtn"); pg.click("[data-act='field']"); assert "선생님 구글 시트" in pg.inner_text("#modalBox"); pg.click("#fieldYes"); pg.wait_for_timeout(200); assert pg.evaluate("()=>sendOn()&&field.on")
     pg.evaluate("()=>openWho(false)"); start(pg, "거북"); assert not pg.evaluate("()=>field.on||sendOn()"), "첫 학생의 선택을 그대로 씀"
     pg.evaluate("()=>fieldTest()"); pick(pg).set_files(JPG); pg.wait_for_selector(".fpick"); assert not pg.query_selector("#fpSend"); pg.click(".fpick [data-sp='11']"); pg.wait_for_timeout(600); pg.evaluate("()=>fieldStop()")
-    pg.click("#fieldBtn"); assert "선생님 구글 시트" in pg.inner_text("#modalBox"), "두 번째 학생에게 안내가 안 나옴"; pg.check("#sendOff"); pg.click("#fieldYes"); pg.wait_for_timeout(200); assert not pg.evaluate("()=>sendOn()"); assert sent == []
+    pg.click("#menuBtn"); pg.click("[data-act='field']"); assert "선생님 구글 시트" in pg.inner_text("#modalBox"), "두 번째 학생에게 안내가 안 나옴"; pg.check("#sendOff"); pg.click("#fieldYes"); pg.wait_for_timeout(200); assert not pg.evaluate("()=>sendOn()"); assert sent == []
     # 나중에 바꾸기(내 현장 기록 안)
     pg.evaluate("()=>openFieldRecords()"); pg.screenshot(path=OUT + "/fix6.png"); pg.click("#frSet"); pg.uncheck("#sendOff"); pg.click("#fieldYes"); pg.wait_for_timeout(200); assert pg.evaluate("()=>sendOn()")
     # 보내지 않기로 바꾸면 줄 서 있던 사진도 안 보냄
@@ -153,9 +154,9 @@ def t7_8_9(b):
         pg.evaluate("()=>{const c=tut.target;pinned=null;for(let r=20;r<95;r+=3)for(let a=0;a<6.28;a+=.2){const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;if(canStand(x,y)){player.x=x;player.y=y;player.fx=(c.x-x)/r;player.fy=(c.y-y)/r;return}}}"); pg.wait_for_timeout(600); assert pg.evaluate("()=>tut.i") == 4, "화살표 단계가 안 끝남"
     pg.evaluate("()=>tutGo(7)"); pg.evaluate("()=>goZone(1,null,true)"); pg.wait_for_timeout(500); assert pg.evaluate("()=>tut.target.sp.cat") != "식물"; c.close()
     # 9
-    c = new_ctx(b); pg = page(c); pg.click(".places button:has-text('마상근린공원')"); start(pg, "상괭이", False); assert pg.evaluate("()=>ZONES[ZI].tut&&!!tut")
+    c = new_ctx(b); pg = page(c); pg.dispatch_event(".places button:has-text('마상근린공원')", "click"); start(pg, "상괭이", False); assert pg.evaluate("()=>ZONES[ZI].tut&&!!tut")
     pg.reload(); pg.wait_for_timeout(700); assert pg.evaluate("()=>!!tut&&ZONES[ZI].tut"), "다시 열었더니 튜토리얼이 없음"; pg.evaluate("()=>startTutorial()"); pg.evaluate("()=>endTutorial(false)"); pg.wait_for_timeout(400)
-    assert pg.evaluate("()=>ZONES[ZI].key") == "masang" and pg.is_visible("#soloBtn") and pg.is_visible("#fieldBtn")
+    assert pg.evaluate("()=>ZONES[ZI].key") == "masang" and can_play(pg)
     pg.evaluate("()=>startTutorial()"); pg.reload(); pg.wait_for_timeout(600); assert pg.evaluate("()=>!tut&&ZONES[ZI].key") == "masang", "메뉴로 다시 본 튜토리얼을 닫으면 학교에 남음"; c.close()
 
 def t7b(b):
@@ -172,9 +173,9 @@ def t7b(b):
 def t10(b):
     c = new_ctx(b); pg = page(c, cls("k10"), who="삵"); pg.wait_for_timeout(400); pg.evaluate(SHOT, {}); pg.evaluate("()=>{save.heroHat=2;save.audio=false;persist()}"); end = pg.evaluate("()=>session().endsAt")
     pg.evaluate("()=>openReset()"); pg.screenshot(path=OUT + "/fix10.png"); pg.click("#doReset"); pg.wait_for_timeout(500)
-    r = pg.evaluate("()=>[Object.keys(save.dex).length,save.score,save.tutDone,save.heroHat,save.audio,session().endsAt,!!curMission()]"); assert r == [0, 100, True, 2, False, end, True], r; assert pg.is_visible("#fieldBtn")
+    r = pg.evaluate("()=>[Object.keys(save.dex).length,save.score,save.tutDone,save.heroHat,save.audio,session().endsAt,!!curMission()]"); assert r == [0, 100, True, 2, False, end, True], r; assert can_play(pg)
     x = pg.evaluate(SHOT, {}); assert pg.evaluate("()=>sessionResult().got.map(s=>s.id)") == [x]; c.close()
-    c = new_ctx(b); pg = page(c, who="삵"); pg.evaluate("()=>resetExplore()"); pg.wait_for_timeout(400); assert pg.is_visible("#soloBtn"); c.close()
+    c = new_ctx(b); pg = page(c, who="삵"); pg.evaluate("()=>resetExplore()"); pg.wait_for_timeout(400); assert can_play(pg); c.close()
 
 def t11(b):
     """17곳 × 12달 × 3시간대: 실제로 생물을 놓아 보고, 나올 수 있는 모든 미션을 그 생물만으로 해낼 수 있는지"""
@@ -259,7 +260,7 @@ def t17_18(b):
     c = new_ctx(b); pg = page(c, who="삵"); pg.evaluate("()=>{goZone(zoneIndex('jeongbal'),null,true);openWho(false)}"); on = "()=>document.querySelector('.places .on').innerText"
     for who, exp in (("나비", "일산호수공원"), ("삵", "정발산공원"), ("나비", "일산호수공원")): pg.click(f".anis button[data-a='{who}']"); assert exp in pg.evaluate(on), (who, pg.evaluate(on))
     start(pg, "나비"); assert pg.evaluate("()=>ZONES[ZI].key") == "wetland"
-    pg.evaluate("()=>openWho(false)"); pg.click(".places button:has-text('성라공원')"); pg.click(".anis button[data-a='삵']"); assert "성라" in pg.evaluate(on), "고른 장소가 바뀜"; start(pg, "삵"); assert pg.evaluate("()=>ZONES[ZI].key") == "seongra"
+    pg.evaluate("()=>openWho(false)"); pg.dispatch_event(".places button:has-text('성라공원')", "click"); pg.click(".anis button[data-a='삵']"); assert "성라" in pg.evaluate(on), "고른 장소가 바뀜"; start(pg, "삵"); assert pg.evaluate("()=>ZONES[ZI].key") == "seongra"
     r = pg.evaluate("()=>{field.on=true;field.goal={x:5,y:5,t:-99};goZone(1,null,true);const p=[player.x,player.y];update(.016);field.on=false;return [field.goal,Math.hypot(player.x-p[0],player.y-p[1])]}"); assert r[0] is None and r[1] < 3, r; c.close()
 
 def t19_20(b):

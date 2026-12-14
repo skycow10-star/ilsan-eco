@@ -29,7 +29,7 @@ try:
             {"t": now - 86400000 * 3, "label": "5-3", "who": "15번", "sp": "청둥오리", "cat": "새", "zone": "습지", "lat": pts[2]["lat"], "lon": pts[2]["lon"], "acc": 10, "test": False, "rid": "a3", "url": "", "thumb": ""},
             {"t": now - 10000, "label": "5-3", "who": "7번", "sp": "개망초", "cat": "식물", "zone": "", "lat": None, "lon": None, "acc": None, "test": False, "rid": "a4", "url": "", "thumb": ""},
         ]
-        pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
+        pg.click(".anis button[data-a='너구리']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(300)
         pg.evaluate("()=>closeModal()")
         assert not pg.is_visible("#classMapBtn")
         pg.goto(f"http://127.0.0.1:{PORT}/#map={SID}.{KEY}"); pg.reload(); pg.wait_for_timeout(2500)

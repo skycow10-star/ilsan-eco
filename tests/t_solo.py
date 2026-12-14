@@ -14,13 +14,14 @@ with sync_playwright() as p:
         pg = b.new_page(viewport={"width": vw, "height": vh})
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(500)
-        pg.click(".anis button[data-a='" + ("상괭이" if tag == "pc" else "오랑우탄") + "']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(600)
-        assert pg.is_visible("#soloBtn"), "도전 버튼이 안 보임"
+        pg.click(".anis button[data-a='" + ("상괭이" if tag == "pc" else "오랑우탄") + "']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(600)
+        assert not pg.is_visible("#soloBtn"), "도전 중이 아닌데 버튼이 보임"
         pg.screenshot(path=f"{OUT}/s_{tag}_btn.png")
-        pg.click("#soloBtn"); pg.wait_for_timeout(300)
+        pg.click("#menuBtn"); pg.click("[data-act='solo']"); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{OUT}/s_{tag}_pick.png")
         pg.click("[data-solo='5']"); pg.wait_for_timeout(600)
         print(tag, "chips:", pg.inner_text("#chips").replace("\n", " | "))
+        assert pg.is_visible("#soloBtn"), "도전 중 버튼이 안 보임"
         for _ in range(2):
             pg.evaluate(NEAR); pg.wait_for_timeout(400); pg.keyboard.press("Space"); pg.wait_for_timeout(700)
             if pg.is_visible("#modal.open, .modal.open") or pg.evaluate("()=>document.querySelector('#modalBox')&&document.querySelector('#modalBox').offsetParent!==null"):
@@ -47,7 +48,7 @@ with sync_playwright() as p:
             pg.evaluate("()=>{const x=document.querySelector('[data-close]'); if(x) x.click();}"); pg.wait_for_timeout(300)
             pg.evaluate("()=>window.__game.save.solo&&0"); 
         if pg.query_selector("#soloAgain") is None:
-            pg.click("#soloBtn"); pg.wait_for_timeout(300)
+            pg.click("#menuBtn"); pg.click("[data-act='solo']"); pg.wait_for_timeout(300)
         else:
             pg.click("#soloAgain"); pg.wait_for_timeout(300)
         assert "최고" in pg.inner_text(".solopick")

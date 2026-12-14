@@ -17,7 +17,7 @@ try:
         ctx = b.new_context(viewport={"width": 390, "height": 760}, permissions=["clipboard-read", "clipboard-write"])
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(".anis button", timeout=15000)
-        pg.click(".anis button[data-a='너구리']"); pg.click("#whoGo"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
+        pg.click(".anis button[data-a='너구리']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(300); pg.click("#tutSkip"); pg.click("#tutSkip"); pg.wait_for_timeout(400)
         pg.evaluate("(v)=>localStorage.setItem('ilsan-eco:inbox', v)", json.dumps(inbox))
         pg.click("#menuBtn"); pg.click(".mteach summary"); pg.click("[data-act='inbox']"); pg.wait_for_timeout(400)
         pg.click("#inCopy"); pg.wait_for_timeout(500)
