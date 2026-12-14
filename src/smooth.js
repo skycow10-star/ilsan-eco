@@ -2,9 +2,10 @@
 // tools/build.py가 game.html의 /*__SMOOTH__*/ 자리에 넣는다. 자료: tools/make_smooth.py(장소 16곳), tools/make_smooth_school.py(성사고)
 // 칸 대신 실제 지도의 선·다각형으로 땅·건물을 그리고, 걷기 판정도 그 모양으로 한다. 칸(ROWS)은 생물 자리 고르기에만 쓴다.
 // 땅은 256픽셀 조각(chunk)으로 나눠 화면에 보이는 것만 그린다(큰 지도도 휴대폰 메모리를 넘지 않게).
-const SM = { k: 4, parts: [], mask: null, mw: 0, trees: [], chunks: new Map(), P: null, season: null, over: null };
+const SM = { k: 4, parts: [], mask: null, mw: 0, trees: [], chunks: new Map(), P: null, season: null, over: null, keep: 30, ring: null };
 const SMQ = 4; // 걷기 판정 그림 한 점 = 4픽셀
-const SM_C = 256, SM_KEEP = 30; // 조각 크기, 기억해 둘 조각 수
+const SM_C = 256; // 조각 크기. 기억해 둘 조각 수(SM.keep)는 화면 크기로 smGround가 정함
+function smFree(c) { if (c) c.width = c.height = 0; } // 안 쓰는 그림의 메모리를 바로 놓아줌(아이폰은 저절로 늦게 비움)
 const SM_FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const TAU = Math.PI * 2;
 function smPts(a) { // [x0,y0,dx,dy,…](1/32칸) → [[x,y],…]
@@ -92,6 +93,7 @@ function smMask() {
   const d = g.getImageData(0, 0, c.width, c.height).data;
   SM.mw = c.width; SM.mask = new Uint8Array(c.width * c.height);
   for (let i = 0; i < SM.mask.length; i++) SM.mask[i] = d[i * 4] > 127 ? 1 : 0;
+  smFree(c);
 }
 function smWalk(x, y) {
   const a = Math.floor(x / SMQ), b = Math.floor(y / SMQ);
@@ -220,8 +222,13 @@ function smStrips(p, h, open, paint) {
     });
   }
 }
-function smNew(cx, cy) { // 빈 조각 준비(가장 오래 안 쓴 것을 다시 씀)
-  let c; if (SM.chunks.size >= SM_KEEP) { const k = SM.chunks.keys().next().value; c = SM.chunks.get(k); SM.chunks.delete(k); } else c = document.createElement("canvas");
+function smNew(cx, cy) { // 빈 조각 준비(화면과 그 둘레 밖에서 가장 오래 안 쓴 것을 다시 씀)
+  let c = null;
+  while (SM.chunks.size >= SM.keep) {
+    const ks = [...SM.chunks.keys()], r = SM.ring, k = ks.find((q) => { const [x, y] = q.split(",").map(Number); return r && (x < r[0] || y < r[1] || x > r[2] || y > r[3]); }) || ks[0];
+    smFree(c); c = SM.chunks.get(k); SM.chunks.delete(k);
+  }
+  if (!c) c = document.createElement("canvas");
   const n = Math.round(SM_C * SM.k); if (c.width !== n) c.width = c.height = n;
   const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, n, n);
   g.setTransform(SM.k, 0, 0, SM.k, -cx * SM_C * SM.k, -cy * SM_C * SM.k); return { c, g, cx, cy, i: 0 };
@@ -229,7 +236,7 @@ function smNew(cx, cy) { // 빈 조각 준비(가장 오래 안 쓴 것을 다�
 function smChunk(cx, cy) { // 땅 조각 하나를 한 번에 그리기(있으면 그대로)
   const id = cx + "," + cy, old = SM.chunks.get(id); if (old) { SM.chunks.delete(id); SM.chunks.set(id, old); return old; }
   const o = smNew(cx, cy); smPaint(o.g, [cx * SM_C, cy * SM_C, (cx + 1) * SM_C, (cy + 1) * SM_C], true);
-  if (SM.job && SM.job.cx === cx && SM.job.cy === cy) SM.job = null;
+  if (SM.job && SM.job.cx === cx && SM.job.cy === cy) { smFree(SM.job.c); SM.job = null; }
   SM.chunks.set(id, o.c); return o.c;
 }
 function smStep() { // 준비 중인 조각을 16분의 1씩 그리기(휴대폰에서 걸을 때 끊기지 않게)
@@ -240,6 +247,9 @@ function smStep() { // 준비 중인 조각을 16분의 1씩 그리기(휴대폰
 function smGround(vw, vh) { // 보이는 조각만 그리기. 아직 준비 안 된 조각은 작은 지도 그림을 늘려 잠깐 보여 줌
   const X1 = Math.ceil(MW * T / SM_C) - 1, Y1 = Math.ceil(MH * T / SM_C) - 1, cl = (v, m) => Math.max(0, Math.min(m, v));
   const a = cl(Math.floor(camX / SM_C), X1), b = cl(Math.floor(camY / SM_C), Y1), c = cl(Math.floor((camX + vw) / SM_C), X1), d = cl(Math.floor((camY + vh) / SM_C), Y1);
+  // 한 번에 보일 수 있는 조각(nx × ny)에 둘레 한 줄을 더한 만큼만 둠. 이보다 적으면 걸을 때 다시 그리느라 끊김. 컴퓨터는 예전처럼 넉넉히
+  const nx = Math.ceil(vw / SM_C) + 1, ny = Math.ceil(vh / SM_C) + 1, near = (nx + 2) * (ny + 2);
+  SM.keep = Math.min(innerWidth, innerHeight) < 600 ? Math.max(nx * ny, Math.min(30, near)) : Math.max(30, nx * ny); SM.ring = [a - 1, b - 1, c + 1, d + 1];
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, MW * T, MH * T); ctx.clip();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "low";
   const jump = !SM.last || Math.hypot(player.x - SM.last[0], player.y - SM.last[1]) > 60; SM.last = [player.x, player.y]; // 장소를 옮긴 직후에는 한꺼번에
@@ -251,8 +261,8 @@ function smGround(vw, vh) { // 보이는 조각만 그리기. 아직 준비 안 
   }
   const urgent = want.length;
   if (!SM.job || (urgent && !want.some((w) => w[1] === SM.job.cx && w[2] === SM.job.cy))) { // 다음에 준비할 조각: 보이는데 없는 것 먼저, 다음은 걸어가는 쪽
-    if (!urgent && (c - a + 3) * (d - b + 3) <= SM_KEEP) for (let y = Math.max(0, b - 1); y <= Math.min(Y1, d + 1); y++) for (let x = Math.max(0, a - 1); x <= Math.min(X1, c + 1); x++) if (!SM.chunks.has(x + "," + y)) want.push([(x < a ? -1 : x > c ? 1 : 0) * px + (y < b ? -1 : y > d ? 1 : 0) * py, x, y]);
-    if (want.length) { want.sort((m, n) => n[0] - m[0]); SM.job = smNew(want[0][1], want[0][2]); }
+    if (!urgent && (c - a + 3) * (d - b + 3) <= SM.keep) for (let y = Math.max(0, b - 1); y <= Math.min(Y1, d + 1); y++) for (let x = Math.max(0, a - 1); x <= Math.min(X1, c + 1); x++) if (!SM.chunks.has(x + "," + y)) want.push([(x < a ? -1 : x > c ? 1 : 0) * px + (y < b ? -1 : y > d ? 1 : 0) * py, x, y]);
+    if (want.length) { want.sort((m, n) => n[0] - m[0]); if (SM.job) smFree(SM.job.c); SM.job = smNew(want[0][1], want[0][2]); }
   }
   if (SM.job) { smStep(); if (urgent && SM.job) smStep(); }
   ctx.restore(); ctx.imageSmoothingEnabled = false;
@@ -276,7 +286,7 @@ function smStripDraw(p) {
 // 부드러운 나무(4배 크기로 그려 둠). o: { w,h 크기, crown 모양, leaf [짙은·중간·밝은], bark, bare, flower 색들, dens, full, fruit 색, n }
 function smTint(c, d) { const [r, g, b] = toRGB(c), f = (v) => Math.max(0, Math.min(255, Math.round(d > 0 ? v + (255 - v) * d : v * (1 + d)))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
 function smTreeMake(seed, o) {
-  const c = document.createElement("canvas"), K = 4, W = o.w, H = o.h, R = (i) => hash2(seed, i, 77), cx = W / 2;
+  const c = document.createElement("canvas"), K = 4, W = o.w, H = o.h, tips = [], R = (i) => hash2(seed, i, 77), cx = W / 2;
   c.width = W * K; c.height = H * K; const g = c.getContext("2d"); g.scale(K, K); g.lineCap = "round";
   const tw = W * 0.055 + 0.8, ty = H * 0.55, by = H - 2, tr = g.createLinearGradient(cx - tw, 0, cx + tw, 0);
   tr.addColorStop(0, smTint(o.bark, 0.28)); tr.addColorStop(1, smTint(o.bark, -0.25)); g.fillStyle = tr;
@@ -285,7 +295,12 @@ function smTreeMake(seed, o) {
   const rx = W * S[0], ry = H * S[1], cy = Math.max(ry + 2, H * (o.crown === "small" ? 0.42 : 0.37)), [dk, md, lt] = o.leaf;
   if (o.bare) { // 잎 진 가지
     g.strokeStyle = o.bark;
-    for (let i = 0; i < 13; i++) { const a = -Math.PI * (0.08 + 0.07 * i), y0 = ty + 3 - (i % 4) * 3, l = 0.75 + R(i) * 0.3; g.lineWidth = 1.7 - (i % 3) * 0.35; g.beginPath(); g.moveTo(cx, y0); g.quadraticCurveTo(cx + Math.cos(a) * rx * 0.45, y0 - 5, cx + Math.cos(a) * rx * l, cy + Math.sin(a) * ry * l + 4); g.stroke(); }
+    for (let i = 0; i < 13; i++) { const a = -Math.PI * (0.08 + 0.07 * i), y0 = ty + 3 - (i % 4) * 3, l = 0.75 + R(i) * 0.3; const ex = cx + Math.cos(a) * rx * l, ey = cy + Math.sin(a) * ry * l + 4; tips.push([ex, ey]); g.lineWidth = 1.7 - (i % 3) * 0.35; g.beginPath(); g.moveTo(cx, y0); g.quadraticCurveTo(cx + Math.cos(a) * rx * 0.45, y0 - 5, ex, ey); g.stroke(); }
+    if (o.fruit) for (let i = 0, n = Math.min(o.n || 8, tips.length); i < n; i++) { // 겨울에도 달려 있는 열매(가지 끝). hang은 꼭지가 긴 열매
+      const [x, y0] = tips[(i * 5 + seed) % tips.length], y = y0 + (o.hang ? 3.4 : 1);
+      if (o.hang) { g.strokeStyle = "#8a7a5a"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y); g.stroke(); }
+      smDot(g, x, y, 1.6, o.fruit); smDot(g, x - 0.4, y - 0.5, 0.45, "rgba(255,255,255,.7)");
+    }
     return c;
   }
   if (o.crown === "cone") { // 층층이 뾰족한 나무
@@ -337,13 +352,16 @@ function smSpTree(sp, month = save.month) { // 관찰 나무: 종마다 모양·
   const key = sp.name + month; if (SM_SP[key]) return SM_SP[key];
   const st = TREE_STYLE[sp.name]; if (!st) return null;
   const se = seasonOf(month), base = st.leaf[se === "봄" ? 0 : se === "가을" ? 2 : 1], on = (q) => q && q.m.includes(month), full = on(st.flower) && st.flower.full;
+  const kaki = sp.name === "감나무" && month === 12; // 감나무 까치밥
   const leaf = full ? [smTint(st.flower.col[2] || st.flower.col[0], -0.1), st.flower.col[0], smTint(st.flower.col[0], 0.5)] : [smTint(base, -0.32), smTint(base, -0.06), smTint(base, 0.28)];
-  return (SM_SP[key] = smTreeMake(sp.id, { w: 60, h: 72, crown: st.crown, leaf, bark: st.bark, bare: !st.evergreen && (month === 12 || month <= 3) && !full, flower: on(st.flower) ? st.flower.col : null, dens: st.flower && st.flower.dens, full, fruit: on(st.fruit) ? st.fruit.col : null, n: st.fruit && st.fruit.n }));
+  return (SM_SP[key] = smTreeMake(sp.id, { w: 60, h: 72, crown: st.crown, leaf, bark: st.bark, bare: !st.evergreen && (month === 12 || month <= 3) && !full, flower: on(st.flower) ? st.flower.col : null, dens: st.flower && st.flower.dens, full, fruit: kaki ? "#e8601a" : on(st.fruit) ? st.fruit.col : null, n: kaki ? 3 : st.fruit && st.fruit.n, hang: st.fruit && st.fruit.hang }));
 }
 
 // 장소·계절이 바뀔 때: 나무·건물 띠·걷기 판정을 준비하고 땅 조각은 비움(그릴 때 만듦)
 function drawSmooth(season) {
   const V = smUnpack(MAP.vec);
+  for (const c of [...SM.chunks.values(), SM.job && SM.job.c, ...new Set(SM.parts.map((p) => p.c)), ...SM.trees, SM.willow, ...(SM.reeds || []).flat(), SM.shade]) smFree(c); // 앞 장소의 그림
+  for (const k of Object.keys(SM_SP)) if (k.replace(/\D+/, "") !== String(save.month)) { smFree(SM_SP[k]); delete SM_SP[k]; } // 다른 달의 관찰 나무
   SM.k = Math.max(2, Math.min(4, Z)); SM.season = season; SM.chunks.clear(); SM.last = SM.job = null; SM.parts = []; SM.mk = MAP;
   SM.trees = SM_TREES.map((kd, i) => smTree(i * 7 + 3, kd, season)); SM.willow = smTreeMake(5, { w: 56, h: 62, crown: "weep", leaf: SM_LEAF[season === "가을" ? "봄" : season], bark: "#6f5a42", bare: season === "겨울" });
   SM.reeds = [0, 1, 2].map((i) => [smReed(i + 1, 0, season), smReed(i + 1, 1, season)]);

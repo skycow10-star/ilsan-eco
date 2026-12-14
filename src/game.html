@@ -1468,19 +1468,126 @@ let profile = null;
 // 현장 모드 상태(자세한 내용은 아래 "현장 모드" 부분). 화면 그리기에서 먼저 쓰므로 여기서 만듦
 const field = { on: false, watch: null, pos: null, err: null, pins: [], real: new Set(), applied: null, urls: {} };
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장소를 쓸 수 없으면 이번 판만 기억 */ } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; /* 저장소를 쓸 수 없으면 이번 판만 기억 */ } }
 function profileList() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").list || []; } catch (e) { return []; } }
 function lastProfile() { try { return JSON.parse(lsGet(PROFILE_KEY) || "{}").last || null; } catch (e) { return null; } }
 function useProfile(name) {
+  if (field.on && name !== profile) fieldStop(); // 다른 탐험가로 바꾸면 현장 모드를 끔(사진 보내기 안내를 그 탐험가에게도 보여 주려고)
   profile = name; if (typeof fieldLoad === "function") setTimeout(fieldLoad, 0);
   try { if (cmap.pending) { cmap.pending = false; setTimeout(openClassMap, 900); } } catch (e) { /* 아직 준비 전 */ }
   const list = profileList().filter((n) => n !== name); list.unshift(name);
   lsSet(PROFILE_KEY, JSON.stringify({ list: list.slice(0, 40), last: name }));
   const prevPrefs = { mini: save.mini, audio: save.audio };
   save = Object.assign(FRESH(), { seenIntro: true }, prevPrefs);
-  try { const s = JSON.parse(lsGet(SAVE_KEY + ":p:" + name) || "null"); if (s && s.dex) save = Object.assign(save, s); } catch (e) { /* 무시 */ }
+  saveRaw = lsGet(saveKey()); const s = parseSave(saveRaw); if (s) save = Object.assign(save, s);
+  saveBase = cloneJ(save);
 }
-function persist() { if (profile) lsSet(SAVE_KEY + ":p:" + profile, JSON.stringify(save)); }
+// ── 기록 저장(탭이 여러 개여도 안 사라지게) ──
+// 저장할 때마다 저장소의 기록을 다시 읽어, 이 탭에서 바뀐 만큼만 합친다. saveBase = 이 탭이 마지막으로 저장소와 맞춘 기록, saveRaw = 그때 저장소의 글.
+// '기록 지우기'를 하면 gen(지운 번호)이 커진다. gen이 다르면 큰 쪽의 탐험 기록만 남겨, 지운 기록이 다른 탭 때문에 되살아나지 않는다.
+let saveBase = null, saveRaw = null, saveWarn = 0; // saveWarn: 1 저장 실패를 알려야 함, 2 이미 알림
+const EXPLORE = new Set(["gen", "dex", "scared", "flowerSteps", "score", "compared", "missions", "misTotal", "missionsDone", "solo", "soloBest", "sessions"]); // 탐험 기록(나머지는 설정)
+const TAB_OWN = ["month", "tod", "zone"]; // 탭마다 따로 쓰는 값: 다른 탭에서 바뀌어도 지금 화면은 그대로
+const cloneJ = (o) => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+const sameJ = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const saveKey = () => SAVE_KEY + ":p:" + profile;
+function parseSave(raw) { try { const s = JSON.parse(raw || "null"); return s && s.dex ? fixSave(s) : null; } catch (e) { return null; } }
+function readSave(name) { return parseSave(lsGet(SAVE_KEY + ":p:" + name)); }
+function fixSave(s) { // 예전 형식(미션 한 개만 저장, save.mission) → 날짜·장소·시간대별 save.missions
+  const m = s.mission; delete s.mission;
+  if (m && m.key && m.items) {
+    const key = m.key.split("|").length === 3 ? m.key + "|lake" : m.key; s.missions = s.missions || {};
+    if (!s.missions[key]) {
+      const d = Object.values(s.dex), behN = d.reduce((n, x) => n + (x.beh || []).length, 0);
+      s.missions[key] = { t: Date.now(), items: m.items, done: m.done || m.items.map(() => false), photos: m.photos || [], calm: m.calm || [], obs: Math.max(0, d.filter((x) => x.obs).length - (m.obs0 || 0)), beh: Math.max(0, behN - (m.beh0 || 0)), all: !!m.all };
+      s.misTotal = (s.misTotal || 0) + s.missions[key].done.filter(Boolean).length;
+    }
+  }
+  return s;
+}
+function mergeSave(base, mine, their) { // 저장소의 기록(their)에 이 탭에서 바뀐 것(base → mine)을 더함
+  const out = cloneJ(their), b = base || {}, gm = mine.gen || 0, gt = their.gen || 0;
+  for (const k of new Set([...Object.keys(mine), ...Object.keys(b)])) if (!EXPLORE.has(k) && (!(k in their) || !sameJ(mine[k], b[k]))) { if (mine[k] === undefined) delete out[k]; else out[k] = cloneJ(mine[k]); }
+  if (gm !== gt) { // 한쪽에서 기록을 지움: 나중에 지운 쪽의 탐험 기록만. 다른 쪽에만 있는 수업은 시간만 이어 감
+    const [win, lose] = gm > gt ? [mine, their] : [their, mine];
+    for (const k of EXPLORE) { if (win[k] === undefined) delete out[k]; else out[k] = cloneJ(win[k]); }
+    for (const [c, ss] of Object.entries(lose.sessions || {})) if (!(win.sessions || {})[c]) { out.sessions = out.sessions || {}; out.sessions[c] = Object.assign(cloneJ(ss), { snap: snapEmpty(), mis: undefined }); }
+    return out;
+  }
+  const uni = (p, q) => [...new Set([...(p || []), ...(q || [])])];
+  const cnt = (o, p, q, k) => { const v = Math.max((p || {})[k] || 0, ((q || {})[k] || 0) + ((p || {})[k] || 0) - ((o || {})[k] || 0)); if (v || (q || {})[k] !== undefined) return v; }; // 늘기만 하는 수
+  const put = (o, k, v) => { if (v !== undefined) o[k] = v; };
+  for (const [id, m] of Object.entries(mine.dex)) {
+    const t = their.dex[id], o = (b.dex || {})[id]; if (!t) { out.dex[id] = cloneJ(m); continue; }
+    const d = out.dex[id]; d.n = cnt(o, m, t, "n") || 1; d.stars = Math.max(m.stars || 1, t.stars || 1);
+    if (m.seasons) d.seasons = uni(t.seasons, m.seasons); if (m.beh) d.beh = uni(t.beh, m.beh); if (m.obs) d.obs = true;
+  }
+  for (const k of ["scared", "flowerSteps", "misTotal", "missionsDone"]) put(out, k, cnt(b, mine, their, k));
+  out.score = Math.max(0, Math.min(mine.score, their.score + mine.score - (b.score === undefined ? mine.score : b.score))); // 지킴이 점수는 줄기만 함
+  if (mine.compared) out.compared = uni(their.compared, mine.compared);
+  for (const [k, m] of Object.entries(mine.missions || {})) {
+    const t = (their.missions || {})[k], o = (b.missions || {})[k]; out.missions = out.missions || {};
+    if (!t) { if (!o || !sameJ(o, m) || misBusy(m)) out.missions[k] = cloneJ(m); continue; } // 다른 탭이 정리한 빈 미션은 그대로 비움
+    if ((m.sw || 0) !== (t.sw || 0) && m.items.length === t.items.length) { if ((m.sw || 0) > (t.sw || 0)) Object.assign(out.missions[k], { items: cloneJ(m.items), sw: m.sw }); } // 못 끝내게 된 미션을 바꾼 쪽
+    else if (!sameJ(t.items, m.items)) { if (m.photos.length > t.photos.length) out.missions[k] = cloneJ(m); continue; }
+    const x = out.missions[k], oph = o ? o.photos.length : 0;
+    x.photos = t.photos.length < oph ? cloneJ(m.photos) : t.photos.concat(cloneJ(m.photos.slice(oph)));
+    x.calm = sameJ(m.calm, (o || {}).calm) ? t.calm : sameJ(t.calm, (o || {}).calm) ? m.calm : uni(t.calm, m.calm);
+    put(x, "obs", cnt(o, m, t, "obs")); put(x, "beh", cnt(o, m, t, "beh")); x.t = Math.min(t.t || m.t, m.t || t.t);
+    x.done = t.done.map((v, i) => v || m.done[i]); x.all = t.all || m.all;
+    // 두 탭이 같은 미션을 따로 끝냈으면 한 번만 셈
+    t.done.forEach((v, i) => { if (v && m.done[i] && !(o && o.done[i]) && out.misTotal) out.misTotal--; });
+    if (t.all && m.all && !(o && o.all) && out.missionsDone) out.missionsDone--;
+  }
+  for (const k of Object.keys(b.missions || {})) if (!(mine.missions || {})[k] && out.missions && out.missions[k] && sameJ(b.missions[k], their.missions[k])) delete out.missions[k]; // 이 탭이 정리한 지난 미션
+  for (const [c, m] of Object.entries(mine.sessions || {})) {
+    const t = (their.sessions || {})[c]; out.sessions = out.sessions || {};
+    if (!t) { out.sessions[c] = cloneJ(m); continue; }
+    const x = out.sessions[c]; if (m.start < t.start) Object.assign(x, { start: m.start, endsAt: m.endsAt, snap: cloneJ(m.snap) }); else if (m.start === t.start) x.endsAt = Math.min(m.endsAt, t.endsAt); // 먼저 시작한 쪽의 시간
+    for (const f of ["ended", "pend", "seen"]) if (m[f] || t[f]) x[f] = true;
+    if (m.mis && (!t.mis || m.mis.d > t.mis.d)) x.mis = cloneJ(m.mis);
+  }
+  if (mine.solo && their.solo && mine.solo.start === their.solo.start) {
+    const m = mine.solo, x = out.solo; x.endsAt = Math.min(x.endsAt, m.endsAt); x.ended = !!(x.ended || m.ended); x.shown = !!(x.shown || m.shown); if (!x.res && m.res) x.res = cloneJ(m.res);
+  } else if (!sameJ(mine.solo, b.solo) && (sameJ(their.solo, b.solo) || ((mine.solo || {}).start || 0) > ((their.solo || {}).start || 0))) put(out, "solo", cloneJ(mine.solo));
+  for (const [k, v] of Object.entries(mine.soloBest || {})) { out.soloBest = out.soloBest || {}; if (out.soloBest[k] === undefined || v > out.soloBest[k]) out.soloBest[k] = v; }
+  return out;
+}
+function takeSave(o) { // save의 내용만 바꿈. 이 탭의 달·시간대·장소는 그대로
+  const own = {}; for (const k of TAB_OWN) if (save[k] !== undefined) own[k] = save[k];
+  for (const k of Object.keys(save)) delete save[k]; Object.assign(save, cloneJ(o), own);
+}
+function persist() {
+  if (!profile) return;
+  const raw = lsGet(saveKey()), their = parseSave(raw), out = their ? mergeSave(saveBase, save, their) : save, txt = JSON.stringify(out);
+  if (txt !== raw && !lsSet(saveKey(), txt)) { if (!saveWarn) saveWarn = 1; return; } // 저장 못 함: saveBase를 그대로 두어 다음에 다시 합침
+  const other = their && raw !== saveRaw; saveRaw = txt;
+  if (other) { takeSave(out); setTimeout(saveRefresh, 0); }
+  saveBase = cloneJ(save);
+}
+function syncSave() { // 다른 탭이 저장한 기록을 이 탭으로 가져옴(저장하지는 않음)
+  if (!profile) return;
+  const raw = lsGet(saveKey()); if (raw === saveRaw) return;
+  const their = parseSave(raw); if (!their) return;
+  const own = {}, old = saveBase || {}; for (const k of TAB_OWN) if (old[k] !== undefined) own[k] = old[k];
+  const out = mergeSave(saveBase, save, their), back = (save.gen || 0) > (their.gen || 0);
+  saveBase = Object.assign(cloneJ(their), own); saveRaw = raw; takeSave(out);
+  if (back) persist(); // 옛 화면이 지운 기록을 다시 써 놓았으면 바로 되돌림
+  saveRefresh();
+}
+function saveRefresh() { // 가져온 기록으로 화면(정보판·미션·버튼·열린 창)을 맞춤
+  // 다른 탭이 이 장소의 빈 미션을 정리했으면 화면에만 다시 만듦. 여기서 저장하면 두 탭이 서로 지우고 만들기를 끝없이 되풀이함
+  if (!curMission()) { save.missions = save.missions || {}; save.missions[missionKey()] = missionMake(missionKey()); }
+  updateHud(); missionUi(); miniEl.classList.toggle("on", save.mini !== false); if (menu.classList.contains("open")) menuSync();
+  document.getElementById("classResBtn").style.display = session() && session().ended ? "" : "none";
+  if (!tut && !document.hidden) missionCheck(true);
+  if (modalOpen() && modalRe) { const y = box.scrollTop; modalRe(); box.scrollTop = y; }
+}
+addEventListener("storage", (e) => { if (profile && (e.key === null || e.key === saveKey())) syncSave(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncSave(); });
+addEventListener("pageshow", syncSave); addEventListener("focus", syncSave);
+// 저장된 기록에서 다시 시작할 장소. 튜토리얼(학교) 도중에 닫았으면 처음 고른 장소
+function homeZone(s) { const ok = (k) => k && ZONES.some((z) => z.key === k && !z.tut); return s && ok(s.zone) ? s.zone : s && ok(s.tutBack) ? s.tutBack : ZONES[0].key; }
 
 const player = { x: (MAP.start.x + 0.5) * T, y: (MAP.start.y + 0.5) * T, dir: "down", flip: false, fx: 0, fy: 1, moving: false, lastMove: 0, step: 0 };
 let running = false, sneaking = false;
@@ -1513,6 +1620,7 @@ function nearestWalk(tx, ty, margin = 2) {
   return best;
 }
 function goZone(i, where, quiet) {
+  field.goal = null; // 예전 구역의 목표 자리는 새 지도에서 쓰지 않음
   setZone(i);
   let spot = null;
   if (where && MAP.geo) { const [tx, ty] = cellIn(ZONES[i], where.lat, where.lon); spot = nearestWalk(tx, ty, 3); }
@@ -1658,15 +1766,34 @@ function spawnAll() {
     if (!activeNow(sp) || !livesHere(sp)) continue;
     const base = isTreeSp(sp) ? perTree : (sp.cat === "식물" ? (sp.diff === 1 ? 3 : 2) : (sp.diff === 1 ? 2 : 1)) * DENSITY;
     const n = sp.only ? 1 : isHome(sp) ? base : Math.max(1, Math.round(base * 0.35));
-    for (let i = 0; i < n; i++) { const c = { sp }; if (placeCreature(c, i === 0 ? { x: player.x, y: player.y } : null)) creatures.push(c); }
+    const mine = [];
+    for (let i = 0; i < n; i++) { const c = { sp }; if (placeCreature(c, i === 0 ? { x: player.x, y: player.y } : null)) { creatures.push(c); mine.push(c); } }
+    // 모두 길에서 닿지 않는 자리에 놓였으면 한 마리를 다시 놓음(미션·도감에 나오는데 찍을 수 없는 일이 없게)
+    for (let k = 0; k < 30 && mine.length && !mine.some(canReach); k++) {
+      const old = creatures.pop(), c = { sp }; if (old.prop) old.prop.sp = null;
+      if (placeCreature(c, null)) { creatures.push(c); mine[mine.length - 1] = c; } else { if (old.prop) old.prop.sp = sp; creatures.push(old); break; }
+    }
   }
+}
+function respawn(c) { // 놀라 사라진 생물을 다시 놓음. 길에서 닿는 자리를 한 번에 8곳까지만 찾아보고, 없으면 1초 뒤 다시. 세 번 다 안 되면 처음 있던 자리
+  const keep = ["hx", "hy", "tx", "ty", "perch", "trunk", "airborne"];
+  if (!c.was) { c.was = {}; for (const k of keep) c.was[k] = c[k]; }
+  for (let k = 0; k < 8 && placeCreature(c, player); k++) if (canReach(c)) { c.was = null; c.back = 0; return; }
+  c.back = (c.back || 0) + 1;
+  if (c.back < 3) { c.state = "gone"; c.respawnAt = now + 1; return; }
+  Object.assign(c, c.was, { x: c.was.hx, y: c.was.hy, state: "idle", alpha: 1 }); c.was = null; c.back = 0;
+}
+function canReach(c) { // 시작점과 이어진 길에서 찍을 수 있는 거리인지
+  const reach = reachMap(), R = Math.min(PHOTO_R, visR(c)) - 4, q = Math.ceil(R / T), cx = Math.floor(c.hx / T), cy = Math.floor(c.hy / T);
+  for (let y = Math.max(0, cy - q); y <= Math.min(MH - 1, cy + q); y++) for (let x = Math.max(0, cx - q); x <= Math.min(MW - 1, cx + q); x++) if (reach[y * MW + x] && Math.hypot((x + 0.5) * T - c.hx, (y + 0.5) * T - c.hy) < R) return true;
+  return false;
 }
 
 // ───────────────────────── 입력 ─────────────────────────
 const keys = new Set();
 const joy = { x: 0, y: 0, active: false };
 addEventListener("keydown", (e) => {
-  if (modalOpen()) { if (e.key === "Escape" && profile) closeModal(); return; }
+  if (modalOpen()) { if (e.key === "Escape" && profile) askClose(); return; }
   const k = e.key.toLowerCase();
   keys.add(k);
   if (k === "shift") running = true;
@@ -1793,7 +1920,7 @@ function update(dt) {
   // 생물
   for (const c of creatures) {
     const sp = c.sp;
-    if (c.state === "gone") { if (now > c.respawnAt) { placeCreature(c, player); } continue; }
+    if (c.state === "gone") { if (now > c.respawnAt) respawn(c); continue; }
     if (c.state === "flee") {
       c.t += dt; c.alpha = Math.max(0, 1 - c.t / (c.fly && FLY_ROLE[sp.shape] ? 1.5 : 0.9));
       if (c.fly) { c.x += c.vx * dt; c.y += c.vy * dt; }
@@ -1836,7 +1963,7 @@ function scare(c) {
   c.vx = Math.cos(ang) * 70; c.vy = Math.sin(ang) * 40 - 45; c.flip = c.vx > 0;
   if (c.fly) SFX.flap(); else SFX.splash();
   if (tut) { tutScared(c); return; }
-  save.scared++; save.score = Math.max(0, save.score - 3); persist(); updateHud();
+  save.scared++; save.score = Math.max(0, save.score - 3); { const m = curMission(); if (m) m.calm = []; } persist(); updateHud();
   const known = !!save.dex[c.sp.id];
   const who = known ? c.sp.name + josa(c.sp.name, "이", "가") : "생물이";
   const how = c.fly ? "놀라서 날아갔어요" : "놀라서 숨었어요";
@@ -2243,7 +2370,7 @@ function dexCount() { return Object.keys(save.dex).length; }
 const SOLO_MINS = [5, 10, 15];
 const SOLO_RANKS = [[0, "🌱", "새싹 탐험가"], [6, "🌿", "꼬마 탐험가"], [12, "🌳", "숲 탐험가"], [20, "🦉", "생태 박사"]];
 function soloRank(pts) { let r = SOLO_RANKS[0]; for (const x of SOLO_RANKS) if (pts >= x[0]) r = x; return r; }
-function soloMis() { const m = save.mission; return m ? m.done.filter(Boolean).length : 0; }
+function soloMis() { return save.misTotal || 0; } // 장소를 옮겨도 줄지 않게, 지금까지 해낸 미션 수
 function soloScore() {
   const s = save.solo, r = resultSince(s);
   const mis = Math.max(0, soloMis() - (s.mis0 || 0)), scared = Math.max(0, r.scared);
@@ -2269,7 +2396,7 @@ function soloTick() { // 진행 중이면 남은 ms, 끝났는데 결과를 아�
     if (prev === undefined || r.pts > prev) save.soloBest[s.min] = r.pts;
     persist(); SFX.mission(); soloUi();
   }
-  if (!modalOpen() && !tut) { s.shown = true; persist(); soloUi(); openSoloResult(true); }
+  if (!uiBusy() && !tut) { save.solo.shown = true; persist(); soloUi(); openSoloResult(true); }
   return 0;
 }
 // 결과 자랑하기: 휴대폰 공유 창(카카오톡 등)으로 결과 그림+글을 보냄. 이름은 넣지 않음
@@ -2294,6 +2421,7 @@ function soloCard(s, r, got) {
   return c;
 }
 async function soloShare(s, r, got) {
+  const same = modalMark();
   const [, ic, nm] = soloRank(r.pts);
   const text = `🌾 일산호수공원 생태탐험 ⏱️${s.min}분 도전에서 ${ic} ${nm}(${r.pts}점)! 생물 ${got.length}종을 찾았어요.${got.length ? " (" + got.slice(0, 5).map((x) => x.name).join(", ") + (got.length > 5 ? " 등" : "") + ")" : ""} 너도 도전해 봐 👉 ${STUDENT_URL}`;
   try {
@@ -2303,7 +2431,7 @@ async function soloShare(s, r, got) {
     if (navigator.share) { await navigator.share({ text, title: "생태탐험 도전 결과", url: STUDENT_URL }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(text); toast("📋 자랑 글을 복사했어요. 카카오톡 채팅창에 붙여 넣어 보내세요!"); }
-  catch (e) { openModal(`<h2>📤 친구에게 자랑하기</h2><p class="dim">아래 글을 길게 눌러 복사해서 카카오톡에 붙여 넣어 보내세요.</p><textarea readonly style="width:100%;height:120px;font-size:14px">${esc(text)}</textarea><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); }
+  catch (e) { if (same()) openModal(`<h2>📤 친구에게 자랑하기</h2><p class="dim">아래 글을 길게 눌러 복사해서 카카오톡에 붙여 넣어 보내세요.</p><textarea readonly style="width:100%;height:120px;font-size:14px">${esc(text)}</textarea><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); }
 }
 function soloStop() { const s = save.solo; if (!s || s.ended) return; s.endsAt = Date.now(); persist(); closeModal(); soloTick(); }
 function openSolo() {
@@ -2369,9 +2497,12 @@ function updateChips() {
   const out = [];
   let left = sessionTick(), soloChip = "";
   soloUi();
+  if (saveWarn === 1 && !modalOpen() && !toastEl.classList.contains("show")) { saveWarn = 2; toast("이 기기에 기록을 저장하지 못했어요 · 저장 공간을 확인해 주세요", true); }
+  const endChip = `<span class="chip timer low">⏰ 시간 끝! ${tut ? "튜토리얼이 끝나면" : "창을 닫으면"} 결과가 나와요</span>`;
+  if (left === 0) { out.push(endChip); left = null; }
   if ((left === null || left === undefined) && !CLASS) {
     const sl = soloTick();
-    if (sl === 0) out.push('<span class="chip timer low">⏰ 시간 끝! 창을 닫으면 결과가 나와요</span>');
+    if (sl === 0) out.push(endChip);
     else if (sl) { const r = soloScore(); soloChip = `<span class="chip timer">📸 ${r.got.length}종 · ⭐ ${r.pts}점</span>`; left = sl; }
   }
   if (left !== null && left !== undefined) { const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60; out.push(`<span class="chip timer ${left < 60000 ? "low" : ""}">⏱ 남은 시간 ${m}:${String(sec).padStart(2, "0")}</span>`); }
@@ -2453,9 +2584,20 @@ function flash(shutter) {
 // ───────────────────────── 창(모달) ─────────────────────────
 const modal = document.getElementById("modal"), box = document.getElementById("modalBox");
 function modalOpen() { return modal.classList.contains("open"); }
-function openModal(html) { box.innerHTML = (profile ? '<button class="mclose" data-close aria-label="닫기">✕</button>' : "") + html; modal.classList.add("open"); keys.clear(); running = false; box.scrollTop = 0; }
-function closeModal() { modal.classList.remove("open"); }
-modal.addEventListener("click", (e) => { if (e.target === modal && profile) closeModal(); const a = e.target.closest("[data-close]"); if (a) closeModal(); });
+// modalGuard: 닫기 전에 물어볼 일(찍은 사진 고르기), modalRe: 다른 탭의 기록을 가져오면 다시 그리기, modalDone: 닫힌 뒤 할 일
+let modalGuard = null, modalRe = null, modalDone = null;
+// 기다렸다가(await) 창을 여는 일에 씀: const same = modalMark(); … await …; if (!same()) return; 그사이 다른 창을 열었거나 닫았거나 카메라를 켰으면 false
+let modalSeq = 0;
+function modalMark() { const n = modalSeq; return () => n === modalSeq && !focusing && !field.cam; }
+function openModal(html) { modalSeq++; modalGuard = modalRe = modalDone = null; box.innerHTML = (profile ? '<button class="mclose" data-close aria-label="닫기">✕</button>' : "") + html; modal.classList.add("open"); keys.clear(); running = false; box.scrollTop = 0; }
+function closeModal() {
+  modalSeq++; modal.classList.remove("open"); const f = modalDone; modalGuard = modalRe = modalDone = null; if (f) f();
+  if (!profile) openWho(true); // 결과 받기·사진 보내기로 열린 창을 닫으면 탐험가부터 고르기(안 고르면 기록이 저장되지 않음)
+  else if (field.unsaved && field.unsaved.who === profile && !modalOpen()) fieldPick(field.unsaved.blob, field.unsaved.pos); // 고르던 사진이 다른 창에 덮였으면 다시 고르기로
+}
+function askClose() { if (modalGuard) modalGuard(); else closeModal(); }
+function uiBusy() { return modalOpen() || !!focusing || !!field.cam; } // 결과 창을 띄우면 안 되는 때: 창이 열림, 찍는 중, 카메라 켜 둠
+modal.addEventListener("click", (e) => { if (e.target === modal) { if (profile && !modalGuard) closeModal(); return; } if (e.target.closest("[data-close]")) askClose(); });
 
 function pill(se) { return `<span class="pill" style="background:${SEASON_HEX[se]}">${se}</span>`; }
 function sceneCanvas(sp, big) {
@@ -2598,7 +2740,7 @@ function quizBlock(sp, holder) {
   const msg = holder.querySelector(".msg");
   holder.querySelectorAll("button.opt").forEach((b, i) => b.onclick = () => {
     if (opts[i] === ans) {
-      SFX.correct();
+      SFX.correct(); missionAdd("obs"); if (!save.dex[sp.id]) return; // 그사이 다른 탭에서 기록을 지움
       b.classList.add("ok"); save.dex[sp.id].obs = true; persist(); updateHud(); missionCheck();
       msg.innerHTML = "<b>정답! 관찰 완료 🔍</b> 도감에 관찰 표시가 붙었어요.";
       holder.querySelectorAll("button.opt").forEach((x) => x.disabled = true);
@@ -2611,11 +2753,11 @@ function quizBlock(sp, holder) {
 }
 // 행동 관찰 질문: 찍는 순간 무엇을 하고 있었는지
 function behNote(sp, beh, holder) { // 픽셀 그림으로는 행동을 구별하기 어려워서, 퀴즈 대신 게임이 알려 주고 기록한다
-  if (!holder || !beh || !BEH[beh]) return;
-  const d = save.dex[sp.id], who = sp.name + josa(sp.name, "은", "는"), what = BEH[beh][1].replace(" 중", "");
+  if (!holder || !beh || !BEH[beh] || !save.dex[sp.id]) return;
+  let d = save.dex[sp.id]; const who = sp.name + josa(sp.name, "은", "는"), what = BEH[beh][1].replace(" 중", "");
   if (BEH_PLAIN.has(beh)) { holder.innerHTML = `<p class="dim" style="margin:8px 0 0">📸 찍을 때 ${esc(who)} ${esc(what)} 중이었어요.</p>`; return; }
   const isNew = !(d.beh || []).includes(beh);
-  if (isNew) { d.beh = [...new Set([...(d.beh || []), beh])]; persist(); missionCheck(); }
+  if (isNew) { missionAdd("beh"); d = save.dex[sp.id] || d; d.beh = [...new Set([...(d.beh || []), beh])]; persist(); missionCheck(); }
   holder.innerHTML = `<p style="margin:8px 0 0">📸 <b>행동 관찰</b> · 찍을 때 ${esc(who)} <b>${esc(what)}</b> 중이었어요.${isNew ? ` 새 행동을 기록했어요! (${d.beh.length}가지)` : ""}</p>`;
 }
 // 닮은꼴 생물 비교
@@ -2680,6 +2822,7 @@ function openDex(focusId) {
   });
   box.querySelectorAll(".tab").forEach((b) => b.onclick = () => { dexFilter = b.dataset.f; openDex(); });
   box.querySelectorAll(".card").forEach((b) => b.onclick = () => showDexDetail(+b.dataset.id));
+  modalRe = () => { const on = box.querySelector("#dexDetail").dataset.id; openDex(on ? +on : 0); };
   if (focusId) showDexDetail(focusId);
 }
 // 생태 사이트(eco-tamgu.pages.dev)와 잇기: 찾는 법·알고 있었니·우리 동네 장소·관련 차시(번호·제목·링크만)
@@ -2697,7 +2840,7 @@ function ecoBlock(s) {
     <p class="dim" style="margin:6px 0 0">생태탐험 사이트의 글이에요 · 선생님 확인 전</p></div>`;
 }
 function showDexDetail(id) {
-  const s = SPECIES.find((x) => x.id === id), got = save.dex[id], el = box.querySelector("#dexDetail");
+  const s = SPECIES.find((x) => x.id === id), got = save.dex[id], el = box.querySelector("#dexDetail"); el.dataset.id = id;
   if (!got) {
     el.innerHTML = `<div class="panel" style="padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.06)"><b>No.${String(id).padStart(2, "0")} ???</b> ${pill(s.season)}<p class="dim">아직 찍지 못한 생물이에요. 힌트 · ${s.only ? `✨ 히든 생물 · <b>${hiddenPlace(s)}</b>에서만 한 마리 만날 수 있어요` : `${(ZONES.find((z) => z.label === s.zone) || {}).icon || ""} ${s.zone} 구역`} · 사는 곳: ${s.where} · 볼 수 있는 때: ${s.period}${activeIn(s, save.month) ? " · <b>지금 이 달에 볼 수 있어요!</b>" : ""}</p></div>`;
   } else {
@@ -2745,8 +2888,14 @@ function helpHtml() {
 }
 function openHelp() { openModal(`<h2>생태탐험 약속 · 조작법</h2>${helpHtml()}<div class="btnrow"><button class="btn primary" data-close>알겠어요</button></div>`); }
 function openReset() {
-  openModal(`<h2>처음부터 하기</h2><p>${profile ? "<b>" + esc(profile) + "</b>의 " : ""}도감, 계절 도장, 생태 지킴이 점수가 모두 지워져요. 정말 처음부터 할까요?</p><div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="doReset">처음부터 하기</button></div>`);
-  box.querySelector("#doReset").onclick = () => { save = FRESH(); persist(); spawnAll(); updateHud(); closeModal(); toast("새 탐험을 시작해요"); };
+  openModal(`<h2>처음부터 하기</h2><p>${profile ? "<b>" + esc(profile) + "</b>의 " : ""}도감, 계절 도장, 생태 지킴이 점수, 미션, 혼자 도전 기록이 모두 지워져요. 정말 처음부터 할까요?</p><p class="dim">꾸미기·소리 같은 설정, 현장에서 찍은 사진, 남은 수업 시간은 그대로예요.${CLASS ? " 수업 결과는 지운 뒤부터 다시 세어요." : ""}</p><div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="doReset">처음부터 하기</button></div>`);
+  box.querySelector("#doReset").onclick = () => { resetExplore(); spawnAll(); updateHud(); closeModal(); toast("새 탐험을 시작해요"); };
+}
+function resetExplore() { // 탐험 기록만 지움. 튜토리얼 완료·설정·수업 시간은 남김
+  syncSave(); const ses = cloneJ(save.sessions), keep = {}; for (const k of Object.keys(save)) if (!EXPLORE.has(k)) keep[k] = save[k];
+  save = Object.assign(keep, { dex: {}, scared: 0, flowerSteps: 0, score: 100, gen: Math.max(Date.now(), (save.gen || 0) + 1) });
+  if (ses) { for (const ss of Object.values(ses)) { ss.snap = snapEmpty(); delete ss.mis; } save.sessions = ses; }
+  persist();
 }
 function seasonStamps() {
   const out = {};
@@ -2772,6 +2921,7 @@ function openRecord() {
     <h3>약속 지키기 · 생태 지킴이 점수 <b>${save.score}</b>점</h3>
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${save.flowerSteps}번</span><span>②③ 놀라게 한 생물</span><span>${save.scared}마리</span></div>
     <div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`);
+  modalRe = openRecord;
 }
 function heroPic(cfg, dir = "down") { // 고르기 화면용 큰 탐험가 그림
   const src = heroFrames(typeof cfg === "string" ? heroCfg(cfg) : cfg)[dir][0], c = document.createElement("canvas"); c.width = src.width * 4; c.height = src.height * 4;
@@ -2803,6 +2953,8 @@ let GO_KEY = null; // 생태 사이트 장소 카드의 '게임에서 미리 탐
 function openWho(first, home) {
   const list = profileList();
   const goPl = GO_KEY ? PLACES.find((pl) => pl.zones.includes(zoneIndex(GO_KEY))) : null;
+  let pick = GO_ANI || (home ? profile : null); // 시작 화면: 지금 탐험가 그대로, 장소만 바꿔 다시 시작하기 쉽게
+  const goesTo = (n) => zoneIndex(homeZone(n === profile ? save : readSave(n))), zi0 = pick ? goesTo(pick) : ZONES[ZI].tut ? 0 : ZI; // 장소를 안 고르면 실제로 갈 구역
   openModal(`
     <h2>${home ? "🏠 시작 화면" : "🙋 누가 탐험하나요?"}</h2>
     <p>선생님이 정해 준 <b>나의 동물</b>을 눌러 주세요. 생태 사이트에서 고른 동물과 같아요.</p>
@@ -2810,22 +2962,23 @@ function openWho(first, home) {
     <h3>탐험가 모습</h3>
     <div class="looks">${["b", "g"].map((g) => `<button data-look="${g}" class="${heroLook() === g ? "on" : ""}"><img src="${heroPic(g)}" alt=""><span>${g === "b" ? "남자 탐험가" : "여자 탐험가"}</span></button>`).join("")}</div>
     <p class="dim">모자·조끼·머리 색은 시작한 뒤 <b>메뉴 → 🎒 탐험가 꾸미기</b>에서 바꿀 수 있어요.</p>
-    ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${(goPl ? pl === goPl : pl.zones.includes(ZI)) ? "on" : ""}">${pl.icon} <span>${pl.name}</span></button>`).join("")}</div>
+    ${CLASS && CLASS.z ? "" : `<h3>어디를 탐험할까요?</h3><div class="places">${PLACES.map((pl, k) => `<button data-pl="${k}" class="${(goPl ? pl === goPl : pl.zones.includes(zi0)) ? "on" : ""}">${pl.icon} <span>${pl.name}</span></button>`).join("")}</div>
     <p class="dim">시작한 뒤에도 <b>전체 지도</b> 위쪽 버튼으로 다른 장소에 갈 수 있어요.</p>`}
     ${list.filter((n) => !aniOf(n)).length ? `<h3>예전에 이름으로 탐험한 기록</h3><div class="profiles">${list.filter((n) => !aniOf(n)).map((n) => `<button data-n="${esc(n)}">🙋 ${esc(n)}</button>`).join("")}</div>` : ""}
     <div class="btnrow">${first ? "" : '<button class="btn" data-close>취소</button>'}<button class="btn primary" id="whoGo">시작하기</button></div>`);
-  let pick = GO_ANI || (home ? profile : null); GO_ANI = null; // 시작 화면: 지금 탐험가 그대로, 장소만 바꿔 다시 시작하기 쉽게
+  GO_ANI = null;
   const anisEl = box.querySelector(".anis");
-  box.querySelectorAll(".anis button").forEach((b) => b.onclick = () => { pick = b.dataset.a; anisEl.classList.remove("need"); box.querySelectorAll(".anis button").forEach((x) => x.classList.toggle("on", x === b)); });
+  box.querySelectorAll(".anis button").forEach((b) => b.onclick = () => { pick = b.dataset.a; anisEl.classList.remove("need"); box.querySelectorAll(".anis button").forEach((x) => x.classList.toggle("on", x === b)); if (!place) showPlace(PLACES.find((pl) => pl.zones.includes(goesTo(pick)))); });
   let look = null; const shown = heroLook(); // 이번에 고른 모습(안 고르면 그 탐험가가 전에 고른 모습, 처음이면 화면에 표시된 모습)
   box.querySelectorAll(".looks button").forEach((b) => b.onclick = () => { look = b.dataset.look; box.querySelectorAll(".looks button").forEach((x) => x.classList.toggle("on", x === b)); });
   let place = goPl; GO_KEY = null; // 이번에 고른 장소(안 고르면 그 탐험가가 마지막에 있던 구역)
-  box.querySelectorAll(".places button").forEach((b) => b.onclick = () => { place = PLACES[+b.dataset.pl]; box.querySelectorAll(".places button").forEach((x) => x.classList.toggle("on", x === b)); });
+  const showPlace = (pl) => box.querySelectorAll(".places button").forEach((x) => x.classList.toggle("on", PLACES[+x.dataset.pl] === pl));
+  box.querySelectorAll(".places button").forEach((b) => b.onclick = () => { place = PLACES[+b.dataset.pl]; showPlace(place); });
   const go = (name) => {
     name = (name || "").trim().slice(0, 20);
     if (!name) { anisEl.classList.add("need"); toast("나의 동물을 골라 주세요", true); return; }
     useProfile(name); if (look || !save.look) { save.look = look || shown; persist(); } applyClass();
-    let zi = CLASS && CLASS.z ? zoneIndex(CLASS.z) : zoneIndex(save.zone || ZONES[0].key);
+    let zi = CLASS && CLASS.z ? zoneIndex(CLASS.z) : zoneIndex(homeZone(save));
     if (place && !(CLASS && CLASS.z) && !place.zones.includes(zi)) zi = place.zones[0]; // 고른 장소에 있던 구역이면 그대로, 아니면 그 장소의 첫 구역
     if (zi !== ZI || CLASS) goZone(zi, null, true); else { spawnAll(); updateHud(); } miniEl.classList.toggle("on", save.mini !== false);
     if (!save.tutDone) { closeModal(); startTutorial(); } else { closeModal(); toast(`${whoLabel(name)}, 다시 만나서 반가워요!`); }
@@ -2894,11 +3047,11 @@ const TUT_STEPS = [
   { talk: true, enter: () => say(`안녕, <b>${esc(profile || "탐험가")}</b>! 나는 물총새 박사 <b>반짝이</b>야. 오늘 너는 <b>생태 탐험가</b>! 생물을 찾아 <b>사진</b>을 찍고 <b>도감</b>을 채워 보자.${ZONES[ZI].tut ? ` 먼저 우리 동네 <b>${ZONES[ZI].label}</b>에서 연습하고 출발할 거야.` : ""}`) },
   { goal: "몇 걸음 걸어 보기", enter: () => { tut.sx = player.x; tut.sy = player.y; say(`먼저 몸 풀기! ${CTRL().move} 걸을 수 있어.`); }, done: () => Math.hypot(player.x - tut.sx, player.y - tut.sy) > 3 * T },
   { talk: true, enter: () => { mark("#mini"); say(`잘 걷는걸? 🙌 오른쪽 위 <b>둥근 지도</b>의 노란 화살표가 너야. 지도를 누르면 <b>전체 지도</b>가 나와.`); } },
-  { goal: "화살표 따라가기", enter: () => { mark(null); const sp = tutPick(true); tut.target = tutSpawn(sp, 5, 9); say(`<b>반짝이는</b> 생물은 아직 도감에 없는 생물이야. <b>노란 화살표</b>를 따라가 봐!`); }, done: () => target && target === tut.target },
-  { goal: "사진 찍기", enter: () => { mark("#shootBtn"); say(`생물 둘레에 <b>흰 테두리</b>가 생기면 찍을 수 있어. ${CTRL().shoot}을 눌러 찰칵!`); tut.n0 = shots(); }, done: () => !modalOpen() && shots() > tut.n0 },
+  { goal: "화살표 따라가기", aim: "plant", enter: () => { mark(null); const sp = tutPick(true); tut.target = tutSpawn(sp, 5, 9); say(`<b>반짝이는</b> 생물은 아직 도감에 없는 생물이야. <b>노란 화살표</b>를 따라가 봐!`); }, done: () => target && target === tut.target },
+  { goal: "사진 찍기", aim: "plant", enter: () => { mark("#shootBtn"); say(`생물 둘레에 <b>흰 테두리</b>가 생기면 찍을 수 있어. ${CTRL().shoot}을 눌러 찰칵!`); tut.n0 = shots(); }, done: () => !modalOpen() && shots() > tut.n0 },
   { talk: true, enter: () => { mark(null); say(`첫 사진 성공! 🎉 도감에 올라갔어. 그런데 <b>동물</b>은 달리거나 너무 가까이 가면 놀라서 도망가 버려.`); } },
   { goal: "은밀 이동 켜기", enter: () => { mark("#sneakBtn"); if (sneaking) toggleSneak(); say(`${CTRL().sneak}으로 <b>은밀 이동</b>을 켜면 천천히, 조용히 걸을 수 있어.`); }, done: () => sneaking },
-  { goal: "살금살금 동물 찍기", enter: () => { mark(null); const sp = tutPick(false); tut.target = tutSpawn(sp, 7, 11); tut.n0 = shots(true); say(`이번엔 <b>동물</b>이야. 화살표를 따라 살금살금 다가가서, 흰 테두리가 생기면 <b>멈춘 다음</b> 찍어!`); }, done: () => !modalOpen() && shots(true) > tut.n0 },
+  { goal: "살금살금 동물 찍기", aim: "animal", enter: () => { mark(null); const sp = tutPick(false); tut.target = tutSpawn(sp, 7, 11); tut.n0 = shots(true); say(`이번엔 <b>동물</b>이야. 화살표를 따라 살금살금 다가가서, 흰 테두리가 생기면 <b>멈춘 다음</b> 찍어!`); }, done: () => !modalOpen() && shots(true) > tut.n0 },
   { talk: true, last: true, enter: () => { mark("#menuBtn"); say(`이제 진짜 탐험가야! 🏅 <b>메뉴</b>에서 도감·미션·혼자 도전을 볼 수 있어. 약속을 잘 지키면 <b>생태 지킴이</b>가 돼. 출발!`); } },
 ];
 function tutGo(i) {
@@ -2913,9 +3066,11 @@ function tutGo(i) {
   st.enter();
 }
 function startTutorial() {
+  if (field.on) fieldStop(); // 현장 모드에서는 조이스틱이 숨어 걷기 연습을 할 수 없음
   closeModal(); menu.classList.remove("open");
   tut = { i: 0, back: null };
-  if (TUT_ZI >= 0 && ZI !== TUT_ZI) { tut.back = ZI; goZone(TUT_ZI, null, true); } // 튜토리얼은 학교(성사고)에서 연습한 뒤 고른 곳으로
+  if (ZI === TUT_ZI) tut.back = zoneIndex(homeZone(save)); // 학교에서 다시 시작해도 처음 고른 장소로 돌아가게
+  if (TUT_ZI >= 0 && ZI !== TUT_ZI) { tut.back = ZI; save.tutBack = ZONES[ZI].key; goZone(TUT_ZI, null, true); } // 튜토리얼은 학교(성사고)에서 연습한 뒤 고른 곳으로
   tutEl.classList.add("on"); tutGo(0);
 }
 function endTutorial(skipped) {
@@ -2937,7 +3092,9 @@ tutSkip.onclick = () => {
 function tutTick() {
   if (!tut) return;
   const st = TUT_STEPS[tut.i];
-  if (st.done && st.done()) tutGo(tut.i + 1);
+  if (tut.n0 !== undefined) tut.n0 = Math.min(tut.n0, shots(st.aim === "animal")); // 도중에 기록을 지워도 막히지 않게
+  if (st.done && st.done()) { tutGo(tut.i + 1); return; }
+  if (st.aim && !modalOpen() && (!tut.target || !creatures.includes(tut.target))) tut.target = tutSpawn(tutPick(st.aim === "plant"), st.aim === "plant" ? 5 : 7, st.aim === "plant" ? 9 : 11); // 장소·계절을 바꿔 목표가 사라졌으면 다시
 }
 addEventListener("keydown", (e) => { if (tut && !modalOpen() && e.key === "Enter" && TUT_STEPS[tut.i].talk) { e.preventDefault(); tutNext.click(); } }, true);
 
@@ -3086,7 +3243,7 @@ const SFX = {
   croak(pan, vol, big) { for (let i = 0; i < (big ? 2 : 4); i++) tone(big ? 90 : 520, big ? 0.35 : 0.07, big ? "sawtooth" : "square", vol * (big ? 0.8 : 0.4), i * (big ? 0.45 : 0.12), big ? 70 : 440, pan); },
 };
 // 배경 음악: 계절(저녁이면 evening)에 맞는 곡 → 없으면 bgm. 창이 열리면 작게. 파일은 fetch로 받아(인터넷 없이 쓰기 저장본과 같이) 재생
-const music = { el: null, key: null, urls: {} };
+const music = { el: null, key: null, urls: {}, wait: 0 }; // wait: 곡을 못 받았을 때 다시 받을 시각
 function musicPick() {
   const se = { "봄": "spring", "여름": "summer", "가을": "autumn", "겨울": "winter" }[seasonOf(save.month)];
   for (const k of [save.tod === "저녁" ? "evening" : null, se, "bgm"]) if (k && MUSIC_FILES[k]) return k;
@@ -3097,12 +3254,13 @@ function musicTick() {
   const k = on ? musicPick() : null;
   if (!k) { if (music.el && !music.el.paused) music.el.pause(); return; }
   if (music.key !== k) {
+    if (Date.now() < music.wait) return;
     music.key = k; if (music.el) music.el.pause();
     const el = music.el = new Audio(); el.loop = true; el.volume = 0;
     const go = (u) => { if (music.key !== k) return; el.src = u; el.play().catch(() => {}); };
     if (location.protocol === "file:") go(MUSIC_FILES[k]); // 파일로 열었을 때는 fetch가 안 되므로 바로 재생
     else if (music.urls[k]) go(music.urls[k]);
-    else fetch(MUSIC_FILES[k]).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => { music.urls[k] = URL.createObjectURL(b); go(music.urls[k]); }).catch(() => {});
+    else fetch(MUSIC_FILES[k]).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => { music.urls[k] = URL.createObjectURL(b); go(music.urls[k]); }).catch(() => { if (music.key === k) { music.key = music.el = null; music.wait = Date.now() + 20000; } });
   }
   const el = music.el; if (!el.src) return;
   if (el.paused) el.play().catch(() => {});
@@ -3122,8 +3280,9 @@ function audioSleep(hidden) {
 document.addEventListener("visibilitychange", () => audioSleep(document.hidden));
 addEventListener("pagehide", () => audioSleep(true));
 addEventListener("blur", () => { if (document.hidden) audioSleep(true); });
+addEventListener("online", () => { music.wait = 0; });
 function ambientTick() {
-  musicTick();
+  if (!modalOpen() || music.el) musicTick(); // 창이 열려 있을 때는 이미 나오던 음악의 크기만 맞춤
   if (!sctx || !ambGain) return;
   const near = save.audio !== false && !modalOpen() && nearChars(Math.floor(player.x / T), Math.floor(player.y / T), "DWs", 3);
   ambGain.gain.setTargetAtTime(near ? 0.035 : 0.0, sctx.currentTime, 0.6);
@@ -3157,7 +3316,16 @@ function seeded(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charC
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function missionKey() { return (CLASS ? "class:" + CLASS.code : todayStr()) + "|" + save.month + "|" + save.tod + "|" + placeKey(); }
 function placeKey() { const z = ZONES[ZI]; return z.far ? z.key : "lake"; } // 호수공원 4구역은 한 장소
-function placeStar() { const z = ZONES[ZI]; return SPECIES.find((s) => (z.stars || []).includes(s.name) && activeNow(s) && zoneHas(s)); }
+// 이 장소(호수공원은 4구역 모두)에서 실제로 만날 수 있는 생물인지. 미션은 이런 생물로만 만든다(물이 없는 공원에 물가 생물 미션이 나오지 않게)
+function placeLives(sp) { return ZONES[ZI].far ? livesHere(sp) : ZONES.some((z) => !z.far && (sp.only ? sp.only === z.key : sp.zone === z.label)); }
+function placeStar() { const zs = ZONES[ZI].far ? [ZONES[ZI]] : ZONES.filter((z) => !z.far); return SPECIES.find((s) => zs.some((z) => (z.stars || []).includes(s.name)) && activeNow(s) && placeLives(s)); }
+const behSpecial = (s) => (SP_BEH[s.name] || []).filter((k) => !BEH_PLAIN.has(k) && k !== "dive"); // 잠수는 물속이라 사진에 안 담김
+// 이 장소에서 아직 남은 관찰 질문 수·새 특별한 행동 수. 목표보다 적으면 그 미션은 해낼 수 없음
+const MIS_LEFT = {
+  obs: (act) => act.filter((s) => s.quiz && !(save.dex[s.id] || {}).obs).length,
+  beh: (act) => act.reduce((n, s) => n + behSpecial(s).filter((k) => !((save.dex[s.id] || {}).beh || []).includes(k)).length, 0),
+};
+const misAct = () => SPECIES.filter((s) => activeNow(s) && placeLives(s));
 const MISSION_DEFS = [
   { id: "birds", icon: "🐦", make: (act) => { const n = new Set(act.filter((s) => s.cat === "새").map((s) => s.id)).size; return n >= 3 ? { text: "새 3종 찍기", goal: 3 } : null; }, prog: (m) => uniq(m, (s) => s.cat === "새") },
   { id: "plants", icon: "🌿", make: (act) => act.filter((s) => s.cat === "식물").length >= 2 ? { text: "식물 2종 찍기", goal: 2 } : null, prog: (m) => uniq(m, (s) => s.cat === "식물") },
@@ -3165,51 +3333,79 @@ const MISSION_DEFS = [
   { id: "evening", icon: "🌙", make: (act) => act.some((s) => todsOf(s).length === 1 && todsOf(s)[0] === "저녁") ? { text: "저녁에만 나오는 생물 찾아 찍기", goal: 1 } : null, prog: (m) => uniq(m, (s) => todsOf(s).length === 1 && todsOf(s)[0] === "저녁") },
   { id: "invasive", icon: "⚠️", make: (act) => act.some((s) => s.desc.includes("생태계교란")) ? { text: "생태계교란 생물 1종 찾기", goal: 1 } : null, prog: (m) => uniq(m, (s) => s.desc.includes("생태계교란")) },
   { id: "pair", icon: "🔍", make: (act) => { const ok = PAIRS.filter((p) => act.some((s) => s.name === p[0]) && act.some((s) => s.name === p[1])); if (!ok.length) return null; const p = ok[Math.floor(missionRand() * ok.length)]; return { text: `닮은꼴 ${p[0]}${josa(p[0], "과", "와")} ${p[1]} 둘 다 찍기`, goal: 2, arg: [p[0], p[1]] }; }, prog: (m, it) => uniq(m, (s) => it.arg.includes(s.name)) },
-  { id: "obs", icon: "❓", make: () => ({ text: "관찰 질문 3개 맞히기", goal: 3 }), prog: (m) => obsCount() - m.obs0 },
-  { id: "beh", icon: "📸", make: (act) => act.some((s) => (SP_BEH[s.name] || []).some((k) => !BEH_PLAIN.has(k))) ? { text: "특별한 행동 하는 모습 2번 찍기", goal: 2 } : null, prog: (m) => behCount() - m.beh0 },
+  { id: "obs", icon: "❓", make: (act) => MIS_LEFT.obs(act) >= 3 ? { text: "관찰 질문 3개 맞히기", goal: 3 } : null, prog: (m) => m.obs || 0 },
+  { id: "beh", icon: "📸", make: (act) => MIS_LEFT.beh(act) >= 2 ? { text: "특별한 행동 하는 모습 2번 찍기", goal: 2 } : null, prog: (m) => m.beh || 0 },
   { id: "zones", icon: "🧭", make: () => ZONES[ZI].far ? null : ({ text: "두 구역 이상 탐험하며 찍기", goal: 2 }), /* 떨어진 공원은 한 구역뿐 */ prog: (m) => new Set(m.photos.map((p) => p.z).filter(Boolean)).size },
   { id: "tree", icon: "🌳", make: (act) => act.filter((s) => ["acorn", "pinecone", "conetree", "ginkgo", "blossom"].includes(s.shape)).length >= 2 ? { text: "나무 2종 찍기", goal: 2 } : null, prog: (m) => uniq(m, (s) => ["acorn", "pinecone", "conetree", "ginkgo", "blossom"].includes(s.shape)) },
-  { id: "calm", icon: "🤫", make: () => ({ text: "하나도 놀라게 하지 않고 4종 찍기", goal: 4 }), prog: (m) => m.calm.length },
+  { id: "calm", icon: "🤫", make: (act) => act.length >= 4 ? { text: "하나도 놀라게 하지 않고 4종 찍기", goal: 4 } : null, prog: (m) => m.calm.length },
   { id: "place", icon: "📍", make: () => null, prog: (m, it) => m.photos.some((p) => p.id === it.sp) ? 1 : 0 },
   { id: "stars", icon: "⭐", make: () => ({ text: "별 3개 사진 2장 찍기", goal: 2 }), prog: (m) => m.photos.filter((p) => p.stars === 3).length },
 ];
 let missionRand = Math.random;
 function uniq(m, f) { return new Set(m.photos.map((p) => SPECIES.find((s) => s.id === p.id)).filter((s) => s && f(s)).map((s) => s.id)).size; }
-function missionEnsure() {
-  if (!save || !profile) return null;
-  const key = missionKey();
-  if (save.mission && save.mission.key === key) return save.mission;
+// 미션은 날짜(수업이면 수업 코드)·달·시간대·장소마다 따로 save.missions[missionKey()]에 저장. 돌아오면 이어서 함
+function curMission() { return save && profile && save.missions ? save.missions[missionKey()] || null : null; }
+function misBusy(m) { return !!(m.photos.length || m.obs || m.beh || m.done.some(Boolean)); } // 조금이라도 한 미션
+function misTidy() { // 새 미션을 만들 때: 손대지 않은 미션과 지난 미션(이틀, 수업은 한 달)을 지워 저장이 커지지 않게
+  for (const [k, m] of Object.entries(save.missions)) if (!misBusy(m) || Math.abs(Date.now() - m.t) > (k.startsWith("class:") ? 30 : 2) * 864e5) delete save.missions[k];
+}
+function misSum() { // 오늘(수업이면 이 수업에서) 여러 장소에서 해낸 미션 수. 튜토리얼 학교는 빼고
+  const pre = (CLASS ? "class:" + CLASS.code : todayStr()) + "|", no = TUT_ZI >= 0 ? "|" + ZONES[TUT_ZI].key : "|-", cur = curMission();
+  let l = Object.entries(save.missions || {}).filter(([k, m]) => k.startsWith(pre) && !k.endsWith(no) && m.done.some(Boolean)).map((x) => x[1]);
+  if (!l.length && cur) l = [cur];
+  return { d: l.reduce((n, m) => n + m.done.filter(Boolean).length, 0), n: l.reduce((n, m) => n + m.items.length, 0), all: l.length > 0 && l.every((m) => m.all) };
+}
+function missionMake(key) { // 새 미션 만들기(저장은 안 함)
   missionRand = seeded(key);
-  const act = SPECIES.filter((s) => activeNow(s));
+  const act = misAct();
   const pool = MISSION_DEFS.map((d) => ({ d, r: missionRand() })).sort((a, b) => a.r - b.r);
   const items = [], star = placeStar();
   if (star) items.push({ id: "place", icon: "📍", text: `${ZONES[ZI].far ? ZONES[ZI].label : "호수공원"} 대표 생물 ${star.name} 찍기`, goal: 1, sp: star.id });
   for (const { d } of pool) { if (items.length >= 3) break; const it = d.make(act); if (it) items.push(Object.assign({ id: d.id, icon: d.icon }, it)); }
-  save.mission = { key, items, done: items.map(() => false), photos: [], calm: [], obs0: obsCount(), beh0: behCount(), scared0: save.scared, all: false };
-  persist(); missionUi(); return save.mission;
+  return { t: Date.now(), items, done: items.map(() => false), photos: [], calm: [], obs: 0, beh: 0, all: false };
 }
+// 하던 중에 (다른 장소에서 먼저 기록해서) 못 끝내게 된 관찰·행동 미션을 해낼 수 있는 다른 미션으로 바꿈. sw는 바꾼 횟수(두 탭을 합칠 때 많은 쪽이 이김)
+function missionFix(m) {
+  let act = null, ch = false;
+  m.items.forEach((it, i) => {
+    if (m.done[i] || !MIS_LEFT[it.id]) return; act = act || misAct();
+    if (missionProgress(m, it) + MIS_LEFT[it.id](act) >= it.goal) return;
+    missionRand = seeded(missionKey() + "|" + ((m.sw || 0) + 1));
+    const ok = MISSION_DEFS.filter((d) => !m.items.some((x) => x.id === d.id)).map((d) => [missionRand(), d]).sort((a, b) => a[0] - b[0]).map(([, d]) => { const n = d.make(act); return n && Object.assign({ id: d.id, icon: d.icon }, n); }).filter(Boolean);
+    const n = ok.find((x) => missionProgress(m, x) < x.goal) || ok[0]; if (!n) return;
+    m.items[i] = n; m.sw = (m.sw || 0) + 1; ch = true;
+  });
+  return ch;
+}
+function missionEnsure() {
+  if (!save || !profile) return null;
+  const have = curMission(); if (have) { if (!missionFix(have)) return have; persist(); missionUi(); return curMission(); }
+  const key = missionKey(), m = missionMake(key);
+  save.missions = save.missions || {}; misTidy(); save.missions[key] = m;
+  persist(); missionUi(); return curMission();
+}
+function missionAdd(k) { const m = missionEnsure(); if (m) m[k] = (m[k] || 0) + 1; } // 관찰 질문(obs)·새 행동(beh)을 지금 장소의 미션에 셈
 function logPhoto(c) {
   const m = missionEnsure(); if (!m) return;
   const st = save.dex[c.sp.id] ? save.dex[c.sp.id].stars : 1;
   m.photos.push({ z: ZONES[ZI].key, id: c.sp.id, stars: Math.round(Math.max(1, Math.min(3, (c.lastStars || st)))) });
-  if (save.scared > m.scared0) { m.calm = []; m.scared0 = save.scared; }
   if (!m.calm.includes(c.sp.id)) m.calm.push(c.sp.id);
   persist(); setTimeout(missionCheck, 50);
 }
 function missionProgress(m, it) { const d = MISSION_DEFS.find((x) => x.id === it.id); return Math.max(0, Math.min(it.goal, d.prog(m, it))); }
-function missionCheck() {
-  const m = missionEnsure(); if (!m) return;
-  if (save.scared > m.scared0 && m.calm.length) { m.calm = []; m.scared0 = save.scared; }
+function missionCheck(fresh) { // fresh === true: 다른 탭의 기록을 가져온 뒤. 새로 해낸 것이 있을 때만 저장
+  const m = missionEnsure(); if (!m) return; const was = JSON.stringify([m.done, m.all]);
   m.items.forEach((it, i) => {
-    if (!m.done[i] && missionProgress(m, it) >= it.goal) { m.done[i] = true; SFX.mission(); toast(`🎯 미션 완료! ${it.icon} ${it.text}`); }
+    if (!m.done[i] && missionProgress(m, it) >= it.goal) { m.done[i] = true; if (!ZONES[ZI].tut) save.misTotal = (save.misTotal || 0) + 1; SFX.mission(); toast(`🎯 미션 완료! ${it.icon} ${it.text}`); }
   });
   if (!m.all && m.done.length && m.done.every(Boolean)) { m.all = true; save.missionsDone = (save.missionsDone || 0) + 1; setTimeout(() => { SFX.mission(); toast("🏅 오늘의 미션을 모두 해냈어요!"); }, 1800); }
-  persist(); missionUi();
+  if (fresh !== true || was !== JSON.stringify([m.done, m.all])) persist();
+  missionUi();
 }
 const missionBtn = document.getElementById("missionBtn");
 function missionUi() {
   if (typeof soloUi === "function") soloUi();
-  const m = save && save.mission; if (!m || !profile) { missionBtn.style.display = "none"; return; }
+  const m = curMission(); if (!m) { missionBtn.style.display = "none"; return; }
   missionBtn.style.display = "";
   const n = m.done.filter(Boolean).length;
   missionBtn.lastChild.textContent = m.all ? "미션 완료!" : `미션 ${n}/${m.items.length}`; missionBtn.classList.toggle("done", !!m.all);
@@ -3225,6 +3421,7 @@ function openMissions() {
     ${m.items.map((it, i) => { const pg = missionProgress(m, it); return `<div class="mis ${m.done[i] ? "done" : ""}"><span class="ic">${m.done[i] ? "✅" : it.icon}</span><b>${esc(it.text)}</b><span class="dim">${pg} / ${it.goal}</span><div class="bar"><i style="width:${pg / it.goal * 100}%"></i></div></div>`; }).join("")}
     ${m.items.some((it) => it.id === "calm") ? '<p class="dim" style="margin-top:8px">🤫 생물을 놀라게 하면 "놀라게 하지 않고" 미션은 처음부터 다시 세어요.</p>' : ""}
     <div class="btnrow"><button class="btn primary" data-close>탐험하러 가기</button></div>`);
+  modalRe = openMissions;
 }
 
 // ───────────────────────── 수업 모드 ─────────────────────────
@@ -3253,11 +3450,15 @@ function startSession() {
 function sessionTick() {
   const ss = session();
   if (CLASS && profile && !ss && !tut && save.tutDone) startSession();
-  if (!ss || ss.ended) return null;
+  if (!ss || (ss.ended && (!ss.pend || ss.seen))) return null;
   const left = Math.max(0, ss.endsAt - Date.now());
-  if (left <= 0) { ss.ended = true; persist(); document.getElementById("classResBtn").style.display = ""; openClassResult(true); }
-  return left;
+  if (left > 0 && !ss.ended) return left;
+  if (!ss.ended) { ss.ended = ss.pend = true; ss.mis = misSum(); persist(); document.getElementById("classResBtn").style.display = ""; }
+  // 결과는 창(사진 고르기 등)과 카메라가 닫힌 뒤에. 결과 창을 닫아야 본 것(seen)으로 쳐서, 새로 고침해도 다시 나옴
+  if (uiBusy() || tut) return 0;
+  openClassResult(true); return null;
 }
+const snapEmpty = () => ({ n: {}, obs: [], scared: 0, flower: 0, score: 100 });
 function snapNow() {
   const snap = { n: {}, obs: [], scared: save.scared, flower: save.flowerSteps, score: save.score };
   for (const [id, d] of Object.entries(save.dex)) { snap.n[id] = d.n; if (d.obs) snap.obs.push(id); }
@@ -3283,6 +3484,7 @@ function paintIcons() {
 }
 function openClassResult(justEnded) {
   const r = sessionResult(); if (!r) return;
+  const live = misSum(), mis = r.ss.mis && r.ss.mis.d > live.d ? r.ss.mis : live;
   const d = new Date(r.ss.start), date = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
   const [tt] = title();
   openModal(`
@@ -3294,13 +3496,15 @@ function openClassResult(justEnded) {
       <div><b>${r.obs.length}</b>관찰 완료</div>
       <div><b>${r.score}</b>지킴이 점수${r.dscore ? ` (${r.dscore})` : ""}</div>
     </div>
-    ${save.mission ? `<p style="margin-top:10px">🎯 오늘의 미션 <b>${save.mission.done.filter(Boolean).length} / ${save.mission.items.length}</b> 완료${save.mission.all ? " 🏅" : ""}</p>` : ""}
+    ${mis.n ? `<p style="margin-top:10px">🎯 오늘의 미션 <b>${mis.d} / ${mis.n}</b> 완료${mis.all ? " 🏅" : ""}</p>` : ""}
     <h3>이번 탐험에서 찍은 생물</h3>
     <div class="resgrid">${r.got.length ? r.got.map(iconChip).join("") : '<span class="dim" style="padding:4px 10px">아직 없어요</span>'}</div>
     <h3>약속 지키기</h3>
     <div class="kv"><span>① 꽃밭에 들어간 횟수</span><span>${r.flower}번</span><span>②③ 놀라게 한 생물</span><span>${r.scared}마리</span></div>
     ${resultQRBlock()}
     <div class="btnrow"><button class="btn primary" data-close>${justEnded ? "자유롭게 더 둘러보기" : "닫기"}</button></div>`);
+  modalRe = () => openClassResult(justEnded);
+  if (r.ss.ended) modalDone = () => { const ss = session(); if (ss && !ss.seen) { ss.seen = true; persist(); } };
   paintIcons(); makeQR(resultURL(), box.querySelector("#resQR"));
 }
 // 생태 수업 반 링크(?반=ID) · 웹 앱 주소(/macros/s/ID/exec) · ID 그대로 → ID
@@ -3350,17 +3554,25 @@ function openTeacher() {
 const INBOX_KEY = "ilsan-eco:inbox";
 function b64u(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function unb64u(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return decodeURIComponent(escape(atob(t))); }
+// 같은 동물을 고른 다른 기기의 결과와 섞이지 않게 하는 짧은 임의 값(기기마다 하나, 이름·번호와 관계없음)
+let devKey = "";
+function deviceKey() {
+  if (!devKey) devKey = lsGet("ilsan-eco:dev") || "";
+  if (!/^[0-9a-z]{5}$/.test(devKey)) { devKey = [...crypto.getRandomValues(new Uint8Array(5))].map((v) => (v % 36).toString(36)).join(""); lsSet("ilsan-eco:dev", devKey); }
+  return devKey;
+}
 function resultPayload() {
   const r = CLASS ? sessionResult() : null, ids = (r ? r.got.map((x) => x.id) : Object.keys(save.dex).map(Number)).sort((a, b) => a - b);
-  return { v: 1, p: profile || "", c: CLASS ? CLASS.code : "", l: CLASS ? CLASS.label : "", d: r ? r.ss.start : Date.now(), m: save.month,
+  return { v: 1, k: deviceKey(), p: profile || "", c: CLASS ? CLASS.code : "", l: CLASS ? CLASS.label : "", d: r ? r.ss.start : Date.now(), m: save.month,
     g: ids.map((i) => i.toString(36)).join("."), f: r ? r.fresh.length : dexCount(), o: r ? r.obs.length : obsCount(), t: dexCount(),
-    s: save.score, fl: r ? r.flower : save.flowerSteps, sc: r ? r.scared : save.scared, mi: save.mission ? save.mission.done.filter(Boolean).length : 0 };
+    s: save.score, fl: r ? r.flower : save.flowerSteps, sc: r ? r.scared : save.scared, mi: Math.max(misSum().d, r && r.ss.mis ? r.ss.mis.d : 0) };
 }
 function resultURL() { const base = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : STUDENT_URL; return base + "#r=" + b64u(JSON.stringify(resultPayload())); }
 function resultQRBlock() { return `<h3>📮 선생님께 결과 보내기</h3><div class="resqr"><div id="resQR"><span style="color:#333;font-size:12px">QR 코드 만드는 중…</span></div><p class="dim">선생님이 휴대폰 카메라로 이 QR을 찍으면 선생님 휴대폰에만 결과가 모여요. 인터넷 서버로는 아무것도 보내지 않아요.</p></div>`; }
 function inboxList() { try { return JSON.parse(lsGet(INBOX_KEY) || "[]"); } catch (e) { return []; } }
 function inboxAdd(r) {
-  const list = inboxList().filter((x) => !(x.p === r.p && x.c === r.c && x.d === r.d)); // 같은 사람·같은 수업은 최신 것만
+  const day = (d) => new Date(d).toDateString(); // 수업 링크가 아닌 결과의 d는 QR을 연 시각이라 날짜만 비교
+  const list = inboxList().filter((x) => !(x.p === r.p && x.c === r.c && (!r.c && x.k && r.k ? x.k === r.k && day(x.d) === day(r.d) : x.d === r.d))); // 같은 기기·같은 동물·같은 수업(날)은 최신 것만. 기기 값(k)이 없는 예전 결과는 똑같은 QR일 때만 바꿈
   list.push(Object.assign({ at: Date.now() }, r)); lsSet(INBOX_KEY, JSON.stringify(list.slice(-400))); return list.length;
 }
 function receiveResult() {
@@ -3368,7 +3580,7 @@ function receiveResult() {
   history.replaceState(null, "", location.pathname + location.search);
   let r = null; try { r = JSON.parse(unb64u(m[1])); } catch (e) { /* 잘못된 코드 */ }
   if (!r || r.v !== 1) { openModal(`<h2>📮 결과를 읽지 못했어요</h2><p>QR을 다시 찍어 주세요.</p><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); return true; }
-  r.p = String(r.p || "").slice(0, 20); r.l = String(r.l || "").slice(0, 20);
+  r.p = String(r.p || "").slice(0, 20); r.l = String(r.l || "").slice(0, 20); r.k = String(r.k || "").slice(0, 8);
   const n = inboxAdd(r);
   openModal(`<h2>📮 결과를 받았어요</h2><p><b>${esc(r.p || "이름 없음")}</b>${r.l ? " · " + esc(r.l) : ""} · 찍은 생물 <b>${r.g ? r.g.split(".").length : 0}</b>종 · 지킴이 점수 ${+r.s || 0}</p>
     <p class="dim">이 기기에 모인 결과 ${n}개. 다음 학생 QR을 계속 찍으면 돼요.</p>
@@ -3396,11 +3608,13 @@ function openInbox() {
     const td = (v, h) => `<${h ? "th" : "td"} style="border:1px solid #999;padding:4px 8px${h ? ";background:#e8f2e0" : ""}">${esc(v)}</${h ? "th" : "td"}>`;
     const html = `<table style="border-collapse:collapse">${[head, ...body].map((row, i) => `<tr>${row.map((v) => td(v, i === 0)).join("")}</tr>`).join("")}</table>`;
     const done = () => toast(`📋 ${list.length}명 결과를 표로 복사했어요. 구글 문서·시트에 붙여 넣으세요!`);
+    const same = modalMark();
     try {
       if (window.ClipboardItem && navigator.clipboard.write) { await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([tsv], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]); done(); return; }
       await navigator.clipboard.writeText(tsv); done(); return;
     } catch (e) { /* 아래 글 창으로 */ }
     try { await navigator.clipboard.writeText(tsv); done(); return; } catch (e) { /* 글 창으로 */ }
+    if (!same()) return;
     openModal(`<h2>📋 표로 복사</h2><p class="dim">아래 글을 모두 선택해 복사한 뒤 구글 시트에 붙여 넣으세요.</p><textarea readonly style="width:100%;height:180px;font-size:12px">${esc(tsv)}</textarea><div class="btnrow"><button class="btn" id="inBack">돌아가기</button><button class="btn primary" data-close>닫기</button></div>`);
     box.querySelector("#inBack").onclick = openInbox;
   };
@@ -3418,7 +3632,7 @@ function openInbox() {
 // 위치·사진은 이 휴대폰(IndexedDB)에만 저장. 지나온 길은 남기지 않고 사진 찍은 자리만 남김. 서버로 보내지 않음.
 const FIELD_OK_KEY = "ilsan-eco:fieldOk";
 function fdb() { return new Promise((ok, no) => { const r = indexedDB.open("ilsan-eco-field", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
-function fdbDo(mode, fn) { return fdb().then((db) => new Promise((ok, no) => { const tx = db.transaction("photos", mode), st = tx.objectStore("photos"), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); })); }
+function fdbDo(mode, fn) { return fdb().then((db) => new Promise((ok, no) => { const tx = db.transaction("photos", mode), st = tx.objectStore("photos"), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error || new Error("abort")); })); } // 저장 공간이 모자라면 오류 대신 취소(abort)로 알리는 브라우저가 있음
 async function fieldLoad() {
   try { const all = await fdbDo("readonly", (st) => st.getAll()); field.pins = (all || []).filter((r) => r.who === profile).sort((a, b) => a.t - b.t); }
   catch (e) { field.pins = []; }
@@ -3427,12 +3641,12 @@ async function fieldLoad() {
 function fieldUrl(rec) { return field.urls[rec.id] || (field.urls[rec.id] = URL.createObjectURL(rec.blob)); }
 function fieldUi() {
   const b = document.getElementById("fieldBtn");
-  if (!profile || tut || !save.tutDone) { b.style.display = "none"; return; }
-  b.style.display = "flex"; b.classList.toggle("on", field.on);
-  b.lastChild.textContent = field.on ? (field.test ? "시험 끝내기" : "현장 모드 끄기") : "현장 모드";
   document.body.classList.toggle("field", field.on); document.body.classList.toggle("fieldgps", field.on && !field.test);
   const sb = document.getElementById("shootBtn"); const lab = [...sb.childNodes].find((n) => n.nodeType === 3);
   if (lab) lab.textContent = field.on ? "실제 촬영" : "촬영";
+  if (!profile || tut || !save.tutDone) { b.style.display = "none"; return; }
+  b.style.display = "flex"; b.classList.toggle("on", field.on);
+  b.lastChild.textContent = field.on ? (field.test ? "시험 끝내기" : "현장 모드 끄기") : "현장 모드";
 }
 // 지금 위치가 어느 구역 지도 안인지
 function fieldZoneOf(lat, lon) {
@@ -3463,7 +3677,9 @@ function fieldOnPos(p) {
   if (mv < 4) return; // 4m 넘게 움직였을 때만 따라감(제자리 흔들림 무시)
   field.applied = { lat: c.latitude, lon: c.longitude }; fieldGo(c.latitude, c.longitude);
 }
+function fieldNoTut() { if (tut) toast("튜토리얼을 마친 뒤에 켤 수 있어요", true); return !!tut; } // 튜토리얼 중에 켜면 진짜 카메라가 열려 사진 단계가 안 끝남
 function fieldStart() {
+  if (fieldNoTut()) return;
   if (!navigator.geolocation || !window.isSecureContext) { toast("이 기기에서는 위치를 쓸 수 없어요 · 인터넷 주소로 열어 주세요", true); return; }
   field.on = true; field.err = null; field.applied = null; field.goal = null; field.first = true;
   field.watch = navigator.geolocation.watchPosition(fieldOnPos, (e) => { field.err = e.code === 1 ? "위치 허용이 꺼져 있어요 · 휴대폰 설정에서 위치를 허용해 주세요" : "위치를 찾지 못했어요 · 하늘이 보이는 곳으로 가 봐요"; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -3471,6 +3687,7 @@ function fieldStart() {
 }
 // 집에서 시험: GPS 대신 지금 탐험가가 서 있는 자리를 '내 위치'로 씀(조이스틱으로 걸어 다니며 시험). 카메라는 진짜로 열림
 function fieldTest() {
+  if (fieldNoTut()) return;
   if (field.on) fieldStop();
   field.test = true; field.on = true; field.err = null; fieldTestPos();
   fieldUi(); toast("🧪 집에서 시험 중 · 걸어 다니다가 '실제 촬영'을 눌러 보세요");
@@ -3482,6 +3699,7 @@ function fieldStop() {
 }
 document.getElementById("fieldBtn").addEventListener("click", () => {
   if (field.on) { fieldStop(); return; }
+  if (fieldNoTut()) return;
   if (CLASS && CLASS.s && !sendCfg()) { fieldSheetAsk(); return; }
   if (lsGet(FIELD_OK_KEY)) { fieldStart(); return; }
   openModal(`<h2>📍 현장 모드</h2>
@@ -3498,13 +3716,16 @@ document.getElementById("fieldBtn").addEventListener("click", () => {
 });
 // ───────── 선생님 시트로 보내기 (선생님이 시트 주소를 넣은 수업 링크로 들어왔을 때만) ─────────
 // 보내는 것: 사진, 생물 이름, 찍은 시각, 약 10m로 흐린 위치, 번호·모둠(이름 대신). 인터넷이 없으면 휴대폰에 두었다가 다시 보냄
-const SEND_KEY = () => "ilsan-eco:send:" + (CLASS ? CLASS.code : "");
-function sendCfg() { try { return JSON.parse(lsGet(SEND_KEY()) || "null"); } catch (e) { return null; } }
+// 보내기 선택은 수업 + 탐험가마다 따로(기기를 같이 쓰는 다음 친구에게도 안내가 나오게). 예전 기록(수업마다 하나)은 그 동물이 고른 것일 때만 이어 씀
+const SEND_OLD = () => "ilsan-eco:send:" + (CLASS ? CLASS.code : ""), SEND_KEY = () => SEND_OLD() + ":" + (profile || "");
+function sendCfg() {
+  try { const c = JSON.parse(lsGet(SEND_KEY()) || "null"); if (c) return c; const o = JSON.parse(lsGet(SEND_OLD()) || "null"); return o && aniOf(profile) && o.tag === profile ? o : null; } catch (e) { return null; }
+}
 function sendTag() { return aniOf(profile) ? profile : (sendCfg() || {}).tag; } // 나의 동물이면 늘 그 동물(기기를 같이 쓰는 친구와 안 섞이게)
 function sendOn() { const c = CLASS && CLASS.s && sendCfg(); return !!(c && c.on && c.tag); }
-function fieldSheetAsk() {
+function fieldSheetAsk(change) { // change: 내 현장 기록에서 나중에 바꿀 때
   const a = aniOf(profile), c = sendCfg() || { on: true, tag: "" }; if (a) c.tag = profile; // 나의 동물이 있으면 선생님께는 그 동물로 보임
-  openModal(`<h2>📍 현장 모드</h2>
+  openModal(`<h2>📍 ${change ? "사진 보내기 설정" : "현장 모드"}</h2>
     <p>공원에서 실제로 걸으며 생물을 찾는 모드예요.</p>
     <ul style="margin:8px 0 8px 18px;line-height:1.7">
       <li>휴대폰 <b>위치</b>로 지도 속 탐험가가 따라 움직여요.</li>
@@ -3514,12 +3735,16 @@ function fieldSheetAsk() {
     </ul>
     ${a ? `<p>선생님께는 <b>${a[1]} ${esc(profile)}</b>(으)로 보여요. 이름은 보내지 않아요.</p><input id="sendTag" type="hidden" value="${esc(profile)}">` : `<label class="field">선생님께 보일 나의 동물이나 모둠 (이름은 쓰지 않아요)<input id="sendTag" maxlength="12" placeholder="예: 너구리, 3모둠" value="${esc(c.tag)}"></label>`}
     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="sendOff" ${c.on ? "" : "checked"}> 보내지 않고 내 휴대폰에만 둘래요</label>
-    <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">알겠어요, 켜기</button></div>`);
+    ${change ? '<p class="dim">보내지 않기로 바꾸면 아직 안 보낸 사진도 보내지 않아요. 이미 보낸 사진은 선생님 시트에 남아 있어요.</p>' : ""}
+    <div class="btnrow"><button class="btn" data-close>취소</button><button class="btn primary" id="fieldYes">${change ? "저장하기" : "알겠어요, 켜기"}</button></div>`);
   const inp = box.querySelector("#sendTag"); inp.addEventListener("keydown", (e) => e.stopPropagation());
-  box.querySelector("#fieldYes").onclick = () => {
+  box.querySelector("#fieldYes").onclick = async () => {
     const off = box.querySelector("#sendOff").checked, tag = inp.value.trim().slice(0, 12);
     if (!off && !tag) { toast("나의 동물이나 모둠을 적어 주세요", true); inp.focus(); return; }
-    lsSet(SEND_KEY(), JSON.stringify({ on: !off, tag })); lsSet(FIELD_OK_KEY, "1"); closeModal(); fieldStart();
+    lsSet(SEND_KEY(), JSON.stringify({ on: !off, tag })); lsSet(FIELD_OK_KEY, "1");
+    if (!change) { closeModal(); fieldStart(); return; }
+    const same = modalMark(); if (off) for (const r of field.pins.filter((x) => x.send && !x.sent && x.sheet === CLASS.s)) { r.send = false; await fdbDo("readwrite", (st) => st.put(r)).catch(() => {}); } // 아직 안 보낸 내 사진은 보내지 않음
+    if (same()) openFieldRecords(); toast(off ? "이제 사진을 내 휴대폰에만 둬요" : "이제 찍는 사진을 선생님께 보내요");
   };
 }
 // 우리 반 지도에 보일 작은 사진(160px)
@@ -3528,39 +3753,60 @@ async function fieldThumb(b) {
   catch (e) { return ""; }
 }
 function blobToDataUrl(b) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); }); }
-const fieldQ = { busy: false, left: 0 };
-async function fieldFlush() {
+// bad: 못 보낸 사진·시트와 다시 해 볼 시각(30초부터 두 배씩, 길면 15분), done: 보냈는데 '보냄' 표시를 저장 못 한 사진
+const fieldQ = { busy: false, left: 0, bad: {}, done: new Set() };
+function fieldLater(k) { const w = fieldQ.bad[k] = fieldQ.bad[k] || { n: 0, until: 0 }; w.n++; w.until = Date.now() + Math.min(30, 2 ** (w.n - 1)) * 30000; }
+async function fieldPost(sheet, body) { // "ok" 받음, "no" 시트가 안 받음, "net" 시트에 닿지 못함(인터넷이 없거나 주소가 없어짐)
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);
+  try {
+    const res = await fetch("https://script.google.com/macros/s/" + sheet + "/exec", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), signal: ac.signal });
+    try { return (await res.json()).ok ? "ok" : "no"; } catch (e) { return ac.signal.aborted ? "net" : "no"; }
+  } catch (e) { return "net"; } finally { clearTimeout(timer); }
+}
+// 못 보낸 사진은 건너뛰고 다음 사진을 보냄. 닿지 않는 시트는 이번에는 더 시도하지 않고, 두 시트에 잇달아 닿지 않으면 인터넷이 없는 것으로 보고 멈춤
+async function fieldFlush(now) {
+  if (now === true) for (const w of Object.values(fieldQ.bad)) w.until = 0; // '지금 보내기'·인터넷이 돌아옴: 기다리지 않고 다시
   if (fieldQ.busy || navigator.onLine === false) return;
   fieldQ.busy = true;
   try {
-    const all = (await fdbDo("readonly", (st) => st.getAll())) || [];
-    const todo = all.filter((r) => r.send && !r.sent).sort((a, b) => a.t - b.t);
+    const all = (await fdbDo("readonly", (st) => st.getAll())) || [], n = (k) => (fieldQ.bad[k] || { n: 0 }).n, wait = (k) => (fieldQ.bad[k] || { until: 0 }).until > Date.now();
+    const todo = all.filter((r) => r.send && !r.sent && !fieldQ.done.has(r.id)).sort((a, b) => n("s:" + a.sheet) - n("s:" + b.sheet) || n(a.id) - n(b.id) || a.t - b.t); // 잘 되던 시트·사진 먼저
     fieldQ.left = todo.length;
+    const dead = new Set(), refuse = {}; let reached = false;
     for (const r of todo) {
+      const sk = "s:" + r.sheet;
+      if (dead.size >= 2 && !reached) break;
+      if (dead.has(sk) || wait(sk) || wait(r.id)) continue;
       const sName = r.sp ? (SPECIES.find((x) => x.id === r.sp) || {}).name : FUNK[r.unk];
       const sp = SPECIES.find((x) => x.id === r.sp), cat = sp ? (FCATS.find((c) => c[3].includes(sp.cat)) || FCATS[4])[2] : r.unk && r.unk !== "all" ? (FCATS.find((c) => c[0] === r.unk) || [])[2] : "";
       const zi = r.zone ? zoneIndex(r.zone) : -1, rd = (v) => (v === null || v === undefined ? null : Math.round(v * 1e4) / 1e4);
-      const body = { app: "ilsan", rid: r.id, label: r.label || "", who: r.tag, sp: sName || "이름 모를 생물", cat: cat || "", zone: zi >= 0 ? ZONES[zi].label : "", lat: rd(r.lat), lon: rd(r.lon), acc: r.acc === null ? null : Math.max(10, Math.round(r.acc)), t: r.t, test: !!r.test, photo: await blobToDataUrl(r.blob), thumb: await fieldThumb(r.blob) };
-      let ok = false;
-      try {
-        const res = await fetch("https://script.google.com/macros/s/" + r.sheet + "/exec", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-        ok = !!(await res.json()).ok;
-      } catch (e) { ok = false; }
-      if (!ok) break;
-      r.sent = Date.now(); await fdbDo("readwrite", (st) => st.put(r)).catch(() => {});
-      const pin = field.pins.find((x) => x.id === r.id); if (pin) pin.sent = r.sent;
+      let body; try { body = { app: "ilsan", rid: r.id, label: r.label || "", who: r.tag, sp: sName || "이름 모를 생물", cat: cat || "", zone: zi >= 0 ? ZONES[zi].label : "", lat: rd(r.lat), lon: rd(r.lon), acc: r.acc === null ? null : Math.max(10, Math.round(r.acc)), t: r.t, test: !!r.test, photo: await blobToDataUrl(r.blob), thumb: await fieldThumb(r.blob) }; }
+      catch (e) { fieldLater(r.id); continue; } // 사진 파일이 깨짐
+      const still = await fdbDo("readonly", (st) => st.get(r.id)); if (!still || !still.send) { fieldQ.left--; continue; } // 그사이 지웠거나 보내지 않기로 함
+      const got = await fieldPost(r.sheet, body);
+      if (got === "net") { dead.add(sk); fieldLater(sk); continue; }
+      reached = true;
+      if (got === "no") { fieldLater(r.id); refuse[sk] = (refuse[sk] || 0) + 1; if (refuse[sk] >= 3) { dead.add(sk); fieldLater(sk); } continue; } // 세 장 잇달아 안 받으면 그 시트는 나중에
+      refuse[sk] = 0; delete fieldQ.bad[sk]; delete fieldQ.bad[r.id]; fieldQ.done.add(r.id);
+      const sent = Date.now(), rec = await fdbDo("readonly", (st) => st.get(r.id)).catch(() => null);
+      if (rec) { rec.sent = sent; await fdbDo("readwrite", (st) => st.put(rec)).catch(() => {}); }
+      const pin = field.pins.find((x) => x.id === r.id); if (pin) pin.sent = sent;
       fieldQ.left--;
       if (!fieldQ.left) toast("☁️ 현장 사진을 선생님께 모두 보냈어요");
     }
   } catch (e) {}
   fieldQ.busy = false;
 }
-addEventListener("online", fieldFlush);
+addEventListener("online", () => fieldFlush(true));
 setInterval(() => { if (fieldQ.left) fieldFlush(); }, 30000);
 setTimeout(fieldFlush, 3000);
 // 실제 촬영 → 줄여서 저장할 준비 → 무엇을 찍었는지 고르기
 const fieldCam = document.getElementById("fieldCam");
-function fieldShoot() { fieldCam.value = ""; fieldCam.click(); }
+// field.cam: 카메라를 켠 때부터 고르기 창이 뜰 때까지 → 그동안 수업·도전 결과 창이 나오지 않게(uiBusy)
+function fieldShoot() { fieldCam.value = ""; field.cam = true; fieldCam.click(); }
+const camOff = () => { if (!field.reading) field.cam = false; };
+fieldCam.addEventListener("cancel", camOff); // 찍지 않고 닫음. 이 알림이 없는 휴대폰은 게임 화면을 다시 누를 때 풀림
+addEventListener("pointerdown", camOff, true); addEventListener("keydown", camOff, true);
 async function fieldShrink(file) {
   let bmp = null; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { bmp = await createImageBitmap(file); }
   const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
@@ -3568,8 +3814,9 @@ async function fieldShrink(file) {
   return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
 }
 fieldCam.addEventListener("change", async () => {
-  const f = fieldCam.files && fieldCam.files[0]; if (!f) return;
-  let blob; try { blob = await fieldShrink(f); } catch (e) { toast("사진을 읽지 못했어요 · 다시 찍어 주세요", true); return; }
+  const f = fieldCam.files && fieldCam.files[0]; if (!f) { field.cam = false; return; }
+  field.cam = field.reading = true;
+  let blob; try { blob = await fieldShrink(f); } catch (e) { toast("사진을 읽지 못했어요 · 다시 찍어 주세요", true); return; } finally { field.cam = field.reading = false; }
   const pos = field.pos && Date.now() - field.pos.t < 120000 ? field.pos : null;
   flash(true); SFX.shutter();
   fieldPick(blob, pos);
@@ -3605,19 +3852,28 @@ function fieldPick(blob, pos) {
   };
   box.querySelectorAll("[data-tab]").forEach((t) => t.onclick = () => { tab = t.dataset.tab; box.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === t)); grid.scrollTop = 0; apply(); });
   search.oninput = apply;
-  box.querySelector("#fpCancel").onclick = () => { URL.revokeObjectURL(url); closeModal(); };
+  // 실수로 사진을 잃지 않게: 바깥을 눌러도 안 닫히고, ✕·Esc·저장 안 하기는 한 번 더 물어봄
+  let saving = false; const row = box.querySelector(".btnrow"), row0 = row.innerHTML;
+  const ask = () => {
+    if (saving) return;
+    row.innerHTML = '<b style="flex:1 1 100%">저장하지 않으면 이 사진은 사라져요. 정말 버릴까요?</b><button class="btn" id="fpDrop">사진 버리기</button><button class="btn primary" id="fpStay">계속 고르기</button>';
+    row.querySelector("#fpDrop").onclick = () => { if (saving) return; field.unsaved = null; URL.revokeObjectURL(url); closeModal(); };
+    row.querySelector("#fpStay").onclick = () => { row.innerHTML = row0; row.querySelector("#fpCancel").onclick = ask; };
+  };
+  modalGuard = ask; field.unsaved = { blob, pos, who: profile }; const same = modalMark(); row.querySelector("#fpCancel").onclick = ask;
   grid.onclick = async (e) => {
-    const b = e.target.closest("[data-sp]"); if (!b) return;
+    const b = e.target.closest("[data-sp]"); if (!b || saving) return; // 저장이 끝날 때까지 다른 누름은 무시(두 장 저장 막기)
+    saving = true;
     const sp = +b.dataset.sp || null, unkCat = sp ? null : (b.dataset.unk || "all");
     const rec = { unk: unkCat, test: !!field.test, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: profile, t: Date.now(), sp, blob, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, zone: pos && fieldZoneOf(pos.lat, pos.lon) >= 0 ? ZONES[fieldZoneOf(pos.lat, pos.lon)].key : null };
     const sendBox = box.querySelector("#fpSend");
     if (sendBox && sendBox.checked) Object.assign(rec, { send: true, sent: 0, sheet: CLASS.s, tag: sendTag(), label: CLASS.label || "" });
     try { await fdbDo("readwrite", (st) => st.put(rec)); }
-    catch (err) { toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
+    catch (err) { saving = false; toast("저장 공간이 부족해서 저장하지 못했어요", true); return; }
     URL.revokeObjectURL(url);
     const fresh = sp && !field.real.has(sp);
     field.pins.push(rec); if (sp) field.real.add(sp);
-    closeModal(); SFX.register();
+    field.unsaved = null; if (same()) closeModal(); SFX.register();
     const nm = sp ? SPECIES.find((x) => x.id === sp).name : FUNK[unkCat] || "이름 모를 생물";
     toast(`📍 ${nm} 사진을 ${rec.lat !== null ? "핀으로 꽂았어요" : "저장했어요"}${fresh ? " · 도감에 '실제로 만났어요'!" : ""}`);
     if (fresh) buddySay(`진짜 ${nm}${josa(nm, "을", "를")} 만났구나! 게임에서 본 모습이랑 비교해 봐!`);
@@ -3637,8 +3893,8 @@ function openFieldPhoto(id, back) {
   const go = box.querySelector("#fpGo"); if (go) go.onclick = () => { closeModal(); fieldGo(rec.lat, rec.lon); };
   box.querySelector("#fpDel").onclick = async (e) => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "정말 지울까요? 한 번 더"; return; }
-    await fdbDo("readwrite", (st) => st.delete(rec.id)).catch(() => {});
-    await fieldLoad(); back ? back() : closeModal(); toast("사진을 지웠어요");
+    const same = modalMark(); await fdbDo("readwrite", (st) => st.delete(rec.id)).catch(() => {});
+    await fieldLoad(); if (same()) { back ? back() : closeModal(); } toast("사진을 지웠어요");
   };
 }
 // ───────── 생태 사이트 보고서로 현장 사진 보내기 ─────────
@@ -3683,13 +3939,14 @@ async function openExport() {
   go.onclick = async () => {
     if (!window.opener) { toast("생태 사이트 보고서 화면에서 '게임에서 불러오기'를 눌러 열어 주세요", true); return; }
     go.disabled = true; go.textContent = "보내는 중…";
-    const photos = [];
+    const photos = [], same = modalMark();
     for (const r of all.filter((x) => sel.has(x.id))) { try { photos.push({ n: r.sp ? nameOf(r) : "", src: await shrinkPhoto(r.blob), day: day(r.t) }); } catch (e) { /* 못 읽은 사진은 건너뜀 */ } }
     try { window.opener.postMessage({ type: "ilsan-photos", ani: ex.ani, zone: ex.zone, photos }, new URL(ECO_URL).origin); }
     catch (e) { toast("보내지 못했어요. 생태 사이트에서 다시 열어 주세요", true); go.disabled = false; upd(); return; }
+    if (!same()) { toast("사진을 보고서에 넣었어요"); return; }
     openModal(`<h2>✅ 보냈어요</h2><p>사진 ${photos.length}장을 보고서에 넣었어요. 생태 사이트 창으로 돌아가요.</p><div class="btnrow"><button class="btn primary" id="exDone">닫기</button></div>`);
     box.querySelector("#exDone").onclick = () => window.close();
-    setTimeout(() => window.close(), 1800);
+    const end = modalMark(); setTimeout(() => { if (end()) window.close(); }, 1800);
   };
 }
 function openFieldRecords() {
@@ -3697,14 +3954,15 @@ function openFieldRecords() {
   openModal(`<h2>📍 내 현장 기록 <span class="dim">${list.length}장 · ${field.real.size}종</span></h2>
     <p class="dim">현장 모드에서 찍은 실제 사진이에요. ${list.some((r) => r.send) ? `☁️ 선생님께 보냄 · ⏳ 보낼 차례(인터넷이 되면 저절로 보내요)${list.some((r) => r.send && !r.sent) ? ' <button class="btn" id="frSend" style="padding:4px 10px;font-size:12px">지금 보내기</button>' : ""}` : "이 휴대폰에만 저장돼 있어요."}</p>
     ${list.length ? `<div class="fthumbs">${list.map((r) => `<button data-f="${r.id}"><img src="${fieldUrl(r)}" alt=""><span>${r.send ? (r.sent ? "☁️" : "⏳") : ""}${r.lat !== null ? "📍" : ""}${esc(fieldName(r))} · ${fieldWhen(r.t)}</span></button>`).join("")}</div>` : "<p>아직 없어요. 오른쪽 '현장 모드' 버튼을 켜고 공원에서 찍어 보세요!</p>"}
-    <div class="btnrow">${list.length ? '<button class="btn" id="frClear">모두 지우기</button>' : ""}<button class="btn primary" data-close>닫기</button></div>`);
+    <div class="btnrow">${CLASS && CLASS.s && sendCfg() ? '<button class="btn" id="frSet">사진 보내기 설정</button>' : ""}${list.length ? '<button class="btn" id="frClear">모두 지우기</button>' : ""}<button class="btn primary" data-close>닫기</button></div>`);
   box.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => openFieldPhoto(b.dataset.f, openFieldRecords));
-  const fs = box.querySelector("#frSend"); if (fs) fs.onclick = async () => { fs.disabled = true; fs.textContent = "보내는 중…"; await fieldFlush(); await fieldLoad(); openFieldRecords(); };
+  const fs = box.querySelector("#frSend"); if (fs) fs.onclick = async () => { fs.disabled = true; fs.textContent = "보내는 중…"; const same = modalMark(); await fieldFlush(true); if (!same()) return; await fieldLoad(); if (same()) openFieldRecords(); };
+  const fset = box.querySelector("#frSet"); if (fset) fset.onclick = () => fieldSheetAsk(true);
   const cl = box.querySelector("#frClear");
   if (cl) cl.onclick = async (e) => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "정말 모두 지울까요? 한 번 더"; return; }
-    for (const r of field.pins) await fdbDo("readwrite", (st) => st.delete(r.id)).catch(() => {});
-    await fieldLoad(); openFieldRecords();
+    const same = modalMark(); for (const r of field.pins.slice()) await fdbDo("readwrite", (st) => st.delete(r.id)).catch(() => {});
+    await fieldLoad(); if (same()) openFieldRecords();
   };
 }
 function fieldDexThumbs(id, el) {
@@ -3752,26 +4010,52 @@ fieldLoad();
 const OFFLINE_OK = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
 if (OFFLINE_OK) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 function offlineList() {
-  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES), ...Object.values(MUSIC_FILES)];
+  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...ANIMALS.concat([TEACHER_ANI]).map((_, i) => `stickers/ani/${i}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES), ...Object.values(MUSIC_FILES)];
   return { local: l, qr: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" };
 }
-async function offlineHave() {
-  const ks = (await caches.keys()).filter((k) => k.startsWith("ilsan-assets-")); if (!ks.length) return 0;
-  const c = await caches.open(ks[ks.length - 1]), { local } = offlineList(); let n = 0;
-  for (const u of local.slice(1)) if (await c.match(new URL(u, location.href).href)) n++;
-  return n;
+let offVer = ""; // 지금 서비스 워커의 판 번호
+async function offlineHave(wait = 2500) { // 저장된 파일 수. 서비스 워커가 새 판으로 옮기는 중이면 wait만큼 기다려 셈
+  const list = offlineList().local.slice(1), sw = navigator.serviceWorker.controller;
+  const r = sw && await new Promise((ok) => {
+    const ch = new MessageChannel(); let t = setTimeout(() => ok(null), 1500);
+    ch.port1.onmessage = (e) => { clearTimeout(t); if (e.data.ack) t = setTimeout(() => ok(null), wait + 5000); else ok(e.data); };
+    sw.postMessage({ op: "ilsan-have", list, wait }, [ch.port2]);
+  });
+  if (r) { offVer = r.ver; return r.n; }
+  const has = new Set(); // 대답이 없으면(예전 서비스 워커) 직접 셈
+  for (const k of (await caches.keys()).filter((x) => x.startsWith("ilsan-assets-"))) for (const q of await (await caches.open(k)).keys()) has.add(q.url);
+  return list.filter((u) => has.has(new URL(u, location.href).href)).length;
 }
+// 준비해 둔 기기에 새 판이 와서 못 받은 파일이 생겼으면 판마다 한 번만 알림
+if (OFFLINE_OK) addEventListener("load", () => setTimeout(async () => {
+  if (!lsGet("ilsanOfflineAt") || navigator.onLine === false) return;
+  const left = offlineList().local.length - 1 - await offlineHave(60000).catch(() => 1e9);
+  if (left <= 0 || !offVer || lsGet("ilsanOfflineNote") === offVer) return;
+  const t = setInterval(() => {
+    if (!profile || tut || uiBusy() || toastEl.classList.contains("show")) return;
+    clearInterval(t); lsSet("ilsanOfflineNote", offVer); toast(`📶 새 파일 ${left}개가 나왔어요 · 메뉴 '인터넷 없이 쓰기'를 다시 눌러 주세요`);
+  }, 1000);
+}, 5000));
 async function openOffline() {
   const total = offlineList().local.length - 1;
   if (!OFFLINE_OK) { openModal(`<h2>📶 인터넷 없이 쓰기</h2><p>이 기능은 게임을 인터넷 주소(${esc(STUDENT_URL)})로 열었을 때만 쓸 수 있어요.</p><div class="btnrow"><button class="btn primary" data-close>닫기</button></div>`); return; }
-  const have = await offlineHave().catch(() => 0), last = lsGet("ilsanOfflineAt");
+  const same = modalMark(), have = await offlineHave().catch(() => 0), last = lsGet("ilsanOfflineAt"); if (!same()) return;
   openModal(`<h2>📶 인터넷 없이 쓰기 준비</h2>
     <p>공원에서 데이터가 약해도 게임이 열리도록 사진·스티커를 이 기기에 저장해 둬요. <b>현장 가기 전, 와이파이에서</b> 한 번 눌러 주세요.</p>
     <p class="dim">약 ${OFFLINE_MB}MB · 저장한 사진·그림 <b id="offN">${have}</b> / ${total}${last ? ` · 마지막 준비 ${esc(last)}` : ""}</p>
     <div class="obar"><i id="offBar" style="width:${total ? have / total * 100 : 0}%"></i></div>
-    <p class="dim" id="offMsg">${have >= total ? "✅ 준비 끝! 인터넷이 없어도 게임을 열 수 있어요." : "아직 다 저장되지 않았어요."}</p>
+    <p class="dim" id="offMsg">${have >= total ? "✅ 준비 끝! 인터넷이 없어도 게임을 열 수 있어요." : last ? `새 파일 ${total - have}개를 아직 못 받았어요. 한 번 더 눌러 주세요.` : "아직 다 저장되지 않았어요."}</p>
     <div class="btnrow"><button class="btn primary" id="offGo">${have >= total ? "🔄 다시 확인하기" : "⬇️ 지금 모두 받아 두기"}</button><button class="btn" data-close>닫기</button></div>`);
   box.querySelector("#offGo").onclick = (e) => offlineFetchAll(e.target);
+}
+const OFF_STALL = 30000; // 이만큼 아무것도 안 내려오면 그 파일은 못 받은 것으로 침(느려도 조금씩 오면 계속 기다림)
+async function offlineGet(u, opt) { // 파일 하나를 끝까지 받음. 응답이 시작된 것만으로는 아직 저장되지 않았음
+  const ac = new AbortController(); let t = 0; const wait = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), OFF_STALL); };
+  try {
+    wait(); const r = await fetch(u, Object.assign({ signal: ac.signal }, opt)); if (!r.ok) return false;
+    if (r.body) for (const rd = r.body.getReader(); ;) { wait(); if ((await rd.read()).done) break; }
+    return true;
+  } catch (e) { return false; } finally { clearTimeout(t); }
 }
 async function offlineFetchAll(btn) {
   const msg = box.querySelector("#offMsg"), bar = box.querySelector("#offBar"), nEl = box.querySelector("#offN");
@@ -3782,12 +4066,16 @@ async function offlineFetchAll(btn) {
     if (!navigator.serviceWorker.controller) { msg.textContent = "준비가 덜 됐어요. 화면을 새로 고침한 뒤 다시 눌러 주세요."; btn.disabled = false; return; }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const { local, qr } = offlineList(); let done = 0, fail = 0; const todo = local.slice(1);
-    await fetch("./", { cache: "reload" }).catch(() => {});
-    await fetch(qr, { mode: "cors" }).catch(() => {});
+    await offlineGet("./", { cache: "reload" });
+    await offlineGet(qr, { mode: "cors" });
     let k = 0;
-    const worker = async () => { while (k < todo.length) { const u = todo[k++]; try { const r = await fetch(u); if (!r.ok) fail++; } catch (e) { fail++; } done++; bar.style.width = (done / todo.length * 100) + "%"; nEl.textContent = done - fail; } };
+    const worker = async () => { while (k < todo.length) { const u = todo[k++]; if (!await offlineGet(u)) fail++; done++; bar.style.width = (done / todo.length * 100) + "%"; nEl.textContent = done - fail; } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (fail) { msg.textContent = `⚠️ ${fail}개를 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.`; }
+    // 받은 것이 정말 저장됐는지 다시 셈(저장 공간이 모자라면 받기만 되고 저장은 안 됨). 늦게 저장되는 것은 잠깐 기다림
+    let have = await offlineHave(60000); for (let i = 0, same = 0; !fail && have < todo.length && same < 20 && i < 100; i++) { await new Promise((ok) => setTimeout(ok, 300)); const h = await offlineHave(); same = h > have ? 0 : same + 1; have = h; }
+    bar.style.width = (have / todo.length * 100) + "%"; nEl.textContent = have;
+    if (!fail && have < todo.length) { msg.textContent = `⚠️ 휴대폰 저장 공간이 모자라 ${todo.length - have}개를 저장하지 못했어요. 안 쓰는 사진이나 앱을 지우고 다시 눌러 주세요.`; }
+    else if (fail) { msg.textContent = `⚠️ ${fail}개를 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.`; }
     else { const d = new Date(); lsSet("ilsanOfflineAt", `${d.getMonth() + 1}월 ${d.getDate()}일`); msg.textContent = "✅ 준비 끝! 이제 인터넷이 없어도 게임을 열 수 있어요."; }
   } catch (e) { msg.textContent = "저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
   btn.disabled = false; btn.textContent = "🔄 다시 확인하기";
@@ -3826,13 +4114,13 @@ async function openClassMap() {
   if (!cmapCfg()) { toast("선생님 시트 메뉴의 '일산 우리 반 지도' 링크로 먼저 열어 주세요", true); return; }
   if (!cmap.pins || Date.now() - cmap.at > 60000) {
     openModal(`<h2>🗺️ 우리 반 지도</h2><p class="dim">선생님 시트에서 핀을 불러오는 중…</p><div class="btnrow"><button class="btn" data-close>닫기</button></div>`);
-    await cmapFetch();
-    if (!modalOpen()) return;
+    const same = modalMark(); await cmapFetch();
+    if (!same()) return;
   }
   cmapDraw();
 }
 function cmapDraw() {
-  if (cmap.err && !cmap.pins) { openModal(`<h2>🗺️ 우리 반 지도</h2><p>${esc(cmap.err)}</p><div class="btnrow"><button class="btn" data-close>닫기</button><button class="btn primary" id="cmRe">다시 불러오기</button></div>`); box.querySelector("#cmRe").onclick = async () => { await cmapFetch(); cmapDraw(); }; return; }
+  if (cmap.err && !cmap.pins) { openModal(`<h2>🗺️ 우리 반 지도</h2><p>${esc(cmap.err)}</p><div class="btnrow"><button class="btn" data-close>닫기</button><button class="btn primary" id="cmRe">다시 불러오기</button></div>`); box.querySelector("#cmRe").onclick = async () => { const same = modalMark(); await cmapFetch(); if (same()) cmapDraw(); }; return; }
   const all = cmapList(), labels = [...new Set((cmap.pins || []).map((p) => p.label).filter(Boolean))];
   const whos = [...new Set(all.map((p) => p.who))].sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
   const col = (w) => CMAP_COLORS[Math.max(0, whos.indexOf(w)) % CMAP_COLORS.length];
@@ -3856,7 +4144,7 @@ function cmapDraw() {
   box.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => { cmap.day = b.dataset.day; cmap.who = null; cmapDraw(); });
   box.querySelectorAll("[data-who]").forEach((b) => b.onclick = () => { cmap.who = cmap.who === b.dataset.who ? null : b.dataset.who; cmapDraw(); });
   const sel = box.querySelector("#cmLabel"); if (sel) sel.onchange = () => { cmap.label = sel.value || null; cmapDraw(); };
-  box.querySelector("#cmRe").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "불러오는 중…"; await cmapFetch(); cmapDraw(); };
+  box.querySelector("#cmRe").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "불러오는 중…"; const same = modalMark(); await cmapFetch(); if (same()) cmapDraw(); };
   const fm = box.querySelector("#cm"), sc = 4;
   fm.width = MW * sc; fm.height = MH * sc;
   const g = fm.getContext("2d"); g.imageSmoothingEnabled = !!MAP.vec;
@@ -3895,13 +4183,13 @@ else {
   const lp = GO_ANI ? (profileList().includes(GO_ANI) ? GO_ANI : null) : lastProfile();
   if (GO_ANI && lp) GO_ANI = null;
   if (lp && CLASS) { openWho(true); } // 수업 링크로 들어오면 누가 탐험하는지 꼭 확인
-  else if (lp) { useProfile(lp); const zk = GO_KEY || save.zone || ZONES[0].key; GO_KEY = null; if (zoneIndex(zk) !== ZI) goZone(zoneIndex(zk), null, true); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); setTimeout(() => toast(`${whoLabel(lp)}의 탐험을 이어서 해요 · 다른 동물이면 메뉴 → 탐험가 바꾸기`), 400); }
+  else if (lp) { useProfile(lp); const zk = GO_KEY || homeZone(save); GO_KEY = null; if (zoneIndex(zk) !== ZI) goZone(zoneIndex(zk), null, true); spawnAll(); updateHud(); miniEl.classList.toggle("on", save.mini !== false); if (!save.tutDone) startTutorial(); /* 튜토리얼 도중에 닫았으면 다시 */ else setTimeout(() => toast(`${whoLabel(lp)}의 탐험을 이어서 해요 · 다른 동물이면 메뉴 → 탐험가 바꾸기`), 400); }
   else { spawnAll(); updateHud(); openWho(true); }
 }
 let last = performance.now(), chipT = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
-  if (!modalOpen()) update(dt);
+  if (!modalOpen()) update(dt); else ambientTick(); // 창이 열려 있어도 음악·물소리는 작아지게
   if (curSeason) { render(); drawMini(); } // 계절 그림 준비 전 첫 장면은 건너뜀
   chipT -= dt; if (chipT <= 0) { chipT = 0.25; updateChips(); tutTick(); }
   requestAnimationFrame(frame);

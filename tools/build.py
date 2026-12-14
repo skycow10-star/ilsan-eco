@@ -116,13 +116,14 @@ print("photos:", len(photos))
 print("sounds:", sounds)
 out_path.parent.mkdir(parents=True, exist_ok=True)
 out_path.write_text(html, encoding="utf-8")
-# 인터넷 없이 쓰기: 그림·사진·소리 파일이 바뀌었을 때만 저장본 이름이 바뀌도록 파일 목록·크기로 버전을 만듦
+# 인터넷 없이 쓰기: 파일마다 내용 해시 목록을 sw.js에 넣음(새 판이 나와도 안 바뀐 파일은 다시 받지 않게). 판 번호는 그 목록으로 만듦
 import hashlib
 sw = root / "src" / "sw.js"
 if sw.exists():
-    h = hashlib.sha1()
-    for d in ("photos", "stickers", "sounds", "music"):
-        for f in sorted((out_path.parent / d).glob("*")) if (out_path.parent / d).is_dir() else []:
-            h.update(f"{d}/{f.name}:{f.stat().st_size}".encode())
-    (out_path.parent / "sw.js").write_text(sw.read_text(encoding="utf-8").replace("__ASSETS_VER__", h.hexdigest()[:10]), encoding="utf-8")
+    assets = {}
+    for d in ("photos", "stickers", "stickers/ani", "sounds", "music"):
+        for f in sorted(x for x in (out_path.parent / d).glob("*") if x.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".mp3", ".ogg", ".wav", ".m4a")):
+            assets[f"{d}/{f.name}"] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
+    listed = json.dumps(assets, separators=(",", ":"))
+    (out_path.parent / "sw.js").write_text(sw.read_text(encoding="utf-8").replace('"__ASSETS_VER__"', json.dumps(hashlib.sha256(listed.encode()).hexdigest()[:10])).replace("/*__ASSETS__*/{}", listed), encoding="utf-8")
 print("wrote", out_path, len(html), "bytes")
