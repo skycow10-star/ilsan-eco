@@ -363,7 +363,7 @@ function trSp(sp, m = save.month) { // 관찰 나무
   return c;
 }
 // 이름 없는 배경 나무: 헷갈리지 않게 이 장소의 관찰 나무가 아닌 종의 그림을 씀(봄 벚꽃 자리만 왕벚나무)
-const TR_POOL = ["느티나무", "상수리나무", "물푸레나무", "계수나무", "대왕참나무", "회화나무", "이팝나무", "칠엽수"];
+const TR_POOL = ["느티나무", "상수리나무", "물푸레나무", "계수나무", "대왕참나무", "회화나무", "이팝나무", "칠엽수", "오리나무", "단풍나무", "버드나무", "낙우송"];
 function trBgPick() {
   const away = (n) => { const s = spByName(n); return s && !livesHere(s); }, ok = TR_POOL.filter(away), L = [...ok, ...TR_POOL.filter((n) => !ok.includes(n))].slice(0, 4).map(spByName);
   return { n: [L[0], spByName("왕벚나무"), L[1], L[2], L[3]], pine: away("소나무") ? spByName("소나무") : null, wil: spByName("수양버들") };

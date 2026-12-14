@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg = b.new_context(viewport={"width": 390, "height": 800}).new_page(); pg.on("pageerror", lambda x: E.append(str(x))); pg.on("requestfailed", lambda r: E.append("못 받음 " + r.url[-50:])); start(pg)
     r = pg.evaluate("""async()=>{const T=SPECIES.filter(isTreeSp),bad=[];for(const s of T)for(let m=1;m<=12;m++){const k=trState(s,m);if(!k)bad.push(s.name+m);const fl=TREE_STYLE[s.name].flower;if(fl&&fl.m.includes(m)&&k!=='f')bad.push(s.name+m+'꽃')}
       for(const s of T)for(const m of [1,4,5,6,9,11]){for(let i=0;i<80&&!trSp(s,m);i++)await new Promise(o=>setTimeout(o,50));if(!trSp(s,m))bad.push(s.name+m+'안 나옴')}
-      trBg({vi:0});return {n:T.length,bad,bg:TR.bg.n.filter((s,i)=>i!==1&&livesHere(s)).map(s=>s.name),files:offlineList().local.filter(x=>x.startsWith('stickers/tree/')).length}}""")
+      const z0=ZI,bg=[];ZONES.forEach((z,i)=>{setZone(i);trBgPick().n.forEach((s,k)=>{if(k!==1&&livesHere(s))bg.push(i+s.name)})});setZone(z0);return {n:T.length,bad,bg,files:offlineList().local.filter(x=>x.startsWith('stickers/tree/')).length}}""")
     assert r["n"] == 30 and not r["bad"], r; assert not r["bg"], ("배경 나무가 관찰 나무와 같은 종", r["bg"]); assert r["files"] == 133, r["files"]
     for m in range(1, 13): pg.evaluate("m=>{save.month=m;spawnAll();updateHud()}", m); pg.wait_for_timeout(250)
     assert not E, E

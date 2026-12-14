@@ -149,3 +149,7 @@
   .mclose:has(+ .spcard), .box.dexone .mclose { margin-bottom: -60px; }
   .mis2 .f.tip { text-align: center; } .spcard .pic { height: clamp(150px, 31dvh, 300px); }
   .spcard .pic > img { position: absolute; inset: 0; }
+  /* 검수(2026-12-15): 작은 글씨·작은 버튼 키우기, 좁은 휴대폰에서 달 버튼이 잘리지 않게 */
+  .months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .months .mbtn { padding-left: 2px; padding-right: 2px; } .mbtn small, .solopick small { font-size: 12px; } .mbtn small { white-space: nowrap; }
+  @media (max-width: 389px) { .months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .swatches .sw { min-height: 42px; padding-right: 14px; } .tabs .tab { min-height: 42px; }
