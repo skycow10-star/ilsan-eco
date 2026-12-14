@@ -28,6 +28,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     const path = u.pathname.slice(new URL(self.registration.scope).pathname.length);
+    if (path === "smooth.html") return; // 부드러운 지도 시험판은 저장본(./)과 섞이지 않게 그대로 인터넷에서
     if (req.mode === "navigate" || path === "" || path === "index.html") { e.respondWith(pageFirst(req)); return; }
     if (/^(photos|stickers|sounds|music)\//.test(path)) { e.respondWith(assetFirst(req)); return; }
   } else if (req.url === QR) { e.respondWith(assetFirst(req)); }

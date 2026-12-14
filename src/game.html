@@ -433,6 +433,7 @@ function computeHab() {
   HAB = { deep: [], pond: [], shallow: [], reed: [], grassNear: [], shoreTree: [], air: [], forestTree: [], parkTree: [], forestGround: [], lawn: [], flower: [], plaza: [], shrub: [] };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const c = ROWS[y][x], dw = distWalk[y * MW + x];
+    if (MAP.vec && smHidden(x, y)) continue; // 부드러운 지도: 건물 뒤는 빼고
     if (c === "D" && dw <= 4) HAB.deep.push([x, y]);
     if (c === "W" && dw <= 5) HAB.pond.push([x, y]);
     if (c === "s") HAB.shallow.push([x, y]);
@@ -890,7 +891,7 @@ function dapple2(g, season) { // 풀밭에 햇빛 얼룩과 그늘 얼룩
   }
 }
 function behindTree(p) { // 나무 뒤에 탐험가나 아직 못 찍은 생물이 있으면 나무를 반투명하게
-  const hid = (x, y) => Math.abs(x - p.x) < 20 && y < p.y - 2 && y > p.y - 54;
+  const hid = (x, y) => Math.abs(x - p.x) < (MAP.vec ? 34 : 20) && y < p.y - 2 && y > p.y - (MAP.vec ? 66 : 54);
   if (hid(player.x, player.y)) return true;
   for (const c of creatures) if (c.state === "idle" && !c.isTree && hid(c.x, c.y) && Math.hypot(c.x - player.x, c.y - player.y) <= visR(c)) return true;
   return false;
@@ -1107,7 +1108,9 @@ function treeDraw(c) {
     ctx.strokeStyle = `rgba(255,246,190,${a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x + 1, y - 1, STYLE2 ? 22 : 16, STYLE2 ? 7 : 5.5, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (!STYLE2) shadow(x + 2, y - 1, 14, 4.5); else shadow(x + 6, y, 22, 7, 0.12); // 큰 관찰 나무는 그림자를 조금 더
-  drawImg(img, x, y, 1, STYLE2 && !!(c.prop && c.prop.fl), STYLE2 && behindTree(c) ? 0.45 : undefined); // 같은 종도 좌우를 섞어 덜 똑같아 보이게
+  const smi = MAP.vec ? smSpTree(c.sp) : null; // 부드러운 지도: 관찰 나무도 부드러운 그림으로
+  if (smi) { ctx.imageSmoothingEnabled = true; drawImg(smi, x, y, 0.25, !!(c.prop && c.prop.fl), behindTree(c) ? 0.45 : undefined); ctx.imageSmoothingEnabled = false; }
+  else drawImg(img, x, y, 1, STYLE2 && !!(c.prop && c.prop.fl), STYLE2 && behindTree(c) ? 0.45 : undefined); // 같은 종도 좌우를 섞어 덜 똑같아 보이게
 
 }
 // 도감·사진 화면의 '게임 그림'도 관찰 나무는 큰 나무 그림(여름 모습)으로
@@ -1407,6 +1410,7 @@ function drawGround(season = "여름") {
     if (season === "겨울") { g.fillStyle = "#ffffff"; g.fillRect(X, Y, Wd, 4); }
   }
 }
+/*__SMOOTH__*/
 // 계절 바꾸기: 땅·나무·갈대를 그 계절 모습으로
 let curSeason = null;
 function applySeason() {
@@ -1418,8 +1422,8 @@ function applySeason() {
   PINES = [0, 1].map((i) => STYLE2 ? makeTree2(i + 21, "pine", se) : makePine(i + 21, se));
   FIRS = [0, 1].map((i) => makeFir(i + 31, se));
   REEDS = [0, 1, 2].map((k) => [makeReed(k + 1, 0, se), makeReed(k + 1, 1, se)]);
-  drawGround(se);
-  if (STYLE2) { // 새 그림: 햇빛 얼룩·숲 지붕·나무 그림자를 땅에 미리 그려 둔다(매 장면 계산하지 않게)
+  if (MAP.vec) drawSmooth(se); else drawGround(se);
+  if (STYLE2 && !MAP.vec) { // 새 그림: 햇빛 얼룩·숲 지붕·나무 그림자를 땅에 미리 그려 둔다(매 장면 계산하지 않게)
     const gg = ground.getContext("2d"); dapple2(gg, se); canopy2(gg, se);
     const sh = (x, y, rx, ry, a) => { gg.fillStyle = `rgba(20,40,20,${a})`; gg.beginPath(); gg.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); gg.fill(); };
     for (const p of props) if (p.kind === "tree") { sh(p.x + 7, p.y, 17, 6, 0.16); sh(p.x + 4, p.y - 1, 11, 4, 0.22); }
@@ -1441,6 +1445,7 @@ function buildProps() {
       props.push({ kind: "reed", x: x * T + 8, y: y * T + 15, vi: Math.floor(hash2(x, y, 6) * 3), ph: hash2(x, y, 7) * 6 });
     }
   }
+  if (MAP.vec) MAP.vec.deco.forEach(([x, y], i) => props.push({ kind: "deco", x: x * T, y: y * T, vi: i % 5, pine: i % 4 === 0, fl: i % 2 === 0 }));
   for (const l of MAP.labels || []) props.push({ kind: "sign", x: l.x * T + 8, y: l.y * T + 14, text: l.text });
 }
 
@@ -1736,7 +1741,7 @@ menu.addEventListener("click", (e) => {
 });
 
 // ───────────────────────── 업데이트 ─────────────────────────
-function walkable(x, y) { return WALK.has(tileAt(Math.floor(x / T), Math.floor(y / T))); }
+function walkable(x, y) { if (MAP.vec && SM.mask) return smWalk(x, y); return WALK.has(tileAt(Math.floor(x / T), Math.floor(y / T))); }
 function canStand(x, y) { return walkable(x - 4, y - 3) && walkable(x + 4, y - 3) && walkable(x - 4, y) && walkable(x + 4, y); }
 
 function update(dt) {
@@ -1763,7 +1768,7 @@ function update(dt) {
     const okY = canStand(player.x, ny); if (okY) player.y = ny;
     // 모서리 미끄러지기: 한 칸짜리 길·다리 입구에 살짝 비껴 부딪히면 옆으로 조금 밀어 줘서 걸리지 않게(최대 8px 비껴 있을 때)
     // 거의 똑바로 밀 때만(조이스틱 대각선 X), 누른 쪽과 반대로는 안 밂 — 대각선에도 켜 두었더니 나무 가장자리에서 앞뒤로 떨려 끊겨 보였음(2026-12-07)
-    const step = speed * dt, sgY = Math.abs(my) > 0.15 ? [Math.sign(my)] : [1, -1], sgX = Math.abs(mx) > 0.15 ? [Math.sign(mx)] : [1, -1];
+    const lean = MAP.vec ? 0.01 : 0.15, step = speed * dt, sgY = Math.abs(my) > lean ? [Math.sign(my)] : [1, -1], sgX = Math.abs(mx) > lean ? [Math.sign(mx)] : [1, -1];
     if (!okX && Math.abs(mx) > 0.85) {
       slideY: for (let o = 1; o <= 8; o++) for (const sg of sgY) if (canStand(nx, player.y + sg * o) && canStand(player.x, player.y + sg * Math.min(step, o))) { player.y += sg * Math.min(step, o); break slideY; }
     }
@@ -2107,7 +2112,7 @@ function render() {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#2c5a34"; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(Z, 0, 0, Z, -camX * Z, -camY * Z);
-  ctx.drawImage(ground, 0, 0);
+  if (MAP.vec) smGround(vw, vh); else ctx.drawImage(ground, 0, 0); // 부드러운 지도는 src/smooth.js
   const TINT = { "아침": "rgba(255,226,190,0.10)", "낮": null, "저녁": "rgba(60,30,100,0.30)" };
 
   // 물결 반짝임
@@ -2125,10 +2130,13 @@ function render() {
   for (const c of creatures) if (c.state !== "gone") list.push({ y: c.perch ? c.y + 0.5 : c.y, c });
   list.push({ y: player.y, player: true });
   if (buddyOn()) list.push({ y: buddy.y, buddy: true });
+  if (MAP.vec) smPushParts(list, vw, vh);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
+    if (it.s) { ctx.imageSmoothingEnabled = true; smStripDraw(it.s); ctx.imageSmoothingEnabled = false; continue; }
     if (it.p) {
       const p = it.p;
+      if (MAP.vec && (p.kind === "deco" || (p.kind === "tree" && !p.sp))) { ctx.imageSmoothingEnabled = true; drawImg(smTreeImg(p), p.x, p.y + 2, 0.25, p.fl, p.kind === "tree" && behindTree(p) ? 0.45 : undefined); ctx.imageSmoothingEnabled = false; continue; }
       if (p.kind === "tree" && p.sp) continue; // 관찰 나무는 생물로 그린다
       if (p.kind === "tree") { if (!STYLE2) shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg((p.willow ? WILLOWS : p.pine ? (FIR && ZONES[ZI].key === "forest" ? FIRS : PINES) : TREES)[p.vi], p.x, p.y + 2, 1, STYLE2 && p.fl, STYLE2 && behindTree(p) ? 0.45 : undefined); }
       else if (p.kind === "reed") drawImg(REEDS[p.vi][(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 1, false);
@@ -2934,11 +2942,12 @@ addEventListener("keydown", (e) => { if (tut && !modalOpen() && e.key === "Enter
 // ───────────────────────── 작은 지도 ─────────────────────────
 const miniEl = document.getElementById("mini"), mctx = miniEl.getContext("2d");
 const MINI_COL = { g: "#6aa84f", t: "#3f7f44", p: "#e2cf9e", k: "#cfc9bc", b: "#a7744a", l: "#d06a9a", D: "#3a78b8", W: "#4a90c4", s: "#76b8da", r: "#8aa860", B: "#9a5a3a", X: "#1f4428" };
-const miniBase = document.createElement("canvas");
+const miniBase = document.createElement("canvas"); let miniSc = 2;
 function refreshMini() {
-  const sc = 2; miniBase.width = MW * sc; miniBase.height = MH * sc; miniEl.width = 180; miniEl.height = 180;
+  const sc = miniSc = MAP.vec ? 6 : 2; miniBase.width = MW * sc; miniBase.height = MH * sc; miniEl.width = 180; miniEl.height = 180;
   const g = miniBase.getContext("2d"), se = curSeason;
   const col = Object.assign({}, MINI_COL, se === "겨울" ? { g: "#e2e8ea", t: "#7a8a80", s: "#d6eaf2", r: "#c8d8d4", p: "#f0ebe0" } : se === "가을" ? { g: "#a8a456", t: "#c8782a" } : se === "봄" ? { g: "#7ab84f", t: "#5aa040" } : {});
+  if (MAP.vec) { if (!SM.trees.length) return; g.imageSmoothingQuality = "high"; g.drawImage(ground, 0, 0, miniBase.width, miniBase.height); const q = sc / T; for (const p of props) if (p.kind === "tree" || p.kind === "deco") { const im = smTreeImg(p), w = im.width / 4 * q, h = im.height / 4 * q; g.drawImage(im, p.x * q - w / 2, p.y * q - h, w, h); } return; }
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { g.fillStyle = col[ROWS[y][x]] || "#f0f"; g.fillRect(x * sc, y * sc, sc, sc); }
 }
 refreshMini();
@@ -2950,7 +2959,7 @@ function drawMini() {
   const px = player.x / T, py = player.y / T;
   mctx.imageSmoothingEnabled = false;
   mctx.fillStyle = MINI_COL.X; mctx.fillRect(0, 0, W, W);
-  mctx.drawImage(miniBase, (px - MINI_TILES / 2) * 2, (py - MINI_TILES / 2) * 2, MINI_TILES * 2, MINI_TILES * 2, 0, 0, W, W);
+  mctx.drawImage(miniBase, (px - MINI_TILES / 2) * miniSc, (py - MINI_TILES / 2) * miniSc, MINI_TILES * miniSc, MINI_TILES * miniSc, 0, 0, W, W);
   const vw = cv.width / Z / T, vh = cv.height / Z / T;
   mctx.strokeStyle = "rgba(255,255,255,.85)"; mctx.lineWidth = 2;
   mctx.strokeRect(W / 2 + (camX / T - px) * k, W / 2 + (camY / T - py) * k, vw * k, vh * k);

@@ -11,6 +11,7 @@ map_path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "data" / "
 out_path = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / "dist" / "index.html"
 
 tpl = (root / "src" / "game.html").read_text(encoding="utf-8")
+tpl = tpl.replace("/*__SMOOTH__*/", (root / "src" / "smooth.js").read_text(encoding="utf-8"))  # 부드러운 지도 그리기
 m = json.loads(map_path.read_text(encoding="utf-8"))
 if isinstance(m, dict):  # 지도 하나만 줬을 때: 구역 목록(data/zones.json)이 있으면 그걸 쓴다
     zl = root / "data" / "zones.json"
