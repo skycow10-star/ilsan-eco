@@ -1442,10 +1442,11 @@ function buildProps() {
       const pine = !willow && hash2(x, y, 8) < 0.25; // 바늘잎 모양 배경 나무(1/14)까지 합쳐 활엽수 7 : 침엽수 3
       props.push({ kind: "tree", x: x * T + 8 + Math.round((hash2(x, y, 5) - 0.5) * 4), y: y * T + 14, willow, pine, vi: Math.floor(hash2(x, y, 4) * (willow || pine ? 2 : TREE_KINDS.length)), fl: hash2(x, y, 9) < 0.5 });
     } else if (c === "r") {
-      props.push({ kind: "reed", x: x * T + 8, y: y * T + 15, vi: Math.floor(hash2(x, y, 6) * 3), ph: hash2(x, y, 7) * 6 });
+      const jx = MAP.vec ? (hash2(x * 7, y * 5, 63) - 0.5) * 12 : 0, jy = MAP.vec ? (hash2(x * 3, y * 11, 64) - 0.5) * 12 : 0;
+      props.push({ kind: "reed", x: x * T + 8 + jx, y: y * T + 15 + jy, vi: Math.floor(hash2(x, y, 6) * 3), ph: hash2(x, y, 7) * 6 });
     }
   }
-  if (MAP.vec) MAP.vec.deco.forEach(([x, y], i) => props.push({ kind: "deco", x: x * T, y: y * T, vi: i % 5, pine: i % 4 === 0, fl: i % 2 === 0 }));
+  if (MAP.vec) smUnpack(MAP.vec).deco.forEach(([x, y], i) => props.push({ kind: "deco", x: x * T, y: y * T, vi: i % 5, pine: i % 4 === 0, fl: i % 2 === 0 }));
   for (const l of MAP.labels || []) props.push({ kind: "sign", x: l.x * T + 8, y: l.y * T + 14, text: l.text });
 }
 
@@ -2121,7 +2122,7 @@ function render() {
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const c = ROWS[ty][tx]; if (!WATER.has(c)) continue;
     const h = hash2(tx, ty, 99), a = Math.sin(now * 1.4 + h * 12);
-    if (a > 0.3) { ctx.fillStyle = `rgba(230,246,255,${(a - 0.3) * 0.7})`; ctx.fillRect(tx * T + 2 + Math.floor(h * 9), ty * T + 4 + Math.floor(hash2(tx, ty, 98) * 8), 4, 1); }
+    if (a > 0.3) { ctx.fillStyle = `rgba(230,246,255,${(a - 0.3) * 0.7})`; if (MAP.vec) { ctx.beginPath(); ctx.ellipse(tx * T + 3 + h * 10, ty * T + 4 + hash2(tx, ty, 98) * 8, 3, 0.7, 0, 0, Math.PI * 2); ctx.fill(); continue; } ctx.fillRect(tx * T + 2 + Math.floor(h * 9), ty * T + 4 + Math.floor(hash2(tx, ty, 98) * 8), 4, 1); }
   }
 
   // 그림자와 정렬해서 그릴 것들
@@ -2136,9 +2137,10 @@ function render() {
     if (it.s) { ctx.imageSmoothingEnabled = true; smStripDraw(it.s); ctx.imageSmoothingEnabled = false; continue; }
     if (it.p) {
       const p = it.p;
-      if (MAP.vec && (p.kind === "deco" || (p.kind === "tree" && !p.sp))) { ctx.imageSmoothingEnabled = true; drawImg(smTreeImg(p), p.x, p.y + 2, 0.25, p.fl, p.kind === "tree" && behindTree(p) ? 0.45 : undefined); ctx.imageSmoothingEnabled = false; continue; }
+      if (MAP.vec && (p.kind === "deco" || (p.kind === "tree" && !p.sp))) { ctx.imageSmoothingEnabled = true; drawImg(smTreeImg(p), p.x, p.y + 2, 0.25, p.fl, behindTree(p) ? 0.45 : undefined); ctx.imageSmoothingEnabled = false; continue; }
       if (p.kind === "tree" && p.sp) continue; // 관찰 나무는 생물로 그린다
       if (p.kind === "tree") { if (!STYLE2) shadow(p.x + 2, p.y - 1, 11, 3.5); drawImg((p.willow ? WILLOWS : p.pine ? (FIR && ZONES[ZI].key === "forest" ? FIRS : PINES) : TREES)[p.vi], p.x, p.y + 2, 1, STYLE2 && p.fl, STYLE2 && behindTree(p) ? 0.45 : undefined); }
+      else if (p.kind === "reed" && MAP.vec) { ctx.imageSmoothingEnabled = true; drawImg(SM.reeds[p.vi][(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 0.25, false); ctx.imageSmoothingEnabled = false; }
       else if (p.kind === "reed") drawImg(REEDS[p.vi][(Math.sin(now * 1.6 + p.ph) > 0.4) ? 1 : 0], p.x, p.y + 2, 1, false);
       else if (p.kind === "sign") signDraw(p);
     } else if (it.c) {
@@ -2944,10 +2946,10 @@ const miniEl = document.getElementById("mini"), mctx = miniEl.getContext("2d");
 const MINI_COL = { g: "#6aa84f", t: "#3f7f44", p: "#e2cf9e", k: "#cfc9bc", b: "#a7744a", l: "#d06a9a", D: "#3a78b8", W: "#4a90c4", s: "#76b8da", r: "#8aa860", B: "#9a5a3a", X: "#1f4428" };
 const miniBase = document.createElement("canvas"); let miniSc = 2;
 function refreshMini() {
-  const sc = miniSc = MAP.vec ? 6 : 2; miniBase.width = MW * sc; miniBase.height = MH * sc; miniEl.width = 180; miniEl.height = 180;
+  const sc = miniSc = MAP.vec ? (MW * MH > 12000 ? 4 : 6) : 2; miniBase.width = MW * sc; miniBase.height = MH * sc; miniEl.width = 180; miniEl.height = 180;
   const g = miniBase.getContext("2d"), se = curSeason;
   const col = Object.assign({}, MINI_COL, se === "겨울" ? { g: "#e2e8ea", t: "#7a8a80", s: "#d6eaf2", r: "#c8d8d4", p: "#f0ebe0" } : se === "가을" ? { g: "#a8a456", t: "#c8782a" } : se === "봄" ? { g: "#7ab84f", t: "#5aa040" } : {});
-  if (MAP.vec) { if (!SM.trees.length) return; g.imageSmoothingQuality = "high"; g.drawImage(ground, 0, 0, miniBase.width, miniBase.height); const q = sc / T; for (const p of props) if (p.kind === "tree" || p.kind === "deco") { const im = smTreeImg(p), w = im.width / 4 * q, h = im.height / 4 * q; g.drawImage(im, p.x * q - w / 2, p.y * q - h, w, h); } return; }
+  if (MAP.vec) { if (SM.mk === MAP) smMini(g, sc); return; }
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { g.fillStyle = col[ROWS[y][x]] || "#f0f"; g.fillRect(x * sc, y * sc, sc, sc); }
 }
 refreshMini();
@@ -2957,7 +2959,7 @@ function drawMini() {
   if (!save.mini) return;
   const W = miniEl.width, k = W / MINI_TILES;    // 칸 하나의 픽셀
   const px = player.x / T, py = player.y / T;
-  mctx.imageSmoothingEnabled = false;
+  mctx.imageSmoothingEnabled = !!MAP.vec;
   mctx.fillStyle = MINI_COL.X; mctx.fillRect(0, 0, W, W);
   mctx.drawImage(miniBase, (px - MINI_TILES / 2) * miniSc, (py - MINI_TILES / 2) * miniSc, MINI_TILES * miniSc, MINI_TILES * miniSc, 0, 0, W, W);
   const vw = cv.width / Z / T, vh = cv.height / Z / T;
@@ -2993,7 +2995,7 @@ function openFullMap() {
   box.querySelector(".fmsel").onchange = (e) => { const v = e.target.value; if (v === "") return; closeModal(); goZone(+v); }; // 떨어진 장소가 많아 탭 대신 고르기 상자
   const fm = box.querySelector("#fm"), sc = 4;
   fm.width = MW * sc; fm.height = MH * sc;
-  const g = fm.getContext("2d"); g.imageSmoothingEnabled = false;
+  const g = fm.getContext("2d"); g.imageSmoothingEnabled = !!MAP.vec;
   g.drawImage(miniBase, 0, 0, fm.width, fm.height);
   g.font = "800 22px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   for (const l of (MAP.waterLabels || []).concat(MAP.labels || [])) {
@@ -3857,7 +3859,7 @@ function cmapDraw() {
   box.querySelector("#cmRe").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "불러오는 중…"; await cmapFetch(); cmapDraw(); };
   const fm = box.querySelector("#cm"), sc = 4;
   fm.width = MW * sc; fm.height = MH * sc;
-  const g = fm.getContext("2d"); g.imageSmoothingEnabled = false;
+  const g = fm.getContext("2d"); g.imageSmoothingEnabled = !!MAP.vec;
   g.drawImage(miniBase, 0, 0, fm.width, fm.height);
   g.font = "800 22px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   for (const l of (MAP.waterLabels || []).concat(MAP.labels || [])) { g.lineWidth = 5; g.strokeStyle = "rgba(10,30,20,.75)"; g.strokeText(l.text, l.x * sc + 2, l.y * sc + 2); g.fillStyle = "#fff"; g.fillText(l.text, l.x * sc + 2, l.y * sc + 2); }

@@ -162,7 +162,7 @@ if __name__ == "__main__":
     for z in zs:
         if want and z["key"] not in want:
             continue
-        p = D / z["map"]
+        p = D / ("real_wetland.json" if z["key"] == "wetland" else f"zone_{z['key']}.json")  # 칸 지도 원본(그다음 tools/make_smooth.py를 다시 돌릴 것)
         m = json.loads(p.read_text(encoding="utf-8"))
         ne, ns, nt, nd, lost = fix(m)
         p.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
