@@ -1409,6 +1409,7 @@ function drawGround(season = "여름") {
   }
 }
 /*__SMOOTH__*/
+/*__MOVE__*/
 // 계절 바꾸기: 땅·나무·갈대를 그 계절 모습으로
 let curSeason = null;
 function applySeason() {
@@ -1687,14 +1688,12 @@ function behTick(c) {
   }
   c.beh = { k, t0: now, until: now + dur };
 }
-function behHidden(c) { return c.beh && c.beh.k === "dive" && now - c.beh.t0 > 0.4; }
+function behHidden(c) { return c.beh && c.beh.k === "dive" && now - c.beh.t0 > 0.6; }
 let WALK_COUNT = 0, DENSITY = 1;
 function computeDensity() { WALK_COUNT = 0; for (const r of ROWS) for (const ch of r) if (WALK.has(ch)) WALK_COUNT++; DENSITY = Math.max(1, Math.min(4, Math.round(Math.sqrt(WALK_COUNT / 1500)))); }
 setZone(0);
 const FLYERS = new Set(["dragonfly", "damselfly", "butterfly", "bee"]);
 const TRUNK = new Set(["woodpecker", "cicada"]);
-const SHAPE_AMP_EXTRA = { butterfly: 12, bee: 7, beetle: 1, ant: 6, squirrel: 4, pigeon: 4, magpie: 5 };
-const SHAPE_AMP = { duck: 9, fish: 10, dragonfly: 14, damselfly: 4, strider: 7, heron: 2, smallbird: 0, frog: 0, turtle: 0 };
 
 function pickTile(sp, avoid) {
   let cands = [];
@@ -1734,6 +1733,7 @@ function placeCreature(c, avoid) {
   c.tx = x; c.ty = y;
   c.perch = tile === "t";
   c.airborne = c.sp.hab.includes("air") || FLYERS.has(c.sp.shape);
+  c.mk = c.wx = c.ang = c.dr = c.face = c.upT = undefined; c.mv = c.gait = 0;
   c.trunk = c.perch && TRUNK.has(c.sp.shape);
   c.hx = x * T + 8 + (c.perch ? 0 : (rand() - 0.5) * 6);
   c.hy = y * T + (c.perch ? 15 : 10 + (rand() - 0.5) * 4);
@@ -1928,25 +1928,14 @@ function update(dt) {
     if (c.state === "gone") { if (now > c.respawnAt) respawn(c); continue; }
     if (c.state === "flee") {
       c.t += dt; c.alpha = Math.max(0, 1 - c.t / (c.fly && FLY_ROLE[sp.shape] ? 1.5 : 0.9));
-      if (c.fly) { c.x += c.vx * dt; c.y += c.vy * dt; }
+      if (c.fly || c.run) { c.x += c.vx * dt; c.y += c.vy * dt; }
       if (c.alpha <= 0) { c.state = "gone"; c.respawnAt = now + 18 + rand() * 10; }
       continue;
     }
     behTick(c);
     const bk = c.beh ? c.beh.k : null;
-    let amp = SHAPE_AMP[sp.shape] || SHAPE_AMP_EXTRA[sp.shape] || 0;
-    if (bk === "patrol") amp *= 2.2; else if (bk === "rest" && (sp.shape === "dragonfly" || sp.shape === "damselfly")) amp = 0;
-    else if (["dabble", "preen", "dry", "bask", "call", "mouth", "dive", "hunt", "stir"].includes(bk)) amp *= 0.15;
-    else if (bk === "skate") amp = 16;
     if (FLYERS.has(sp.shape)) c.airborne = !["rest", "nectar", "pollen", "aphid"].includes(bk);
-    if (["rest", "nectar", "pollen", "aphid", "hover", "web", "ambush", "drum", "berry", "hang", "quiver"].includes(bk) && FLYERS.has(sp.shape)) amp = bk === "hover" ? 1 : 0;
-    if (["peck", "forage", "haul", "dustbath"].includes(bk)) amp *= bk === "haul" ? 1 : 0.5;
-    if (amp) {
-      const ox = Math.sin(now * (0.35 + (c.ph % 1) * 0.3) + c.ph) * amp, oy = Math.cos(now * (0.27 + (c.ph % 0.7) * 0.3) + c.ph * 1.7) * amp * 0.6;
-      const nx = c.hx + ox, ny = c.hy + oy;
-      const tileOk = c.airborne || sp.shape === "heron" || ["D", "W", "s"].includes(tileAt(Math.floor(nx / T), Math.floor(ny / T)));
-      if (tileOk) { if (Math.abs(nx - c.x) > 0.02) c.flip = nx > c.x; c.x = nx; c.y = ny; }
-    }
+    moveStep(c, dt, bk);
     // 놀람
     if (sp.cat !== "식물") {
       const d = Math.hypot(player.x - c.x, player.y - c.y);
@@ -1966,6 +1955,7 @@ function scare(c) {
   const ang = Math.atan2(c.y - player.y, c.x - player.x);
   c.fly = ["duck", "heron", "smallbird", "dragonfly", "damselfly", "woodpecker", "pigeon", "magpie", "butterfly", "bee", "cicada"].includes(c.sp.shape);
   c.vx = Math.cos(ang) * 70; c.vy = Math.sin(ang) * 40 - 45; c.flip = c.vx > 0;
+  c.run = !c.fly && !c.perch && !MV_BRANCH.has(c.sp.id); if (c.run) { c.vx *= 0.75; c.vy = Math.sin(ang) * 22; } // 날지 못하는 동물은 달아난다
   if (c.fly) SFX.flap(); else SFX.splash();
   if (tut) { tutScared(c); return; }
   save.scared++; save.score = Math.max(0, save.score - 3); { const m = curMission(); if (m) m.calm = []; } persist(); updateHud();
@@ -2136,30 +2126,17 @@ function flySpr(sp, f) {
   if (pal.W === pal.Y) pal.W = shadeHex(pal.W, -0.22);
   return (FLYSPR[key] = makeSprite(FLY_ROWS[f], pal, false));
 }
-// 놀라서 날아가는 새(부드러운 그림): 색은 점 그림과 같은 자리 색을 쓴다
-function flyBig(sp, x, y, s, flip, alpha, ph) {
-  const r = FLY_ROLE[sp.shape].split(" "), col = (ch) => sp.pal[ch] || BASE_PAL[ch] || "#333", up = Math.sin(ph);
-  const wing = (k, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-2.4, -0.6); ctx.quadraticCurveTo(0.5 + k, -6.5 * up, 4.6 + k, -8.6 * up - 0.6); ctx.quadraticCurveTo(4.6 + k, -3 * up, 3, 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y - 4); ctx.scale(flip ? -s : s, s); ctx.lineJoin = "round"; ctx.strokeStyle = "#33261f"; ctx.lineWidth = 0.55;
-  wing(1.6, shadeHex(col(r[5]), -0.2));
-  ctx.fillStyle = col(r[6]); ctx.beginPath(); ctx.moveTo(4, -0.8); ctx.lineTo(10.5, 0.2); ctx.lineTo(10, 2); ctx.lineTo(4, 1.4); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = col(r[3]); ctx.beginPath(); ctx.ellipse(0.4, 0, 5.6, 2.6, 0.05, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = col(r[4]); ctx.beginPath(); ctx.ellipse(0, 1.1, 4.4, 1.3, 0.05, 0, 7); ctx.fill();
-  ctx.fillStyle = col(r[1]); ctx.beginPath(); ctx.moveTo(-7, -2.2); ctx.lineTo(-10, -0.9); ctx.lineTo(-7, -0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = col(r[0]); ctx.beginPath(); ctx.arc(-5.6, -1.4, 2.2, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-6.2, -1.8, 0.75, 0, 7); ctx.fill(); ctx.fillStyle = "#1c1310"; ctx.beginPath(); ctx.arc(-6.3, -1.8, 0.45, 0, 7); ctx.fill();
-  wing(0, col(r[5])); ctx.restore();
-}
 function creatureDraw(c) {
   if (c.isTree) return treeDraw(c);
   const sp = c.sp, img = SPR[sp.id], s = sp.scale, flip = c.flip !== (!!img.big && STK_R.has(sp.id));
   let x = c.x, y = c.y;
   if (c.state === "flee" && c.fly && FLY_ROLE[sp.shape]) {
-    if (img.big) { flyBig(sp, x, y - 6, s, c.flip, c.alpha ?? 1, c.t * 26 + c.ph); return; }
+    if (img.big) { flyLive(c); return; }
     const fi = flySpr(sp, Math.floor(c.t * 9 + c.ph) % 2);
     shadow(c.hx ?? x, (c.hy ?? y) + 1, 4 * s * Math.max(0, 1 - c.t), 1.4, 0.2 * (c.alpha ?? 1));
     drawImg(fi, Math.round(x), Math.round(y - 6), s, c.flip, c.alpha ?? 1); return;
   }
+  if (img.big) { drawLive(c); return; } // 도감 그림은 src/move.js가 살아 있는 것처럼 그린다
   const bob = (sp.shape === "duck" ? Math.sin(now * 2 + c.ph) * 0.6 : 0);
   if (c.airborne) {
     shadow(x, y + 2, 4, 1.5, 0.18);
@@ -2226,7 +2203,7 @@ function creatureDraw(c) {
 }
 
 function brackets(c, t) {
-  const img = c.isTree ? spTreeImg(c.sp) : SPR[c.sp.id], s = c.isTree ? 1 : c.sp.scale, w = img.width * s, h = img.height * s;
+  const img = c.isTree ? spTreeImg(c.sp) : SPR[c.sp.id], s = c.isTree ? 1 : c.sp.scale, w = img.width * s, h = img.height * s * (c.isTree ? 1 : 1 - mvSinkOf(c));
   let y = c.y - (c.airborne ? 10 : c.trunk ? 7 : c.perch ? 15 : 0);
   const fk = focusing && focusing.c === c ? Math.min(1, (performance.now() - focusing.t0) / 330) : -1;
   const pad = fk >= 0 ? 3 + (1 - fk) * 14 : 3 + Math.sin(t * 6) * 1, x0 = c.x - w / 2 - pad, x1 = c.x + w / 2 + pad, y0 = y - h - pad, y1 = y + pad, L = 4;
@@ -2316,7 +2293,7 @@ function render() {
     if (c.state !== "idle" || save.dex[c.sp.id]) continue;
     const d = Math.hypot(c.x - player.x, c.y - player.y); if (d > visR(c)) continue;
     if (c.isTree) { const ti = spTreeImg(c.sp); sparkle(c.x + 12, c.y - ti.height + 4, now * 2.2 + c.ph * 3); continue; }
-    const img = SPR[c.sp.id], h = img.height * c.sp.scale;
+    const img = SPR[c.sp.id], h = img.height * c.sp.scale * (1 - mvSinkOf(c));
     const y = c.y - (c.airborne ? 10 : c.trunk ? 7 : c.perch ? 15 : 0) - h - 2;
     sparkle(c.x + img.width * c.sp.scale / 2, y, now * 2.2 + c.ph * 3);
   }
@@ -4160,7 +4137,7 @@ fieldLoad();
 const OFFLINE_OK = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
 if (OFFLINE_OK) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 function offlineList() {
-  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...ANIMALS.concat([TEACHER_ANI]).map((_, i) => `stickers/ani/${i}.webp`), ...Object.entries(TREES_ART).flatMap(([k, v]) => [...v].map((m) => `stickers/tree/${k}_${m}.webp`)), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES), ...Object.values(MUSIC_FILES)];
+  const l = ["./", ...SPECIES.filter((x) => x.stk).map((x) => `stickers/${x.id}.webp`), ...ANIMALS.concat([TEACHER_ANI]).map((_, i) => `stickers/ani/${i}.webp`), ...Object.entries(TREES_ART).flatMap(([k, v]) => [...v].map((m) => `stickers/tree/${k}_${m}.webp`)), ...Object.entries(POSE_ART).map(([k, v]) => `stickers/pose/${k}_${v}.webp`), ...Object.values(LOCAL_PHOTOS).map((x) => x.src), ...Object.values(SOUND_FILES), ...Object.values(MUSIC_FILES)];
   return { local: l, qr: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" };
 }
 let offVer = ""; // 지금 서비스 워커의 판 번호

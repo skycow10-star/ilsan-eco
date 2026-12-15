@@ -12,6 +12,7 @@ out_path = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / "dist" / "
 
 tpl = (root / "src" / "game.html").read_text(encoding="utf-8")
 tpl = tpl.replace("/*__SMOOTH__*/", (root / "src" / "smooth.js").read_text(encoding="utf-8"))  # 부드러운 지도 그리기
+tpl = tpl.replace("/*__MOVE__*/", (root / "src" / "move.js").read_text(encoding="utf-8"))  # 동물의 움직임
 tpl = tpl.replace("/*__LOOK__*/", (root / "src" / "look.css").read_text(encoding="utf-8"))  # 밝은 창 모습
 tpl = tpl.replace("/*__HERO__*/", (root / "src" / "hero.js").read_text(encoding="utf-8"))  # 탐험가·동물 옷·안내 친구 그림
 m = json.loads(map_path.read_text(encoding="utf-8"))
@@ -65,6 +66,15 @@ if (st_dir / "tree").is_dir():
         if f.resolve() != (out_path.parent / "stickers" / "tree" / f.name).resolve():
             _sh.copy(f, out_path.parent / "stickers" / "tree" / f.name)
         k, v = f.stem.split("_"); trees[k] = trees.get(k, "") + v
+
+# 헤엄치는 모습 등 따로 그린 자세(tools/make_poses.py): stickers/pose/<번호>_swim.webp
+poses = {}
+if (st_dir / "pose").is_dir():
+    (out_path.parent / "stickers" / "pose").mkdir(parents=True, exist_ok=True)
+    for f in sorted((st_dir / "pose").glob("*_*.webp")):
+        if f.resolve() != (out_path.parent / "stickers" / "pose" / f.name).resolve():
+            _sh.copy(f, out_path.parent / "stickers" / "pose" / f.name)
+        k, v = f.stem.split("_"); poses[k] = v
 
 # 스프라이트 모양 폭 검사
 import re
@@ -121,8 +131,9 @@ if ph_dir.is_dir():
                 c = {"credit": c}
             photos[int(f.stem)] = {"src": "photos/" + f.name, "credit": c.get("credit", "선생님 촬영"), "page": c.get("page")}
 html = html.replace("/*__TREES__*/{}", json.dumps(trees, separators=(",", ":")))
+html = html.replace("/*__POSES__*/{}", json.dumps(poses, separators=(",", ":")))
 html = html.replace("/*__PHOTOS__*/{}", json.dumps(photos, ensure_ascii=False))
-_mb = sum(f.stat().st_size for d in ("photos", "stickers", "stickers/tree", "sounds", "music") if (out_path.parent / d).is_dir() for f in (out_path.parent / d).glob("*") if f.suffix != ".json")
+_mb = sum(f.stat().st_size for d in ("photos", "stickers", "stickers/tree", "stickers/pose", "sounds", "music") if (out_path.parent / d).is_dir() for f in (out_path.parent / d).glob("*") if f.suffix != ".json")
 html = html.replace("/*__OFFLINE_MB__*/0", str(max(1, round(_mb / 1048576))))
 print("photos:", len(photos))
 print("sounds:", sounds)
@@ -133,7 +144,7 @@ import hashlib
 sw = root / "src" / "sw.js"
 if sw.exists():
     assets = {}
-    for d in ("photos", "stickers", "stickers/ani", "stickers/tree", "sounds", "music"):
+    for d in ("photos", "stickers", "stickers/ani", "stickers/tree", "stickers/pose", "sounds", "music"):
         for f in sorted(x for x in (out_path.parent / d).glob("*") if x.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".mp3", ".ogg", ".wav", ".m4a")):
             assets[f"{d}/{f.name}"] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
     listed = json.dumps(assets, separators=(",", ":"))
