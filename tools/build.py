@@ -12,6 +12,7 @@ out_path = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / "dist" / "
 
 tpl = (root / "src" / "game.html").read_text(encoding="utf-8")
 tpl = tpl.replace("/*__SMOOTH__*/", (root / "src" / "smooth.js").read_text(encoding="utf-8"))  # 부드러운 지도 그리기
+tpl = tpl.replace("/*__LEARN__*/", (root / "src" / "learn.js").read_text(encoding="utf-8"))  # 사진첩·눈 질문·먹이 잇기·일지·주제·쉬운 탐험
 tpl = tpl.replace("/*__MOVE__*/", (root / "src" / "move.js").read_text(encoding="utf-8"))  # 동물의 움직임
 tpl = tpl.replace("/*__LOOK__*/", (root / "src" / "look.css").read_text(encoding="utf-8"))  # 밝은 창 모습
 tpl = tpl.replace("/*__HERO__*/", (root / "src" / "hero.js").read_text(encoding="utf-8"))  # 탐험가·동물 옷·안내 친구 그림
@@ -45,6 +46,13 @@ if ec.exists():
     for s in sp:
         if str(s["id"]) in eco:
             s["eco"] = eco[str(s["id"])]
+# 눈으로 푸는 관찰 질문(tools/look_quiz.py 가 만든 것): 사진을 봐야 답할 수 있게, 보기는 색·그림으로
+lq = root / "data" / "look_quiz.json"
+if lq.exists():
+    L = json.loads(lq.read_text(encoding="utf-8"))
+    for s in sp:
+        if str(s["id"]) in L:
+            s["lq"] = L[str(s["id"])]
 # 도감 카드 그림(AI 스티커, 사진 자리에는 쓰지 않음): stickers/<번호>.webp
 import shutil as _sh
 st_dir = root / "stickers"

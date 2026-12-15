@@ -28,13 +28,15 @@ with sync_playwright() as p:
       for(let r=30;r<200;r+=4)for(let a=0;a<6.28;a+=0.2){const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;if(g.canStand(x,y)){g.player.x=x;g.player.y=y;const d=Math.hypot(c.x-x,c.y-y);g.player.fx=(c.x-x)/d;g.player.fy=(c.y-y)/d;g.player.lastMove=-9;return;}}}""")
     pg2.wait_for_timeout(500); pg2.keyboard.press("Space"); pg2.wait_for_timeout(700)
     pg2.screenshot(path=f"{OUT}/c_quiz.png")
-    name=pg2.inner_text("#modalBox h2"); print("photo of:", name)
+    name=pg2.inner_text("#modalBox .spname"); print("photo of:", name)
     ans=pg2.evaluate("(n)=>{return null}", name)
     # 오답 하나 누르고 정답 누르기
     opts=pg2.query_selector_all("button.opt")
     texts=[o.inner_text() for o in opts]
     import json
     sp=[s for s in json.load(open(os.path.join(os.path.dirname(GAME),'data','species.json'),encoding='utf-8')) if s['name']==name][0]
+    sp['quiz'][1]=json.load(open(os.path.join(os.path.dirname(GAME),'data','look_quiz.json'),encoding='utf-8'))[str(sp['id'])]['o'][0][0]  # 눈으로 푸는 질문(2026-12-15)
+    texts=[x.strip() for x in texts]
     wrong=[o for o,t in zip(opts,texts) if t!=sp['quiz'][1]][0]; wrong.click(); pg2.wait_for_timeout(300)
     print("wrong msg:", pg2.inner_text(".quiz .msg")[:40])
     [o for o,t in zip(opts,texts) if t==sp['quiz'][1]][0].click(); pg2.wait_for_timeout(1900)

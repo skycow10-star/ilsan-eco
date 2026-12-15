@@ -16,14 +16,13 @@ with sync_playwright() as p:
     pg.click(".anis button[data-a='코알라']"); pg.dispatch_event("#whoGo", "click"); pg.wait_for_timeout(400)
     # 단계 0~6 빠르게 진행
     pg.evaluate("()=>{}")
-    pg.click("#tutNext"); pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(1200); pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(500)
     pg.click("#tutNext"); pg.wait_for_timeout(600)
     print("skip test:"); pg.click("#tutSkip"); pg.wait_for_timeout(200); print(" after 1 tap tut alive:", pg.evaluate("()=>!!window.__game.tut"), pg.inner_text("#tutSkip"))
     pg.screenshot(path=f"{OUT}/u_skip_{touch}.png")
     # 식물에게 순간이동 후 촬영
     pg.evaluate("""()=>{const g=window.__game,c=g.tut.target;for(let r=40;r<200;r+=4)for(let a=0;a<6.28;a+=0.2){const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;if(g.canStand(x,y)){g.player.x=x;g.player.y=y;const d=Math.hypot(c.x-x,c.y-y);g.player.fx=(c.x-x)/d;g.player.fy=(c.y-y)/d;return;}}}""")
-    pg.wait_for_timeout(600); pg.evaluate("()=>window.__game.shoot()"); pg.wait_for_timeout(400); pg.click("[data-close]"); pg.wait_for_timeout(600)
-    pg.click("#tutNext"); pg.wait_for_timeout(300); pg.click("#sneakBtn"); pg.wait_for_timeout(700)
+    pg.wait_for_timeout(600); pg.evaluate("()=>window.__game.shoot()"); pg.wait_for_timeout(600); pg.click("#modalBox .btnrow [data-close]"); pg.wait_for_timeout(600)
+    pg.click("#sneakBtn"); pg.wait_for_timeout(700)
     print("animal:", pg.evaluate("()=>window.__game.tut.target.sp.name"))
     # 동물 바로 옆(0.6칸)까지 걸어 붙기: 일부러 가깝게
     pg.evaluate("""()=>{const g=window.__game,c=g.tut.target;let best=null,bd=1e9;for(let r=8;r<200;r+=2)for(let a=0;a<6.28;a+=0.1){const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;if(g.canStand(x,y)&&r<bd){bd=r;best=[x,y];}}g.player.x=best[0];g.player.y=best[1];const d=Math.hypot(c.x-best[0],c.y-best[1]);g.player.fx=(c.x-best[0])/d;g.player.fy=(c.y-best[1])/d;window._d=d/16;}""")
